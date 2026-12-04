@@ -1,0 +1,37 @@
+# KasSewa
+
+Konteks pencatatan kewajiban dan pembayaran sewa mobil pribadi untuk kerja.
+
+## Bahasa
+
+**Perjanjian Sewa**:
+Kesepakatan sewa 1 mobil antara pemilik aplikasi dan pemberi sewa, dengan tanggal mulai dan tarif rujukan per **Periode Sewa**.
+_Hindari_: Kontrak (ambigu dengan dokumen hukum), rental (generik)
+
+**Periode Sewa**:
+Satuan waktu sewa sepanjang 7 hari berturut-turut yang dihitung sejak tanggal mulai **Perjanjian Sewa**; menjadi unit kewajiban pembayaran.
+_Hindari_: Minggu kalender, bulan
+
+**Kewajiban**:
+Tagihan untuk 1 **Periode Sewa** pada **Perjanjian Sewa**, dengan nominal yang harus dipenuhi dan status pemenuhan.
+_Hindari_: Invoice, bill
+
+**Pembayaran**:
+Catatan uang yang benar-benar dibayarkan pemilik aplikasi pada tanggal tertentu untuk memenuhi satu atau lebih **Kewajiban**.
+_Hindari_: Transaksi (terlalu generik), cicilan (mengunci makna)
+
+**Bukti Foto**:
+Foto yang dilampirkan pada **Pembayaran** atau **Penyesuaian** sebagai bukti pencatatan.
+_Hindari_: Struk, receipt (belum tentu ada)
+
+**Alokasi**:
+Pembagian nominal satu **Pembayaran** ke satu atau lebih **Kewajiban**.
+_Hindari_: Split payment (istilah teknis)
+
+**Tunggakan**:
+Sisa nominal **Kewajiban** yang sudah jatuh tempo tetapi belum lunas.
+_Hindari_: Utang (terlalu umum)
+
+**Penyesuaian**:
+Perubahan nominal pada **Kewajiban** (potongan atau biaya tambahan) beserta alasannya, yang memengaruhi total tagihan periode.
+_Hindari_: Diskon (hanya satu arah), koreksi (terlalu generik)
