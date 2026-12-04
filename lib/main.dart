@@ -1,0 +1,21 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:path_provider/path_provider.dart';
+
+import 'app.dart';
+import 'data/repositories/file_kassewa_repository.dart';
+import 'domain/services/clock.dart';
+import 'domain/services/kassewa_service.dart';
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  final dir = await getApplicationDocumentsDirectory();
+  final repository = FileKasSewaRepository(
+    filePath: '${dir.path}/kassewa_data.json',
+  );
+  final service = KasSewaService(
+    repository: repository,
+    clock: const SystemClock(),
+  );
+
+  runApp(KasSewaApp(service: service));
+}
