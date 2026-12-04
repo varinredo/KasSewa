@@ -81,7 +81,7 @@ class _SetupScreenState extends State<SetupScreen> {
             padding: const EdgeInsets.all(16),
             children: [
               const Text(
-                'Isi data Perjanjian Sewa untuk mulai mencatat kewajiban mingguan.',
+                'Isi data Perjanjian Sewa untuk mulai mencatat kewajiban per periode sewa.',
               ),
               const SizedBox(height: 16),
               ListTile(

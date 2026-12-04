@@ -31,7 +31,4 @@ class Kewajiban {
 
   bool terlambatPada(DateTime hariIni) =>
       hariIni.isAfter(jatuhTempo) && status != StatusKewajiban.lunas;
-
-  bool sudahJatuhTempoPada(DateTime hariIni) =>
-      !hariIni.isBefore(jatuhTempo);
 }

@@ -116,7 +116,7 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
             const SizedBox(height: 8),
             const Text(
-              'Buat Perjanjian Sewa dulu untuk mulai mencatat kewajiban mingguan.',
+              'Buat Perjanjian Sewa dulu untuk mulai mencatat kewajiban per periode sewa.',
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 20),

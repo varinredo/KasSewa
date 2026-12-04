@@ -1,10 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kassewa/domain/models/dashboard_state.dart';
 import 'package:kassewa/domain/models/kewajiban.dart';
-import 'package:kassewa/domain/models/perjanjian_sewa.dart';
-import 'package:kassewa/domain/repositories/kassewa_repository.dart';
-import 'package:kassewa/domain/services/clock.dart';
 import 'package:kassewa/domain/services/kassewa_service.dart';
+
+import '../helpers/fakes.dart';
 
 void main() {
   group('KasSewaService', () {
@@ -214,38 +213,3 @@ void main() {
   });
 }
 
-class FakeClock implements Clock {
-  FakeClock(this._now);
-  final DateTime _now;
-
-  @override
-  DateTime today() => DateTime(_now.year, _now.month, _now.day);
-}
-
-class InMemoryKasSewaRepository implements KasSewaRepository {
-  PerjanjianSewa? _aktif;
-  final List<Kewajiban> _kewajiban = [];
-
-  @override
-  Future<PerjanjianSewa?> ambilPerjanjianAktif() async => _aktif;
-
-  @override
-  Future<void> simpanPerjanjian(PerjanjianSewa perjanjian) async {
-    _aktif = perjanjian;
-  }
-
-  @override
-  Future<List<Kewajiban>> ambilKewajibanUntukPerjanjian(
-    String perjanjianId,
-  ) async {
-    return _kewajiban.where((k) => k.perjanjianId == perjanjianId).toList();
-  }
-
-  @override
-  Future<void> simpanKewajiban(List<Kewajiban> kewajiban) async {
-    for (final k in kewajiban) {
-      _kewajiban.removeWhere((e) => e.id == k.id);
-      _kewajiban.add(k);
-    }
-  }
-}
