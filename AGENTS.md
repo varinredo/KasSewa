@@ -11,3 +11,7 @@ Uses the default triage role labels (`needs-triage`, `needs-info`, `ready-for-ag
 ### Domain docs
 
 Single-context domain docs (`GLOSSARY.md` + `docs/adr/` at repo root). See `docs/agents/domain.md`.
+
+### Coding standards
+
+Judgement-call rules: `CODING_STANDARDS.md`. Domain seam: `lib/domain/` (pure Dart; port `KasSewaRepository` + `Clock`).
