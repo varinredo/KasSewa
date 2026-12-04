@@ -70,7 +70,10 @@ class _HomeScreenState extends State<HomeScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text('Gagal memuat data.\n${_vm.error}', textAlign: TextAlign.center),
+              Text(
+                'Gagal memuat data.\n${_vm.error}',
+                textAlign: TextAlign.center,
+              ),
               const SizedBox(height: 12),
               FilledButton(onPressed: _vm.muat, child: const Text('Coba lagi')),
             ],
@@ -145,7 +148,10 @@ class _HomeScreenState extends State<HomeScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Perjanjian Sewa Aktif', style: Theme.of(context).textTheme.titleMedium),
+            Text(
+              'Perjanjian Sewa Aktif',
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
             const SizedBox(height: 8),
             for (final line in detail) Text(line),
           ],
@@ -154,7 +160,10 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget _buildKewajibanPeriodeBerjalan(BuildContext context, DashboardAktif aktif) {
+  Widget _buildKewajibanPeriodeBerjalan(
+    BuildContext context,
+    DashboardAktif aktif,
+  ) {
     final k = aktif.kewajibanPeriodeBerjalan;
     return Card(
       child: Padding(
@@ -162,9 +171,15 @@ class _HomeScreenState extends State<HomeScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Periode berjalan', style: Theme.of(context).textTheme.titleMedium),
+            Text(
+              'Periode berjalan',
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
             const SizedBox(height: 8),
-            _row('Periode', 'Periode ${k.nomorPeriode} (${formatTanggal(k.periodeMulai)} - ${formatTanggal(k.periodeSelesai)})'),
+            _row(
+              'Periode',
+              'Periode ${k.nomorPeriode} (${formatTanggal(k.periodeMulai)} - ${formatTanggal(k.periodeSelesai)})',
+            ),
             _row('Jatuh tempo', formatTanggal(k.jatuhTempo)),
             _row('Nominal', formatRupiah(k.totalJatuhTempo)),
             _row('Sisa', formatRupiah(k.sisa)),
@@ -209,7 +224,13 @@ class _HomeScreenState extends State<HomeScreen> {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SizedBox(width: 110, child: Text(label, style: const TextStyle(fontWeight: FontWeight.w600))),
+          SizedBox(
+            width: 110,
+            child: Text(
+              label,
+              style: const TextStyle(fontWeight: FontWeight.w600),
+            ),
+          ),
           Expanded(child: Text(value)),
         ],
       ),

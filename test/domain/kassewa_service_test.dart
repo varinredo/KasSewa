@@ -43,17 +43,20 @@ void main() {
       expect(state, isA<DashboardAktif>());
     });
 
-    test('buat Perjanjian Sewa memakai tarif default 600000 saat diminta default', () async {
-      final perjanjian = await service.buatPerjanjianSewa(
-        tanggalMulai: DateTime(2026, 1, 1),
-        tarifPerPeriode: KasSewaService.tarifDefaultPerPeriode,
-      );
+    test(
+      'buat Perjanjian Sewa memakai tarif default 600000 saat diminta default',
+      () async {
+        final perjanjian = await service.buatPerjanjianSewa(
+          tanggalMulai: DateTime(2026, 1, 1),
+          tarifPerPeriode: KasSewaService.tarifDefaultPerPeriode,
+        );
 
-      expect(perjanjian.tarifPerPeriode, 600000);
-      expect(perjanjian.namaPemberiSewa, isNull);
-      expect(perjanjian.identitasMobil, isNull);
-      expect(perjanjian.catatan, isNull);
-    });
+        expect(perjanjian.tarifPerPeriode, 600000);
+        expect(perjanjian.namaPemberiSewa, isNull);
+        expect(perjanjian.identitasMobil, isNull);
+        expect(perjanjian.catatan, isNull);
+      },
+    );
 
     test('buat Perjanjian Sewa menolak tarif tidak valid', () async {
       expect(
@@ -113,46 +116,52 @@ void main() {
       },
     );
 
-    test('jatuh tempo adalah hari terakhir Periode Sewa (bayar di belakang)', () async {
-      clock = FakeClock(DateTime(2026, 1, 10));
-      service = KasSewaService(repository: repository, clock: clock);
+    test(
+      'jatuh tempo adalah hari terakhir Periode Sewa (bayar di belakang)',
+      () async {
+        clock = FakeClock(DateTime(2026, 1, 10));
+        service = KasSewaService(repository: repository, clock: clock);
 
-      await service.buatPerjanjianSewa(
-        tanggalMulai: DateTime(2026, 1, 1),
-        tarifPerPeriode: 600000,
-      );
+        await service.buatPerjanjianSewa(
+          tanggalMulai: DateTime(2026, 1, 1),
+          tarifPerPeriode: 600000,
+        );
 
-      final kewajiban = await repository.ambilKewajibanUntukPerjanjian(
-        'ps_20260101',
-      );
-      kewajiban.sort((a, b) => a.nomorPeriode.compareTo(b.nomorPeriode));
+        final kewajiban = await repository.ambilKewajibanUntukPerjanjian(
+          'ps_20260101',
+        );
+        kewajiban.sort((a, b) => a.nomorPeriode.compareTo(b.nomorPeriode));
 
-      expect(kewajiban[0].jatuhTempo, DateTime(2026, 1, 7));
-      expect(kewajiban[0].jatuhTempo, kewajiban[0].periodeSelesai);
-      expect(kewajiban[1].jatuhTempo, DateTime(2026, 1, 14));
-    });
+        expect(kewajiban[0].jatuhTempo, DateTime(2026, 1, 7));
+        expect(kewajiban[0].jatuhTempo, kewajiban[0].periodeSelesai);
+        expect(kewajiban[1].jatuhTempo, DateTime(2026, 1, 14));
+      },
+    );
 
-    test('Kewajiban baru berstatus Belum Bayar dengan sisa = nominal dasar', () async {
-      clock = FakeClock(DateTime(2026, 1, 1));
-      service = KasSewaService(repository: repository, clock: clock);
+    test(
+      'Kewajiban baru berstatus Belum Bayar dengan sisa = nominal dasar',
+      () async {
+        clock = FakeClock(DateTime(2026, 1, 1));
+        service = KasSewaService(repository: repository, clock: clock);
 
-      await service.buatPerjanjianSewa(
-        tanggalMulai: DateTime(2026, 1, 1),
-        tarifPerPeriode: 600000,
-      );
+        await service.buatPerjanjianSewa(
+          tanggalMulai: DateTime(2026, 1, 1),
+          tarifPerPeriode: 600000,
+        );
 
-      final kewajiban = await repository.ambilKewajibanUntukPerjanjian(
-        'ps_20260101',
-      );
-      final k = kewajiban.single;
+        final kewajiban = await repository.ambilKewajibanUntukPerjanjian(
+          'ps_20260101',
+        );
+        final k = kewajiban.single;
 
-      expect(k.status, StatusKewajiban.belumBayar);
-      expect(k.nominalPokok, 600000);
-      expect(k.totalPenyesuaian, 0);
-      expect(k.totalJatuhTempo, 600000);
-      expect(k.totalDialokasikan, 0);
-      expect(k.sisa, 600000);
-    });
+        expect(k.status, StatusKewajiban.belumBayar);
+        expect(k.nominalPokok, 600000);
+        expect(k.totalPenyesuaian, 0);
+        expect(k.totalJatuhTempo, 600000);
+        expect(k.totalDialokasikan, 0);
+        expect(k.sisa, 600000);
+      },
+    );
 
     test(
       'dashboard menampilkan Kewajiban periode berjalan dan total Tunggakan',
@@ -170,10 +179,16 @@ void main() {
         final aktif = state as DashboardAktif;
 
         expect(aktif.kewajibanPeriodeBerjalan.nomorPeriode, 3);
-        expect(aktif.kewajibanPeriodeBerjalan.jatuhTempo, DateTime(2026, 1, 21));
+        expect(
+          aktif.kewajibanPeriodeBerjalan.jatuhTempo,
+          DateTime(2026, 1, 21),
+        );
         expect(aktif.kewajibanPeriodeBerjalan.totalJatuhTempo, 600000);
         expect(aktif.kewajibanPeriodeBerjalan.sisa, 600000);
-        expect(aktif.kewajibanPeriodeBerjalan.status, StatusKewajiban.belumBayar);
+        expect(
+          aktif.kewajibanPeriodeBerjalan.status,
+          StatusKewajiban.belumBayar,
+        );
 
         // P1 due 2026-01-07 dan P2 due 2026-01-14 sudah lewat, P3 belum.
         expect(aktif.totalTunggakan, 1200000);
@@ -192,24 +207,35 @@ void main() {
       final state = await service.lihatDashboard() as DashboardAktif;
       expect(state.kewajibanPeriodeBerjalan.nomorPeriode, 1);
       expect(state.totalTunggakan, 0);
-      expect(state.kewajibanPeriodeBerjalan.terlambatPada(DateTime(2026, 1, 7)), isFalse);
-      expect(state.kewajibanPeriodeBerjalan.terlambatPada(DateTime(2026, 1, 8)), isTrue);
-    });
-
-    test('sebelum tanggal mulai, periode pertama tetap jadi periode berjalan', () async {
-      clock = FakeClock(DateTime(2025, 12, 30));
-      service = KasSewaService(repository: repository, clock: clock);
-
-      await service.buatPerjanjianSewa(
-        tanggalMulai: DateTime(2026, 1, 1),
-        tarifPerPeriode: 600000,
+      expect(
+        state.kewajibanPeriodeBerjalan.terlambatPada(DateTime(2026, 1, 7)),
+        isFalse,
       );
-
-      final state = await service.lihatDashboard() as DashboardAktif;
-      expect(state.kewajibanPeriodeBerjalan.nomorPeriode, 1);
-      expect(state.kewajibanPeriodeBerjalan.periodeMulai, DateTime(2026, 1, 1));
-      expect(state.totalTunggakan, 0);
+      expect(
+        state.kewajibanPeriodeBerjalan.terlambatPada(DateTime(2026, 1, 8)),
+        isTrue,
+      );
     });
+
+    test(
+      'sebelum tanggal mulai, periode pertama tetap jadi periode berjalan',
+      () async {
+        clock = FakeClock(DateTime(2025, 12, 30));
+        service = KasSewaService(repository: repository, clock: clock);
+
+        await service.buatPerjanjianSewa(
+          tanggalMulai: DateTime(2026, 1, 1),
+          tarifPerPeriode: 600000,
+        );
+
+        final state = await service.lihatDashboard() as DashboardAktif;
+        expect(state.kewajibanPeriodeBerjalan.nomorPeriode, 1);
+        expect(
+          state.kewajibanPeriodeBerjalan.periodeMulai,
+          DateTime(2026, 1, 1),
+        );
+        expect(state.totalTunggakan, 0);
+      },
+    );
   });
 }
-

@@ -44,4 +44,3 @@ void main() {
     expect(find.textContaining('Rp 1.200.000'), findsOneWidget);
   });
 }
-

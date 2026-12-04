@@ -5,7 +5,11 @@ import '../../core/formatters.dart';
 import 'setup_view_model.dart';
 
 class SetupScreen extends StatefulWidget {
-  const SetupScreen({super.key, required this.service, required this.onSelesai});
+  const SetupScreen({
+    super.key,
+    required this.service,
+    required this.onSelesai,
+  });
 
   final KasSewaService service;
   final VoidCallback onSelesai;
@@ -26,7 +30,9 @@ class _SetupScreenState extends State<SetupScreen> {
   void initState() {
     super.initState();
     _vm = SetupViewModel(service: widget.service);
-    _tarifController = TextEditingController(text: _vm.tarifPerPeriode.toString());
+    _tarifController = TextEditingController(
+      text: _vm.tarifPerPeriode.toString(),
+    );
     _namaController = TextEditingController();
     _mobilController = TextEditingController();
     _catatanController = TextEditingController();
@@ -101,14 +107,18 @@ class _SetupScreenState extends State<SetupScreen> {
                 ),
                 keyboardType: TextInputType.number,
                 validator: (value) {
-                  final parsed = int.tryParse((value ?? '').replaceAll('.', '').replaceAll(',', ''));
+                  final parsed = int.tryParse(
+                    (value ?? '').replaceAll('.', '').replaceAll(',', ''),
+                  );
                   if (parsed == null || parsed <= 0) {
                     return 'Tarif per periode wajib dan harus lebih dari 0';
                   }
                   return null;
                 },
                 onSaved: (value) {
-                  final parsed = int.parse((value ?? '0').replaceAll('.', '').replaceAll(',', ''));
+                  final parsed = int.parse(
+                    (value ?? '0').replaceAll('.', '').replaceAll(',', ''),
+                  );
                   _vm.setTarifPerPeriode(parsed);
                 },
               ),
