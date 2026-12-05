@@ -47,3 +47,12 @@ Hanya `tanggalBayar`, `nominal`, `alokasi`, `catatan`, `buktiFoto`. Alias `tangg
 ## Service (`KasSewaService`)
 - `eksporBackup()` mengekspor `BackupData`.
 - `imporBackup(backup)` mengimpor dan mengganti seluruh data (replace-all).
+
+## Model (`lib/domain/models/pengaturan_pengingat.dart`)
+- `PengaturanPengingat`: `aktif`, `jam`, `menit`.
+
+## Repository (`KasSewaRepository`)
+- `ambilPengaturanPengingat()`, `simpanPengaturanPengingat(PengaturanPengingat)`.
+
+## Service (`KasSewaService`)
+- `aturPengingat({aktif, jam, menit})`, `eligibilitasPengingat(Kewajiban, DateTime)`.

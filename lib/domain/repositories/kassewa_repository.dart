@@ -2,6 +2,7 @@ import '../models/backup_data.dart';
 import '../models/kewajiban.dart';
 import '../models/pembayaran.dart';
 import '../models/penyesuaian.dart';
+import '../models/pengaturan_pengingat.dart';
 import '../models/perjanjian_sewa.dart';
 
 abstract class KasSewaRepository {
@@ -23,4 +24,8 @@ abstract class KasSewaRepository {
   // ---------- Backup / restore (replace-all) ----------
   Future<BackupData> ambilBackup();
   Future<void> gantiSemuaData(BackupData backup);
+
+  // ---------- Pengingat notifikasi lokal ----------
+  Future<PengaturanPengingat?> ambilPengaturanPengingat();
+  Future<void> simpanPengaturanPengingat(PengaturanPengingat pengaturan);
 }

@@ -2,6 +2,7 @@ import '../models/backup_data.dart';
 import '../models/dashboard_state.dart';
 import '../models/kewajiban.dart';
 import '../models/pembayaran.dart';
+import '../models/pengaturan_pengingat.dart';
 import '../models/penyesuaian.dart';
 import '../models/perjanjian_sewa.dart';
 import '../repositories/kassewa_repository.dart';
@@ -17,6 +18,9 @@ class KasSewaService {
 
   static const int tarifDefaultPerPeriode = 600000;
   static const int panjangPeriodeHari = 7;
+
+  static const int jamPengingatDefault = 8;
+  static const int menitPengingatDefault = 0;
 
   Future<DashboardState> lihatDashboard() async {
     final perjanjian = await _repository.ambilPerjanjianAktif();
@@ -1139,6 +1143,49 @@ class KasSewaService {
 
   Future<List<Pembayaran>> ambilPembayaran({String? perjanjianId}) {
     return _ambilRiwayatImpl(perjanjianId: perjanjianId);
+  }
+
+  // ---------- Pengingat notifikasi lokal ----------
+
+  Future<PengaturanPengingat> aturPengingat({
+    bool? aktif,
+    int? jam,
+    int? menit,
+  }) async {
+    final existing = await _repository.ambilPengaturanPengingat();
+    final jamResolved = jam ?? existing?.jam ?? jamPengingatDefault;
+    final menitResolved = menit ?? existing?.menit ?? menitPengingatDefault;
+    if (jamResolved < 0 || jamResolved > 23) {
+      throw ArgumentError('Jam pengingat harus 0-23');
+    }
+    if (menitResolved < 0 || menitResolved > 59) {
+      throw ArgumentError('Menit pengingat harus 0-59');
+    }
+    final aktifResolved = aktif ?? existing?.aktif ?? true;
+    final pengaturan = PengaturanPengingat(
+      aktif: aktifResolved,
+      jam: jamResolved,
+      menit: menitResolved,
+    );
+    await _repository.simpanPengaturanPengingat(pengaturan);
+    return pengaturan;
+  }
+
+  Future<bool> eligibilitasPengingat(
+    Kewajiban kewajiban,
+    DateTime waktu,
+  ) async {
+    final pengaturan = await _repository.ambilPengaturanPengingat();
+    final aktif = pengaturan?.aktif ?? true;
+    if (!aktif) return false;
+    if (kewajiban.status == StatusKewajiban.lunas) return false;
+    final hari = DateTime(waktu.year, waktu.month, waktu.day);
+    final jatuhTempo = DateTime(
+      kewajiban.jatuhTempo.year,
+      kewajiban.jatuhTempo.month,
+      kewajiban.jatuhTempo.day,
+    );
+    return hari == jatuhTempo;
   }
 
   // ---------- Backup / restore (replace-all) ----------

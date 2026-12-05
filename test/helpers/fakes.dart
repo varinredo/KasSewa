@@ -2,6 +2,7 @@ import 'package:kassewa/domain/models/backup_data.dart';
 import 'package:kassewa/domain/models/kewajiban.dart';
 import 'package:kassewa/domain/models/pembayaran.dart';
 import 'package:kassewa/domain/models/penyesuaian.dart';
+import 'package:kassewa/domain/models/pengaturan_pengingat.dart';
 import 'package:kassewa/domain/models/perjanjian_sewa.dart';
 import 'package:kassewa/domain/repositories/kassewa_repository.dart';
 import 'package:kassewa/domain/services/clock.dart';
@@ -19,6 +20,7 @@ class InMemoryKasSewaRepository extends KasSewaRepository {
   final List<Kewajiban> _kewajiban = [];
   final List<Pembayaran> _pembayaran = [];
   final List<Penyesuaian> _penyesuaian = [];
+  PengaturanPengingat? _pengaturanPengingat;
 
   @override
   Future<PerjanjianSewa?> ambilPerjanjianAktif() async => _aktif;
@@ -90,6 +92,15 @@ class InMemoryKasSewaRepository extends KasSewaRepository {
   @override
   Future<void> hapusPenyesuaian(String penyesuaianId) async {
     _penyesuaian.removeWhere((e) => e.id == penyesuaianId);
+  }
+
+  @override
+  Future<PengaturanPengingat?> ambilPengaturanPengingat() async =>
+      _pengaturanPengingat;
+
+  @override
+  Future<void> simpanPengaturanPengingat(PengaturanPengingat pengaturan) async {
+    _pengaturanPengingat = pengaturan;
   }
 
   @override

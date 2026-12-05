@@ -5,6 +5,7 @@ import '../../domain/models/backup_data.dart';
 import '../../domain/models/kewajiban.dart';
 import '../../domain/models/pembayaran.dart';
 import '../../domain/models/penyesuaian.dart';
+import '../../domain/models/pengaturan_pengingat.dart';
 import '../../domain/models/perjanjian_sewa.dart';
 import '../../domain/repositories/kassewa_repository.dart';
 
@@ -173,6 +174,21 @@ class FileKasSewaRepository extends KasSewaRepository {
         : <Map<String, dynamic>>[];
     list.removeWhere((e) => e['id'] == penyesuaianId);
     data['penyesuaian'] = list;
+    await _write(data);
+  }
+
+  @override
+  Future<PengaturanPengingat?> ambilPengaturanPengingat() async {
+    final data = await _read();
+    final raw = data['pengaturanPengingat'];
+    if (raw is! Map<String, dynamic>) return null;
+    return _pengaturanPengingatFromJson(raw);
+  }
+
+  @override
+  Future<void> simpanPengaturanPengingat(PengaturanPengingat pengaturan) async {
+    final data = await _read();
+    data['pengaturanPengingat'] = _pengaturanPengingatToJson(pengaturan);
     await _write(data);
   }
 
@@ -373,6 +389,20 @@ class FileKasSewaRepository extends KasSewaRepository {
       buktiFoto: (json['buktiFoto'] is List)
           ? (json['buktiFoto'] as List).whereType<String>().toList()
           : const <String>[],
+    );
+  }
+
+  Map<String, dynamic> _pengaturanPengingatToJson(PengaturanPengingat p) => {
+    'aktif': p.aktif,
+    'jam': p.jam,
+    'menit': p.menit,
+  };
+
+  PengaturanPengingat _pengaturanPengingatFromJson(Map<String, dynamic> json) {
+    return PengaturanPengingat(
+      aktif: json['aktif'] as bool? ?? true,
+      jam: (json['jam'] as num?)?.toInt() ?? 8,
+      menit: (json['menit'] as num?)?.toInt() ?? 0,
     );
   }
 
