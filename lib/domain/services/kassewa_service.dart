@@ -218,7 +218,8 @@ class KasSewaService {
 
     final updated = kewajibanList.map((k) {
       final alloc = allocatedTotals[k.id] ?? 0;
-      final sisa = k.totalJatuhTempo - alloc;
+      final sisaRaw = k.totalJatuhTempo - alloc;
+      final sisa = sisaRaw < 0 ? 0 : sisaRaw;
       final StatusKewajiban status;
       if (k.totalJatuhTempo <= 0) {
         status = StatusKewajiban.lunas;
@@ -556,16 +557,15 @@ class KasSewaService {
   }
 
   Future<List<Kewajiban>> _ambilKewajibanImpl({String? perjanjianId}) async {
-    PerjanjianSewa? perjanjian;
-    if (perjanjianId != null) {
-      final aktif = await _repository.ambilPerjanjianAktif();
-      if (aktif != null && aktif.id == perjanjianId) perjanjian = aktif;
-    } else {
-      perjanjian = await _repository.ambilPerjanjianAktif();
+    final targetId = perjanjianId ?? (await _repository.ambilPerjanjianAktif())?.id;
+    if (targetId == null) return <Kewajiban>[];
+
+    final aktif = await _repository.ambilPerjanjianAktif();
+    if (aktif != null && aktif.id == targetId) {
+      await _pastikanKewajibanTerbentuk(aktif, _clock.today());
     }
-    if (perjanjian == null) return <Kewajiban>[];
-    await _pastikanKewajibanTerbentuk(perjanjian, _clock.today());
-    final list = await _repository.ambilKewajibanUntukPerjanjian(perjanjian.id);
+
+    final list = await _repository.ambilKewajibanUntukPerjanjian(targetId);
     list.sort((a, b) => a.nomorPeriode.compareTo(b.nomorPeriode));
     return list;
   }
@@ -599,15 +599,9 @@ class KasSewaService {
   }
 
   Future<List<Pembayaran>> _ambilRiwayatImpl({String? perjanjianId}) async {
-    PerjanjianSewa? perjanjian;
-    if (perjanjianId != null) {
-      final aktif = await _repository.ambilPerjanjianAktif();
-      if (aktif != null && aktif.id == perjanjianId) perjanjian = aktif;
-    } else {
-      perjanjian = await _repository.ambilPerjanjianAktif();
-    }
-    if (perjanjian == null) return <Pembayaran>[];
-    final list = await _repository.ambilPembayaranUntukPerjanjian(perjanjian.id);
+    final targetId = perjanjianId ?? (await _repository.ambilPerjanjianAktif())?.id;
+    if (targetId == null) return <Pembayaran>[];
+    final list = await _repository.ambilPembayaranUntukPerjanjian(targetId);
     list.sort((a, b) => b.tanggalBayar.compareTo(a.tanggalBayar));
     return list;
   }
