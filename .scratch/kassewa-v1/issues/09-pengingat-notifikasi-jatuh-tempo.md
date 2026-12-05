@@ -16,4 +16,7 @@
 - [ ] Tes domain/aplikasi mencakup eligibility pengingat (due day, belum lunas, setting aktif/nonaktif); adapter scheduler notifikasi diuji tipis sesuai seam.
 
 ## Canonical API
-- Lihat `docs/canonical-api.md` dan sesuaikan saat implementasi; tambahkan nama kanonik yang dipakai.
+- Model: `PengaturanPengingat` (`aktif`, `jam`, `menit`) — pengaturan lokal pengingat.
+- Repository: `ambilPengaturanPengingat()`, `simpanPengaturanPengingat(PengaturanPengingat)`.
+- Service: `aturPengingat({aktif, jam, menit})`, `eligibilitasPengingat(Kewajiban, DateTime)`.
+- Kosakata: gunakan istilah `GLOSSARY.md`.

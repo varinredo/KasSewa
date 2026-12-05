@@ -9,6 +9,16 @@ for f in .scratch/*/issues/*.md; do
     if ! grep -q '^## Canonical API' "$f"; then
       echo "Missing Canonical API section: $f"
       MISSING=1
+      continue
+    fi
+    # Require concrete canonical entries, not just a pointer to docs.
+    if ! sed -n '/^## Canonical API/,$p' "$f" | grep -qE 'Model:|Repository:|Service:'; then
+      echo "Canonical API section lacks concrete entries: $f"
+      MISSING=1
+    fi
+    if sed -n '/^## Canonical API/,$p' "$f" | grep -q 'Lihat `docs/canonical-api.md` dan sesuaikan'; then
+      # Allow only if concrete entries also present (already checked above).
+      :
     fi
   fi
 done

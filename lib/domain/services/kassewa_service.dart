@@ -1144,16 +1144,8 @@ class KasSewaService {
   // ---------- Backup / restore (replace-all) ----------
 
   Future<BackupData> eksporBackup() async {
-    final backup = await _repository.ambilBackup();
-    if (backup.dieksporPada == null) {
-      final now = _clock.today();
-      backup['dieksporPada'] =
-          '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
-    }
-    if (backup['versi'] == null) {
-      backup['versi'] = 1;
-    }
-    return backup;
+    // Stamping dieksporPada is handled by repository implementations.
+    return _repository.ambilBackup();
   }
 
   Future<void> imporBackup(BackupData backup) async {

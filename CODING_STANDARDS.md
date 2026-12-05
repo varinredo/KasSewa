@@ -8,4 +8,5 @@ Aturan di sini untuk judgement call yang tidak tertangkap analyzer/formatter/tes
 - **Repository aktif:** `ambilPerjanjianAktif` mengembalikan perjanjian tersimpan (aktif maupun nonaktif) agar riwayat tetap dapat diakses; status aktif/nonaktif ditentukan oleh field `aktif`.
 
 - **Tanpa alias spekulatif:** Jangan menambah method/parameter/field alias untuk menebak nama API atau bentuk data. Gunakan kosakata kanonik `GLOSSARY.md` (satu nama per konsep). Jika butuh kompatibilitas, buktikan kebutuhan dari spec/test, bukan spekulasi. Setiap issue wajib menuliskan "Canonical API" (model/repository/service) sebelum implementasi; alias hanya boleh jika canonical API issue tersebut memang memuatnya. Contoh pelanggaran: menambah `catatPenyesuaian`/`buatPenyesuaian` sebagai alias `tambahPenyesuaian`, atau param `reason` sebagai alias `alasan`.
+- **Tes perilaku baru wajib:** Setiap issue yang menambah perilaku domain wajib menyertakan tes domain yang mencakup perilaku tersebut sebelum commit.
 - **Daftar kanonik (ringkas):** lihat `docs/canonical-api.md`. Alias query/service yang tidak tercantum (mis. `buatPembayaran`, `ubahPembayaran`, `ambilDaftarKewajiban`) dilarang.
