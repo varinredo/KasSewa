@@ -101,5 +101,35 @@ void main() {
         expect(ks.length, 3);
       },
     );
+
+    test(
+      'edit alokasi ke periode berikutnya membuat periode 4 dan status benar',
+      () async {
+        final pid = await setup();
+        final p = await service.catatPembayaran(
+          tanggalBayar: DateTime(2026, 1, 16),
+          nominal: 600000,
+        );
+        await service.editPembayaran(
+          id: p.id,
+          alokasi: [
+            Alokasi(
+              id: '',
+              pembayaranId: p.id,
+              kewajibanId: '${pid}_p4',
+              nominal: 600000,
+            ),
+          ],
+        );
+
+        final ks = await service.ambilKewajiban();
+        ks.sort((a, b) => a.nomorPeriode.compareTo(b.nomorPeriode));
+        expect(ks.length, 4);
+        expect(ks[3].nomorPeriode, 4);
+        expect(ks[3].totalDialokasikan, 600000);
+        expect(ks[3].sisa, 0);
+        expect(ks[3].status, StatusKewajiban.lunas);
+      },
+    );
   });
 }
