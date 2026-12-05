@@ -202,9 +202,31 @@ class FileKasSewaRepository extends KasSewaRepository {
     'tanggalBerakhir': p.tanggalBerakhir == null
         ? null
         : _dateToString(p.tanggalBerakhir!),
+    'perubahanTarif': p.perubahanTarif
+        .map(
+          (r) => <String, dynamic>{
+            'tanggalBerlaku': _dateToString(r.tanggalBerlaku),
+            'tarifPerPeriode': r.tarifPerPeriode,
+          },
+        )
+        .toList(),
   };
 
   PerjanjianSewa _perjanjianFromJson(Map<String, dynamic> json) {
+    final perubahanRaw = json['perubahanTarif'];
+    final perubahan = (perubahanRaw is List)
+        ? perubahanRaw
+              .whereType<Map<String, dynamic>>()
+              .map(
+                (e) => PerubahanTarif(
+                  tanggalBerlaku: _dateFromString(
+                    e['tanggalBerlaku'] as String,
+                  ),
+                  tarifPerPeriode: (e['tarifPerPeriode'] as num).toInt(),
+                ),
+              )
+              .toList()
+        : <PerubahanTarif>[];
     return PerjanjianSewa(
       id: json['id'] as String,
       tanggalMulai: _dateFromString(json['tanggalMulai'] as String),
@@ -216,6 +238,7 @@ class FileKasSewaRepository extends KasSewaRepository {
       tanggalBerakhir: json['tanggalBerakhir'] == null
           ? null
           : _dateFromString(json['tanggalBerakhir'] as String),
+      perubahanTarif: perubahan,
     );
   }
 

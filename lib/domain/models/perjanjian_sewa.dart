@@ -1,3 +1,13 @@
+class PerubahanTarif {
+  const PerubahanTarif({
+    required this.tanggalBerlaku,
+    required this.tarifPerPeriode,
+  });
+
+  final DateTime tanggalBerlaku;
+  final int tarifPerPeriode;
+}
+
 class PerjanjianSewa {
   const PerjanjianSewa({
     required this.id,
@@ -8,6 +18,7 @@ class PerjanjianSewa {
     this.catatan,
     this.aktif = true,
     this.tanggalBerakhir,
+    this.perubahanTarif = const <PerubahanTarif>[],
   });
 
   final String id;
@@ -18,4 +29,5 @@ class PerjanjianSewa {
   final String? catatan;
   final bool aktif;
   final DateTime? tanggalBerakhir;
+  final List<PerubahanTarif> perubahanTarif;
 }

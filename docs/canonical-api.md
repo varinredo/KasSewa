@@ -2,6 +2,10 @@
 
 Satu nama per konsep (lihat `CODING_STANDARDS.md` "Tanpa alias spekulatif"). Hanya nama di bawah ini yang boleh dipakai; alias lainnya dihapus.
 
+## Model (`lib/domain/models/perjanjian_sewa.dart`)
+- `PerjanjianSewa`: `id`, `tanggalMulai`, `tarifPerPeriode`, `namaPemberiSewa`, `identitasMobil`, `catatan`, `aktif`, `tanggalBerakhir`, `perubahanTarif`.
+- `PerubahanTarif`: `tanggalBerlaku`, `tarifPerPeriode`.
+
 ## Model (`lib/domain/models/penyesuaian.dart`)
 
 - `Penyesuaian`: `id`, `kewajibanId`, `perjanjianId`, `tipe` (`TipePenyesuaian.potongan`/`biayaTambahan`), `nominal`, `alasan`, `tanggalPenyesuaian`, `catatan`, `buktiFoto`.
@@ -28,6 +32,7 @@ Satu nama per konsep (lihat `CODING_STANDARDS.md` "Tanpa alias spekulatif"). Han
 - Pembayaran: `catatPembayaran({tanggalBayar, nominal, catatan, alokasi, buktiFoto})`, `editPembayaran({first/id, tanggalBayar, nominal, catatan, alokasi, buktiFoto})`, `hapusPembayaran({first/id})`, `alokasikanSisa({first/id})`, `simpanPembayaran(...)` (upsert)
 - Penyesuaian: `tambahPenyesuaian({kewajiban/kewajibanId, tipe, nominal, alasan, tanggalPenyesuaian, catatan, buktiFoto})`, `editPenyesuaian({first/id, ...})`, `hapusPenyesuaian({first/id})`, `simpanPenyesuaian(...)` (upsert), `ambilPenyesuaian({kewajibanId/perjanjianId})`
 - Query: `ambilKewajiban({perjanjianId})`, `ambilRiwayatPembayaran({perjanjianId})`, `ambilPembayaran({perjanjianId})`
+- Perjanjian Sewa lifecycle: `nonaktifkanPerjanjianSewa({tanggalBerakhir})`, `ubahTarif({tarifBaru, tanggalBerlaku})`
 
 ## Parameter
 

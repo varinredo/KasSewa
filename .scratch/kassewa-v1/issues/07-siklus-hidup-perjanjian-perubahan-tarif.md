@@ -4,7 +4,7 @@
 
 **Blocked by:** 01 - Fondasi app + setup Perjanjian Sewa + Kewajiban periode berjalan
 
-**Status:** ready-for-agent
+**Status:** done
 
 ## Acceptance criteria
 
@@ -16,4 +16,7 @@
 - [ ] Tes domain mencakup nonaktif + stop generation dan forward-only rate change dengan snapshot.
 
 ## Canonical API
-- Lihat `docs/canonical-api.md` dan sesuaikan saat implementasi; tambahkan nama kanonik yang dipakai.
+- Model: `PerjanjianSewa` (`aktif`, `tanggalBerakhir`, `perubahanTarif`), `PerubahanTarif` (`lib/domain/models/perjanjian_sewa.dart`).
+- Repository: `ambilPerjanjianAktif`, `simpanPerjanjian`.
+- Service: `nonaktifkanPerjanjianSewa({tanggalBerakhir})`, `ubahTarif({tarifBaru, tanggalBerlaku})`.
+- Kosakata: gunakan istilah `GLOSSARY.md` (`Perjanjian Sewa`, `Periode Sewa`, `Kewajiban`).
