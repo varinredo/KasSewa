@@ -355,8 +355,8 @@ class KasSewaService {
       alokasi: fixedAlokasi,
     );
 
-    await _repository.simpanPembayaran(pembayaran);
     await _pastikanPeriodeUntukAlokasi(perjanjian.id, fixedAlokasi);
+    await _repository.simpanPembayaran(pembayaran);
     await _sinkronkanKewajiban(perjanjian.id);
     return pembayaran;
   }
@@ -680,8 +680,8 @@ class KasSewaService {
       alokasi: fixedAlokasi,
     );
 
-    await _repository.simpanPembayaran(updated);
     await _pastikanPeriodeUntukAlokasi(targetPerjanjianId, fixedAlokasi);
+    await _repository.simpanPembayaran(updated);
     await _sinkronkanKewajiban(targetPerjanjianId);
     return updated;
   }
