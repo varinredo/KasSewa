@@ -1,5 +1,6 @@
 import 'package:kassewa/domain/models/kewajiban.dart';
 import 'package:kassewa/domain/models/pembayaran.dart';
+import 'package:kassewa/domain/models/penyesuaian.dart';
 import 'package:kassewa/domain/models/perjanjian_sewa.dart';
 import 'package:kassewa/domain/repositories/kassewa_repository.dart';
 import 'package:kassewa/domain/services/clock.dart';
@@ -16,6 +17,7 @@ class InMemoryKasSewaRepository extends KasSewaRepository {
   PerjanjianSewa? _aktif;
   final List<Kewajiban> _kewajiban = [];
   final List<Pembayaran> _pembayaran = [];
+  final List<Penyesuaian> _penyesuaian = [];
 
   @override
   Future<PerjanjianSewa?> ambilPerjanjianAktif() async => _aktif;
@@ -56,5 +58,42 @@ class InMemoryKasSewaRepository extends KasSewaRepository {
   @override
   Future<void> hapusPembayaran(String pembayaranId) async {
     _pembayaran.removeWhere((e) => e.id == pembayaranId);
+  }
+
+  @override
+  Future<List<Penyesuaian>> ambilPenyesuaianUntukKewajiban(
+    String kewajibanId,
+  ) async {
+    return _penyesuaian.where((p) => p.kewajibanId == kewajibanId).toList();
+  }
+
+  @override
+  Future<List<Penyesuaian>> ambilPenyesuaianUntukPerjanjian(
+    String perjanjianId,
+  ) async {
+    final kewajibanIds = _kewajiban
+        .where((k) => k.perjanjianId == perjanjianId)
+        .map((k) => k.id)
+        .toSet();
+    return _penyesuaian
+        .where((p) => kewajibanIds.contains(p.kewajibanId))
+        .toList();
+  }
+
+  @override
+  Future<void> simpanPenyesuaian(dynamic penyesuaian) async {
+    final items = penyesuaian is List
+        ? penyesuaian
+        : <dynamic>[penyesuaian];
+    for (final p in items) {
+      final pp = p as Penyesuaian;
+      _penyesuaian.removeWhere((e) => e.id == pp.id);
+      _penyesuaian.add(pp);
+    }
+  }
+
+  @override
+  Future<void> hapusPenyesuaian(String penyesuaianId) async {
+    _penyesuaian.removeWhere((e) => e.id == penyesuaianId);
   }
 }

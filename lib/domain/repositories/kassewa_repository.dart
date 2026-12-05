@@ -1,5 +1,6 @@
 import '../models/kewajiban.dart';
 import '../models/pembayaran.dart';
+import '../models/penyesuaian.dart';
 import '../models/perjanjian_sewa.dart';
 
 abstract class KasSewaRepository {
@@ -10,4 +11,11 @@ abstract class KasSewaRepository {
   Future<List<Pembayaran>> ambilPembayaranUntukPerjanjian(String perjanjianId);
   Future<void> simpanPembayaran(Pembayaran pembayaran);
   Future<void> hapusPembayaran(String pembayaranId);
+
+  Future<List<Penyesuaian>> ambilPenyesuaianUntukKewajiban(String kewajibanId);
+  Future<List<Penyesuaian>> ambilPenyesuaianUntukPerjanjian(
+    String perjanjianId,
+  );
+  Future<void> simpanPenyesuaian(dynamic penyesuaian);
+  Future<void> hapusPenyesuaian(String penyesuaianId);
 }
