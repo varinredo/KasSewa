@@ -14,3 +14,6 @@
 - [ ] Kewajiban yang sudah Lunas tidak memicu notifikasi pengingat.
 - [ ] Perilaku reminder tetap lokal/offline (tanpa backend).
 - [ ] Tes domain/aplikasi mencakup eligibility pengingat (due day, belum lunas, setting aktif/nonaktif); adapter scheduler notifikasi diuji tipis sesuai seam.
+
+## Canonical API
+- Lihat `docs/canonical-api.md` dan sesuaikan saat implementasi; tambahkan nama kanonik yang dipakai.

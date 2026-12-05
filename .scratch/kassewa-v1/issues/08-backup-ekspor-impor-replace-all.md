@@ -15,3 +15,6 @@
 - [ ] Setelah impor sukses, data aplikasi mencerminkan isi backup (replace-all), bukan merge.
 - [ ] Jika impor gagal, data lama tidak rusak sebagian (gagal aman sebisa mungkin pada boundary aplikasi).
 - [ ] Tes aplikasi/domain mencakup bentuk payload backup/restore dan semantik replace-all; adapter file picker/share diuji tipis sesuai seam.
+
+## Canonical API
+- Lihat `docs/canonical-api.md` dan sesuaikan saat implementasi; tambahkan nama kanonik yang dipakai.

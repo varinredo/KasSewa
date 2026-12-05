@@ -1,6 +1,7 @@
 #!/usr/bin/env sh
 set -e
 ./scripts/check_no_speculative_aliases.sh
+./scripts/check_issue_canonical_api.sh
 dart format --output=none --set-exit-if-changed .
 flutter analyze
 flutter test

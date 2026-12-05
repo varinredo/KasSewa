@@ -14,3 +14,8 @@
 - [ ] Periode dibebaskan dapat dicatat (total tagihan 0) dengan catatan alasan, dan tampil jelas di UI.
 - [ ] Pengguna bisa mengedit/hapus Penyesuaian dan hasil perhitungan kembali benar.
 - [ ] Tes domain mencakup potongan, biaya tambahan, kombinasi keduanya, periode nol/dibebaskan, dan recalculation.
+
+## Canonical API
+- Model: `Penyesuaian` (`lib/domain/models/penyesuaian.dart`).
+- Repository: `ambilPenyesuaianUntukKewajiban(String)`, `ambilPenyesuaianUntukPerjanjian(String)`, `simpanPenyesuaian(Penyesuaian)`, `hapusPenyesuaian(String)`.
+- Service: `tambahPenyesuaian({kewajiban/kewajibanId, tipe, nominal, alasan, tanggalPenyesuaian, catatan, buktiFoto})`, `editPenyesuaian({first/id, ...})`, `hapusPenyesuaian({first/id})`, `simpanPenyesuaian(...)` (upsert), `ambilPenyesuaian({kewajibanId/perjanjianId})`.

@@ -14,3 +14,6 @@
 - [ ] Pengguna bisa mengatur tarif baru dengan tanggal berlaku.
 - [ ] Periode yang mulai sebelum tanggal berlaku tetap memakai tarif lama; periode pada/setelah tanggal berlaku memakai tarif baru.
 - [ ] Tes domain mencakup nonaktif + stop generation dan forward-only rate change dengan snapshot.
+
+## Canonical API
+- Lihat `docs/canonical-api.md` dan sesuaikan saat implementasi; tambahkan nama kanonik yang dipakai.
