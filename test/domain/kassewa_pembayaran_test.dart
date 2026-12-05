@@ -86,14 +86,17 @@ void main() {
       expect(riwayat.first.catatan, 'cash');
     });
 
-    test('sisa belum dialokasikan saat overpay melebihi kewajiban terbuka', () async {
-      await setup();
-      final p = await service.catatPembayaran(
-        tanggalBayar: DateTime(2026, 1, 16),
-        nominal: 5000000,
-      );
-      expect(p.totalDialokasikan, 1800000);
-      expect(p.sisaBelumDialokasikan, 3200000);
-    });
+    test(
+      'sisa belum dialokasikan saat overpay melebihi kewajiban terbuka',
+      () async {
+        await setup();
+        final p = await service.catatPembayaran(
+          tanggalBayar: DateTime(2026, 1, 16),
+          nominal: 5000000,
+        );
+        expect(p.totalDialokasikan, 1800000);
+        expect(p.sisaBelumDialokasikan, 3200000);
+      },
+    );
   });
 }

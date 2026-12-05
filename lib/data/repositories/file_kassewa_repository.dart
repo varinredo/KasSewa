@@ -80,7 +80,9 @@ class FileKasSewaRepository implements KasSewaRepository {
   Future<void> simpanPembayaran(Pembayaran pembayaran) async {
     final data = await _read();
     final list = (data['pembayaran'] is List)
-        ? (data['pembayaran'] as List).whereType<Map<String, dynamic>>().toList()
+        ? (data['pembayaran'] as List)
+              .whereType<Map<String, dynamic>>()
+              .toList()
         : <Map<String, dynamic>>[];
 
     final json = _pembayaranToJson(pembayaran);

@@ -46,3 +46,7 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Platform scaffolding not used by CI/tests
+/web/
+/linux/

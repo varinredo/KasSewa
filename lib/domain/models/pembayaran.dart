@@ -34,10 +34,20 @@ class Pembayaran {
     List<Alokasi>? alokasi,
     List<Alokasi>? alokasis,
     List<Alokasi>? daftarAlokasi,
-  })  : tanggalBayar = tanggalBayar ?? tanggal ?? tanggalPembayaran ?? (throw ArgumentError('tanggalBayar wajib diisi')),
-        nominal = nominal ?? jumlah ?? nominalBayar ?? nominalPembayaran ?? jumlahBayar ?? 0,
-        buktiFoto = buktiFoto ?? const <String>[],
-        alokasi = alokasi ?? alokasis ?? daftarAlokasi ?? const <Alokasi>[];
+  }) : tanggalBayar =
+           tanggalBayar ??
+           tanggal ??
+           tanggalPembayaran ??
+           (throw ArgumentError('tanggalBayar wajib diisi')),
+       nominal =
+           nominal ??
+           jumlah ??
+           nominalBayar ??
+           nominalPembayaran ??
+           jumlahBayar ??
+           0,
+       buktiFoto = buktiFoto ?? const <String>[],
+       alokasi = alokasi ?? alokasis ?? daftarAlokasi ?? const <Alokasi>[];
 
   final String id;
   final String perjanjianId;

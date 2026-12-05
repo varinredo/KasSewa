@@ -15,3 +15,9 @@
 - [ ] Total Tunggakan dan status Kewajiban diperbarui otomatis setelah simpan.
 - [ ] Riwayat Pembayaran menampilkan tanggal, nominal, jumlah teralokasi, dan indikator bukti (placeholder sampai fitur foto).
 - [ ] Tes domain mencakup FIFO, parsial, lunas penuh, bayar gabungan multi-periode, dan perhitungan Terlambat turunan.
+
+## Canonical API (untuk implementasi/test)
+- Model: `Pembayaran`, `Alokasi` (`lib/domain/models/pembayaran.dart`).
+- Repository: `ambilPembayaranUntukPerjanjian(String)`, `simpanPembayaran(Pembayaran)`.
+- Service: `catatPembayaran({tanggalBayar, nominal, catatan, alokasi})`, `ambilKewajiban()`, `ambilRiwayatPembayaran()`.
+- Kosakata: gunakan istilah `GLOSSARY.md` (`Pembayaran`, `Alokasi`, `Kewajiban`, `Tunggakan`).

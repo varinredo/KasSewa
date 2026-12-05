@@ -301,10 +301,9 @@ class KasSewaService {
       final kewajibanList = await _repository.ambilKewajibanUntukPerjanjian(
         perjanjian.id,
       );
-      final open = kewajibanList
-          .where((k) => k.status != StatusKewajiban.lunas)
-          .toList()
-        ..sort((a, b) => a.nomorPeriode.compareTo(b.nomorPeriode));
+      final open =
+          kewajibanList.where((k) => k.status != StatusKewajiban.lunas).toList()
+            ..sort((a, b) => a.nomorPeriode.compareTo(b.nomorPeriode));
       alokasiFinal = <Alokasi>[];
       var sisa = jumlahResolved;
       for (final k in open) {
@@ -557,7 +556,8 @@ class KasSewaService {
   }
 
   Future<List<Kewajiban>> _ambilKewajibanImpl({String? perjanjianId}) async {
-    final targetId = perjanjianId ?? (await _repository.ambilPerjanjianAktif())?.id;
+    final targetId =
+        perjanjianId ?? (await _repository.ambilPerjanjianAktif())?.id;
     if (targetId == null) return <Kewajiban>[];
 
     final aktif = await _repository.ambilPerjanjianAktif();
@@ -599,7 +599,8 @@ class KasSewaService {
   }
 
   Future<List<Pembayaran>> _ambilRiwayatImpl({String? perjanjianId}) async {
-    final targetId = perjanjianId ?? (await _repository.ambilPerjanjianAktif())?.id;
+    final targetId =
+        perjanjianId ?? (await _repository.ambilPerjanjianAktif())?.id;
     if (targetId == null) return <Pembayaran>[];
     final list = await _repository.ambilPembayaranUntukPerjanjian(targetId);
     list.sort((a, b) => b.tanggalBayar.compareTo(a.tanggalBayar));
