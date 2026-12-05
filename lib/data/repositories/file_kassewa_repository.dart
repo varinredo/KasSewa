@@ -195,16 +195,7 @@ class FileKasSewaRepository extends KasSewaRepository {
   @override
   Future<BackupData> ambilBackup() async {
     final data = await _read();
-    final backup = BackupData(raw: data);
-    if (backup.dieksporPada == null) {
-      final now = DateTime.now();
-      backup['dieksporPada'] =
-          '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
-    }
-    if (backup['versi'] == null) {
-      backup['versi'] = 1;
-    }
-    return backup;
+    return BackupData(raw: data);
   }
 
   @override

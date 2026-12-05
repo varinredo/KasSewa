@@ -112,15 +112,13 @@ class InMemoryKasSewaRepository extends KasSewaRepository {
     for (final a in _penyesuaian) {
       bukti.addAll(a.buktiFoto);
     }
-    final now = DateTime.now();
     return BackupData(
       perjanjianAktif: _aktif,
       kewajiban: List<Kewajiban>.from(_kewajiban),
       pembayaran: List<Pembayaran>.from(_pembayaran),
       penyesuaian: List<Penyesuaian>.from(_penyesuaian),
       buktiFoto: bukti.toList(),
-      dieksporPada:
-          '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}',
+      pengaturanPengingat: _pengaturanPengingat,
     );
   }
 
@@ -142,5 +140,6 @@ class InMemoryKasSewaRepository extends KasSewaRepository {
     _penyesuaian
       ..clear()
       ..addAll(penyesuaian);
+    _pengaturanPengingat = backup.pengaturanPengingat;
   }
 }

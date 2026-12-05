@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'kewajiban.dart';
 import 'pembayaran.dart';
+import 'pengaturan_pengingat.dart';
 import 'penyesuaian.dart';
 import 'perjanjian_sewa.dart';
 
@@ -15,6 +16,7 @@ class BackupData extends MapBase<String, dynamic> {
     Object? pembayaran,
     Object? penyesuaian,
     Object? buktiFoto,
+    Object? pengaturanPengingat,
     Map<String, dynamic>? raw,
   }) {
     _data = <String, dynamic>{};
@@ -51,6 +53,15 @@ class BackupData extends MapBase<String, dynamic> {
     final b = buktiFoto ?? rawMap?['buktiFoto'];
     if (b != null) {
       _data['buktiFoto'] = _normalizeStringList(b);
+    }
+
+    final pp = pengaturanPengingat ?? rawMap?['pengaturanPengingat'];
+    if (pp != null) {
+      if (pp is PengaturanPengingat) {
+        _data['pengaturanPengingat'] = _pengaturanPengingatToJson(pp);
+      } else if (pp is Map) {
+        _data['pengaturanPengingat'] = Map<String, dynamic>.from(pp);
+      }
     }
 
     if (rawMap != null) {
@@ -99,6 +110,13 @@ class BackupData extends MapBase<String, dynamic> {
       return raw.whereType<Object>().map((e) => e.toString()).toList();
     }
     return const <String>[];
+  }
+
+  PengaturanPengingat? get pengaturanPengingat {
+    final raw = _data['pengaturanPengingat'];
+    if (raw == null) return null;
+    if (raw is PengaturanPengingat) return raw;
+    return _pengaturanPengingatFromJson(_asMap(raw));
   }
 
   // ---------- MapBase implementation ----------
@@ -361,4 +379,16 @@ class BackupData extends MapBase<String, dynamic> {
     }
     return null;
   }
+
+  static Map<String, dynamic> _pengaturanPengingatToJson(
+    PengaturanPengingat p,
+  ) => <String, dynamic>{'aktif': p.aktif, 'jam': p.jam, 'menit': p.menit};
+
+  static PengaturanPengingat _pengaturanPengingatFromJson(
+    Map<String, dynamic> json,
+  ) => PengaturanPengingat(
+    aktif: json['aktif'] as bool? ?? true,
+    jam: (json['jam'] as num?)?.toInt() ?? PengaturanPengingat.jamDefault,
+    menit: (json['menit'] as num?)?.toInt() ?? PengaturanPengingat.menitDefault,
+  );
 }
