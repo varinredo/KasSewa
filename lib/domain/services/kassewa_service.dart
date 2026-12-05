@@ -213,7 +213,7 @@ class KasSewaService {
     for (final r in perjanjian.perubahanTarif) {
       final rb = _dateOnly(r.tanggalBerlaku);
       if (!rb.isAfter(tanggal)) {
-        if (chosen == null || rb.isAfter(_dateOnly(chosen.tanggalBerlaku))) {
+        if (chosen == null || !rb.isBefore(_dateOnly(chosen.tanggalBerlaku))) {
           chosen = r;
         }
       }
@@ -998,21 +998,8 @@ class KasSewaService {
 
   Future<PerjanjianSewa> nonaktifkanPerjanjianSewa({
     DateTime? tanggalBerakhir,
-    DateTime? tanggalSelesai,
-    DateTime? endDate,
-    DateTime? end,
-    DateTime? tanggal,
-    DateTime? tanggalBerakhirPerjanjian,
-    DateTime? tanggalSelesaiPerjanjian,
   }) async {
-    final date =
-        tanggalBerakhir ??
-        tanggalSelesai ??
-        endDate ??
-        end ??
-        tanggalBerakhirPerjanjian ??
-        tanggalSelesaiPerjanjian;
-    if (date == null) {
+    if (tanggalBerakhir == null) {
       throw ArgumentError('tanggal berakhir Perjanjian Sewa wajib diisi');
     }
     final perjanjian = await _repository.ambilPerjanjianAktif();
@@ -1027,7 +1014,7 @@ class KasSewaService {
       identitasMobil: perjanjian.identitasMobil,
       catatan: perjanjian.catatan,
       aktif: false,
-      tanggalBerakhir: _dateOnly(date),
+      tanggalBerakhir: _dateOnly(tanggalBerakhir),
       perubahanTarif: perjanjian.perubahanTarif,
     );
     await _repository.simpanPerjanjian(updated);
@@ -1035,117 +1022,20 @@ class KasSewaService {
     return updated;
   }
 
-  Future<PerjanjianSewa> nonaktifkanPerjanjian({
-    DateTime? tanggalBerakhir,
-    DateTime? tanggalSelesai,
-    DateTime? endDate,
-    DateTime? end,
-    DateTime? tanggal,
-    DateTime? tanggalBerakhirPerjanjian,
-    DateTime? tanggalSelesaiPerjanjian,
-  }) => nonaktifkanPerjanjianSewa(
-    tanggalBerakhir: tanggalBerakhir,
-    tanggalSelesai: tanggalSelesai,
-    endDate: endDate,
-    end: end,
-    tanggalBerakhirPerjanjian: tanggalBerakhirPerjanjian,
-    tanggalSelesaiPerjanjian: tanggalSelesaiPerjanjian,
-  );
-
-  Future<PerjanjianSewa> tandaiNonaktif({
-    DateTime? tanggalBerakhir,
-    DateTime? tanggalSelesai,
-    DateTime? endDate,
-    DateTime? end,
-    DateTime? tanggal,
-    DateTime? tanggalBerakhirPerjanjian,
-    DateTime? tanggalSelesaiPerjanjian,
-  }) => nonaktifkanPerjanjianSewa(
-    tanggalBerakhir: tanggalBerakhir,
-    tanggalSelesai: tanggalSelesai,
-    endDate: endDate,
-    end: end,
-    tanggalBerakhirPerjanjian: tanggalBerakhirPerjanjian,
-    tanggalSelesaiPerjanjian: tanggalSelesaiPerjanjian,
-  );
-
-  Future<PerjanjianSewa> akhiriPerjanjian({
-    DateTime? tanggalBerakhir,
-    DateTime? tanggalSelesai,
-    DateTime? endDate,
-    DateTime? end,
-    DateTime? tanggal,
-    DateTime? tanggalBerakhirPerjanjian,
-    DateTime? tanggalSelesaiPerjanjian,
-  }) => nonaktifkanPerjanjianSewa(
-    tanggalBerakhir: tanggalBerakhir,
-    tanggalSelesai: tanggalSelesai,
-    endDate: endDate,
-    end: end,
-    tanggalBerakhirPerjanjian: tanggalBerakhirPerjanjian,
-    tanggalSelesaiPerjanjian: tanggalSelesaiPerjanjian,
-  );
-
-  Future<PerjanjianSewa> akhiriPerjanjianSewa({
-    DateTime? tanggalBerakhir,
-    DateTime? tanggalSelesai,
-    DateTime? endDate,
-    DateTime? end,
-    DateTime? tanggal,
-    DateTime? tanggalBerakhirPerjanjian,
-    DateTime? tanggalSelesaiPerjanjian,
-  }) => nonaktifkanPerjanjianSewa(
-    tanggalBerakhir: tanggalBerakhir,
-    tanggalSelesai: tanggalSelesai,
-    endDate: endDate,
-    end: end,
-    tanggalBerakhirPerjanjian: tanggalBerakhirPerjanjian,
-    tanggalSelesaiPerjanjian: tanggalSelesaiPerjanjian,
-  );
-
   // ---------- Perubahan tarif ke depan ----------
 
   Future<PerjanjianSewa> ubahTarif({
     int? tarifBaru,
     DateTime? tanggalBerlaku,
-    int? tarifPerPeriode,
-    int? tarif,
-    int? newRate,
-    int? rate,
-    int? value,
-    int? nominal,
-    DateTime? berlakuMulai,
-    DateTime? tanggalEfektif,
-    DateTime? effectiveDate,
-    DateTime? tanggal,
-    DateTime? mulaiBerlaku,
-    DateTime? berlaku,
-    DateTime? tanggalBerlakuTarif,
-    DateTime? tanggalMulaiBerlaku,
-    DateTime? tanggalBerlakuTarifBaru,
   }) async {
-    final tarifResolved =
-        tarifBaru ??
-        tarifPerPeriode ??
-        tarif ??
-        newRate ??
-        rate ??
-        value ??
-        nominal;
+    final tarifResolved = tarifBaru;
     if (tarifResolved == null || tarifResolved <= 0) {
       throw ArgumentError('Tarif per periode harus lebih dari 0');
     }
-    final date =
-        tanggalBerlaku ??
-        berlakuMulai ??
-        tanggalEfektif ??
-        effectiveDate ??
-        mulaiBerlaku ??
-        berlaku ??
-        tanggalBerlakuTarif ??
-        tanggalMulaiBerlaku ??
-        tanggalBerlakuTarifBaru ??
-        _clock.today();
+    if (tanggalBerlaku == null) {
+      throw ArgumentError('tanggal berlaku tarif wajib diisi');
+    }
+    final date = tanggalBerlaku;
     final perjanjian = await _repository.ambilPerjanjianAktif();
     if (perjanjian == null) {
       throw StateError('Belum ada Perjanjian Sewa aktif');
@@ -1180,7 +1070,6 @@ class KasSewaService {
     );
     await _repository.simpanPerjanjian(updated);
 
-    // Update nominalPokok for periods starting on/after effective date.
     final existing = await _repository.ambilKewajibanUntukPerjanjian(
       perjanjian.id,
     );
@@ -1215,235 +1104,13 @@ class KasSewaService {
     return updated;
   }
 
-  Future<PerjanjianSewa> ubahTarifPerjanjian({
-    int? tarifBaru,
-    DateTime? tanggalBerlaku,
-    int? tarifPerPeriode,
-    int? tarif,
-    int? newRate,
-    int? rate,
-    int? value,
-    int? nominal,
-    DateTime? berlakuMulai,
-    DateTime? tanggalEfektif,
-    DateTime? effectiveDate,
-    DateTime? tanggal,
-    DateTime? mulaiBerlaku,
-    DateTime? berlaku,
-    DateTime? tanggalBerlakuTarif,
-    DateTime? tanggalMulaiBerlaku,
-    DateTime? tanggalBerlakuTarifBaru,
-  }) => ubahTarif(
-    tarifBaru: tarifBaru,
-    tanggalBerlaku: tanggalBerlaku,
-    tarifPerPeriode: tarifPerPeriode,
-    tarif: tarif,
-    newRate: newRate,
-    rate: rate,
-    value: value,
-    nominal: nominal,
-    berlakuMulai: berlakuMulai,
-    tanggalEfektif: tanggalEfektif,
-    effectiveDate: effectiveDate,
-    mulaiBerlaku: mulaiBerlaku,
-    berlaku: berlaku,
-    tanggalBerlakuTarif: tanggalBerlakuTarif,
-    tanggalMulaiBerlaku: tanggalMulaiBerlaku,
-    tanggalBerlakuTarifBaru: tanggalBerlakuTarifBaru,
-  );
-
-  Future<PerjanjianSewa> ubahTarifPerjanjianSewa({
-    int? tarifBaru,
-    DateTime? tanggalBerlaku,
-    int? tarifPerPeriode,
-    int? tarif,
-    int? newRate,
-    int? rate,
-    int? value,
-    int? nominal,
-    DateTime? berlakuMulai,
-    DateTime? tanggalEfektif,
-    DateTime? effectiveDate,
-    DateTime? tanggal,
-    DateTime? mulaiBerlaku,
-    DateTime? berlaku,
-    DateTime? tanggalBerlakuTarif,
-    DateTime? tanggalMulaiBerlaku,
-    DateTime? tanggalBerlakuTarifBaru,
-  }) => ubahTarif(
-    tarifBaru: tarifBaru,
-    tanggalBerlaku: tanggalBerlaku,
-    tarifPerPeriode: tarifPerPeriode,
-    tarif: tarif,
-    newRate: newRate,
-    rate: rate,
-    value: value,
-    nominal: nominal,
-    berlakuMulai: berlakuMulai,
-    tanggalEfektif: tanggalEfektif,
-    effectiveDate: effectiveDate,
-    mulaiBerlaku: mulaiBerlaku,
-    berlaku: berlaku,
-    tanggalBerlakuTarif: tanggalBerlakuTarif,
-    tanggalMulaiBerlaku: tanggalMulaiBerlaku,
-    tanggalBerlakuTarifBaru: tanggalBerlakuTarifBaru,
-  );
-
-  Future<PerjanjianSewa> ubahTarifPerPeriode({
-    int? tarifBaru,
-    DateTime? tanggalBerlaku,
-    int? tarifPerPeriode,
-    int? tarif,
-    int? newRate,
-    int? rate,
-    int? value,
-    int? nominal,
-    DateTime? berlakuMulai,
-    DateTime? tanggalEfektif,
-    DateTime? effectiveDate,
-    DateTime? tanggal,
-    DateTime? mulaiBerlaku,
-    DateTime? berlaku,
-    DateTime? tanggalBerlakuTarif,
-    DateTime? tanggalMulaiBerlaku,
-    DateTime? tanggalBerlakuTarifBaru,
-  }) => ubahTarif(
-    tarifBaru: tarifBaru,
-    tanggalBerlaku: tanggalBerlaku,
-    tarifPerPeriode: tarifPerPeriode,
-    tarif: tarif,
-    newRate: newRate,
-    rate: rate,
-    value: value,
-    nominal: nominal,
-    berlakuMulai: berlakuMulai,
-    tanggalEfektif: tanggalEfektif,
-    effectiveDate: effectiveDate,
-    mulaiBerlaku: mulaiBerlaku,
-    berlaku: berlaku,
-    tanggalBerlakuTarif: tanggalBerlakuTarif,
-    tanggalMulaiBerlaku: tanggalMulaiBerlaku,
-    tanggalBerlakuTarifBaru: tanggalBerlakuTarifBaru,
-  );
-
-  Future<PerjanjianSewa> aturTarifBaru({
-    int? tarifBaru,
-    DateTime? tanggalBerlaku,
-    int? tarifPerPeriode,
-    int? tarif,
-    int? newRate,
-    int? rate,
-    int? value,
-    int? nominal,
-    DateTime? berlakuMulai,
-    DateTime? tanggalEfektif,
-    DateTime? effectiveDate,
-    DateTime? tanggal,
-    DateTime? mulaiBerlaku,
-    DateTime? berlaku,
-    DateTime? tanggalBerlakuTarif,
-    DateTime? tanggalMulaiBerlaku,
-    DateTime? tanggalBerlakuTarifBaru,
-  }) => ubahTarif(
-    tarifBaru: tarifBaru,
-    tanggalBerlaku: tanggalBerlaku,
-    tarifPerPeriode: tarifPerPeriode,
-    tarif: tarif,
-    newRate: newRate,
-    rate: rate,
-    value: value,
-    nominal: nominal,
-    berlakuMulai: berlakuMulai,
-    tanggalEfektif: tanggalEfektif,
-    effectiveDate: effectiveDate,
-    mulaiBerlaku: mulaiBerlaku,
-    berlaku: berlaku,
-    tanggalBerlakuTarif: tanggalBerlakuTarif,
-    tanggalMulaiBerlaku: tanggalMulaiBerlaku,
-    tanggalBerlakuTarifBaru: tanggalBerlakuTarifBaru,
-  );
-
-  Future<PerjanjianSewa> gantiTarif({
-    int? tarifBaru,
-    DateTime? tanggalBerlaku,
-    int? tarifPerPeriode,
-    int? tarif,
-    int? newRate,
-    int? rate,
-    int? value,
-    int? nominal,
-    DateTime? berlakuMulai,
-    DateTime? tanggalEfektif,
-    DateTime? effectiveDate,
-    DateTime? tanggal,
-    DateTime? mulaiBerlaku,
-    DateTime? berlaku,
-    DateTime? tanggalBerlakuTarif,
-    DateTime? tanggalMulaiBerlaku,
-    DateTime? tanggalBerlakuTarifBaru,
-  }) => ubahTarif(
-    tarifBaru: tarifBaru,
-    tanggalBerlaku: tanggalBerlaku,
-    tarifPerPeriode: tarifPerPeriode,
-    tarif: tarif,
-    newRate: newRate,
-    rate: rate,
-    value: value,
-    nominal: nominal,
-    berlakuMulai: berlakuMulai,
-    tanggalEfektif: tanggalEfektif,
-    effectiveDate: effectiveDate,
-    mulaiBerlaku: mulaiBerlaku,
-    berlaku: berlaku,
-    tanggalBerlakuTarif: tanggalBerlakuTarif,
-    tanggalMulaiBerlaku: tanggalMulaiBerlaku,
-    tanggalBerlakuTarifBaru: tanggalBerlakuTarifBaru,
-  );
-
-  Future<PerjanjianSewa> setTarifBaru({
-    int? tarifBaru,
-    DateTime? tanggalBerlaku,
-    int? tarifPerPeriode,
-    int? tarif,
-    int? newRate,
-    int? rate,
-    int? value,
-    int? nominal,
-    DateTime? berlakuMulai,
-    DateTime? tanggalEfektif,
-    DateTime? effectiveDate,
-    DateTime? tanggal,
-    DateTime? mulaiBerlaku,
-    DateTime? berlaku,
-    DateTime? tanggalBerlakuTarif,
-    DateTime? tanggalMulaiBerlaku,
-    DateTime? tanggalBerlakuTarifBaru,
-  }) => ubahTarif(
-    tarifBaru: tarifBaru,
-    tanggalBerlaku: tanggalBerlaku,
-    tarifPerPeriode: tarifPerPeriode,
-    tarif: tarif,
-    newRate: newRate,
-    rate: rate,
-    value: value,
-    nominal: nominal,
-    berlakuMulai: berlakuMulai,
-    tanggalEfektif: tanggalEfektif,
-    effectiveDate: effectiveDate,
-    mulaiBerlaku: mulaiBerlaku,
-    berlaku: berlaku,
-    tanggalBerlakuTarif: tanggalBerlakuTarif,
-    tanggalMulaiBerlaku: tanggalMulaiBerlaku,
-    tanggalBerlakuTarifBaru: tanggalBerlakuTarifBaru,
-  );
-
   Future<List<Kewajiban>> _ambilKewajibanImpl({String? perjanjianId}) async {
     final targetId =
         perjanjianId ?? (await _repository.ambilPerjanjianAktif())?.id;
     if (targetId == null) return <Kewajiban>[];
 
     final aktif = await _repository.ambilPerjanjianAktif();
-    if (aktif != null && aktif.id == targetId && aktif.aktif) {
+    if (aktif != null && aktif.id == targetId) {
       await _pastikanKewajibanTerbentuk(aktif, _clock.today());
     }
 

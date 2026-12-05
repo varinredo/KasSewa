@@ -17,8 +17,7 @@ class FileKasSewaRepository extends KasSewaRepository {
     final data = await _read();
     final raw = data['perjanjianAktif'];
     if (raw is! Map<String, dynamic>) return null;
-    final perjanjian = _perjanjianFromJson(raw);
-    return perjanjian.aktif ? perjanjian : null;
+    return _perjanjianFromJson(raw);
   }
 
   @override
