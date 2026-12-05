@@ -926,6 +926,7 @@ class KasSewaService {
     var maxNomor = 0;
     final prefix = '${perjanjianId}_p';
     for (final a in alokasi) {
+      if (a.nominal <= 0) continue;
       final id = a.kewajibanId;
       if (id.startsWith(prefix)) {
         final n = int.tryParse(id.substring(prefix.length));
