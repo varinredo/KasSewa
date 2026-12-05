@@ -356,6 +356,7 @@ class KasSewaService {
     );
 
     await _repository.simpanPembayaran(pembayaran);
+    await _pastikanPeriodeUntukAlokasi(perjanjian.id, fixedAlokasi);
     await _sinkronkanKewajiban(perjanjian.id);
     return pembayaran;
   }

@@ -13,3 +13,9 @@
 - [ ] Periode berikutnya hanya dibuat lebih awal ketika pengguna memang mengalokasikan kelebihan ke periode itu; tidak ada generate massal periode masa depan.
 - [ ] Sisa Kewajiban dan status periode target tetap benar setelah alokasi manual/advance.
 - [ ] Tes domain mencakup override manual, overpayment ke periode berikutnya, dan aturan pembuatan periode lebih awal hanya saat dibutuhkan.
+
+## Canonical API (untuk implementasi/test)
+- Model: `Pembayaran`, `Alokasi` (`lib/domain/models/pembayaran.dart`).
+- Repository: `ambilPembayaranUntukPerjanjian(String)`, `simpanPembayaran(Pembayaran)`, `hapusPembayaran(String)`.
+- Service: `catatPembayaran({tanggalBayar, nominal, catatan, alokasi})`, `editPembayaran({id, tanggalBayar, nominal, catatan, alokasi})`, `ambilKewajiban()`, `ambilRiwayatPembayaran()`.
+- Kosakata: gunakan istilah `GLOSSARY.md` (`Pembayaran`, `Alokasi`, `Kewajiban`, `Tunggakan`).
