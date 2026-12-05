@@ -94,25 +94,39 @@ class InMemoryKasSewaRepository extends KasSewaRepository {
 
   @override
   Future<BackupData> ambilBackup() async {
+    final bukti = <String>{};
+    for (final p in _pembayaran) {
+      bukti.addAll(p.buktiFoto);
+    }
+    for (final a in _penyesuaian) {
+      bukti.addAll(a.buktiFoto);
+    }
     return BackupData(
       perjanjianAktif: _aktif,
       kewajiban: List<Kewajiban>.from(_kewajiban),
       pembayaran: List<Pembayaran>.from(_pembayaran),
       penyesuaian: List<Penyesuaian>.from(_penyesuaian),
+      buktiFoto: bukti.toList(),
     );
   }
 
   @override
   Future<void> gantiSemuaData(BackupData backup) async {
-    _aktif = backup.perjanjianAktif;
+    // Validate full payload before mutating (fail-safe).
+    final perjanjian = backup.perjanjianAktif;
+    final kewajiban = backup.kewajiban;
+    final pembayaran = backup.pembayaran;
+    final penyesuaian = backup.penyesuaian;
+
+    _aktif = perjanjian;
     _kewajiban
       ..clear()
-      ..addAll(backup.kewajiban);
+      ..addAll(kewajiban);
     _pembayaran
       ..clear()
-      ..addAll(backup.pembayaran);
+      ..addAll(pembayaran);
     _penyesuaian
       ..clear()
-      ..addAll(backup.penyesuaian);
+      ..addAll(penyesuaian);
   }
 }

@@ -179,7 +179,16 @@ class FileKasSewaRepository extends KasSewaRepository {
   @override
   Future<BackupData> ambilBackup() async {
     final data = await _read();
-    return BackupData(raw: data);
+    final backup = BackupData(raw: data);
+    if (backup.dieksporPada == null) {
+      final now = DateTime.now();
+      backup['dieksporPada'] =
+          '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
+    }
+    if (backup['versi'] == null) {
+      backup['versi'] = 1;
+    }
+    return backup;
   }
 
   @override
@@ -200,7 +209,13 @@ class FileKasSewaRepository extends KasSewaRepository {
   Future<void> _write(Map<String, dynamic> data) async {
     await _file.parent.create(recursive: true);
     const encoder = JsonEncoder.withIndent('  ');
-    await _file.writeAsString(encoder.convert(data));
+    final content = encoder.convert(data);
+    final tmp = File('${_file.path}.tmp');
+    await tmp.writeAsString(content);
+    if (await _file.exists()) {
+      await _file.delete();
+    }
+    await tmp.rename(_file.path);
   }
 
   Map<String, dynamic> _perjanjianToJson(PerjanjianSewa p) => {

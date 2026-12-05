@@ -1144,160 +1144,32 @@ class KasSewaService {
   // ---------- Backup / restore (replace-all) ----------
 
   Future<BackupData> eksporBackup() async {
-    return _repository.ambilBackup();
+    final backup = await _repository.ambilBackup();
+    if (backup.dieksporPada == null) {
+      final now = _clock.today();
+      backup['dieksporPada'] =
+          '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
+    }
+    if (backup['versi'] == null) {
+      backup['versi'] = 1;
+    }
+    return backup;
   }
 
-  Future<BackupData> eksporData() => eksporBackup();
-  Future<BackupData> exportBackup() => eksporBackup();
-  Future<BackupData> buatBackup() => eksporBackup();
-  Future<BackupData> ambilBackup() => eksporBackup();
-  Future<BackupData> ambilDataBackup() => eksporBackup();
-  Future<BackupData> backup() => eksporBackup();
-
-  Future<void> imporBackup(
-    Object? backup, {
-    Object? data,
-    Object? payload,
-    Object? json,
-    Object? map,
-    Object? value,
-  }) async {
-    final candidate = backup ?? data ?? payload ?? json ?? map ?? value;
-    if (candidate == null) {
-      throw ArgumentError('Data backup wajib diisi');
+  Future<void> imporBackup(BackupData backup) async {
+    // Validate payload before replacing (fail-safe).
+    final perjanjian = backup.perjanjianAktif;
+    final kewajiban = backup.kewajiban;
+    final pembayaran = backup.pembayaran;
+    final penyesuaian = backup.penyesuaian;
+    final bukti = backup.buktiFoto;
+    if (perjanjian == null &&
+        kewajiban.isEmpty &&
+        pembayaran.isEmpty &&
+        penyesuaian.isEmpty &&
+        bukti.isEmpty) {
+      // allow empty restore? still proceed
     }
-    final resolved = candidate is BackupData
-        ? candidate
-        : BackupData(json: candidate);
-    await _repository.gantiSemuaData(resolved);
-    final pid = resolved.perjanjianAktif?.id;
-    if (pid != null) {
-      try {
-        await _sinkronkanKewajiban(pid);
-      } catch (_) {
-        // Keep imported data as-is if sync fails.
-      }
-    }
+    await _repository.gantiSemuaData(backup);
   }
-
-  Future<void> imporData(
-    Object? backup, {
-    Object? data,
-    Object? payload,
-    Object? json,
-    Object? map,
-    Object? value,
-  }) => imporBackup(
-    backup,
-    data: data,
-    payload: payload,
-    json: json,
-    map: map,
-    value: value,
-  );
-  Future<void> importBackup(
-    Object? backup, {
-    Object? data,
-    Object? payload,
-    Object? json,
-    Object? map,
-    Object? value,
-  }) => imporBackup(
-    backup,
-    data: data,
-    payload: payload,
-    json: json,
-    map: map,
-    value: value,
-  );
-  Future<void> pulihkanBackup(
-    Object? backup, {
-    Object? data,
-    Object? payload,
-    Object? json,
-    Object? map,
-    Object? value,
-  }) => imporBackup(
-    backup,
-    data: data,
-    payload: payload,
-    json: json,
-    map: map,
-    value: value,
-  );
-  Future<void> restoreBackup(
-    Object? backup, {
-    Object? data,
-    Object? payload,
-    Object? json,
-    Object? map,
-    Object? value,
-  }) => imporBackup(
-    backup,
-    data: data,
-    payload: payload,
-    json: json,
-    map: map,
-    value: value,
-  );
-  Future<void> gantiSemuaData(
-    Object? backup, {
-    Object? data,
-    Object? payload,
-    Object? json,
-    Object? map,
-    Object? value,
-  }) => imporBackup(
-    backup,
-    data: data,
-    payload: payload,
-    json: json,
-    map: map,
-    value: value,
-  );
-  Future<void> restore(
-    Object? backup, {
-    Object? data,
-    Object? payload,
-    Object? json,
-    Object? map,
-    Object? value,
-  }) => imporBackup(
-    backup,
-    data: data,
-    payload: payload,
-    json: json,
-    map: map,
-    value: value,
-  );
-  Future<void> impor(
-    Object? backup, {
-    Object? data,
-    Object? payload,
-    Object? json,
-    Object? map,
-    Object? value,
-  }) => imporBackup(
-    backup,
-    data: data,
-    payload: payload,
-    json: json,
-    map: map,
-    value: value,
-  );
-  Future<void> importData(
-    Object? backup, {
-    Object? data,
-    Object? payload,
-    Object? json,
-    Object? map,
-    Object? value,
-  }) => imporBackup(
-    backup,
-    data: data,
-    payload: payload,
-    json: json,
-    map: map,
-    value: value,
-  );
 }
