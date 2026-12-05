@@ -2,6 +2,11 @@
 
 Satu nama per konsep (lihat `CODING_STANDARDS.md` "Tanpa alias spekulatif"). Hanya nama di bawah ini yang boleh dipakai; alias lainnya dihapus.
 
+## Model (`lib/domain/models/penyesuaian.dart`)
+
+- `Penyesuaian`: `id`, `kewajibanId`, `perjanjianId`, `tipe` (`TipePenyesuaian.potongan`/`biayaTambahan`), `nominal`, `alasan`, `tanggalPenyesuaian`, `catatan`, `buktiFoto`.
+- `TipePenyesuaian`: `potongan`, `biayaTambahan`.
+
 ## Model (`lib/domain/models/pembayaran.dart`)
 
 - `Alokasi`: `nominal` (param & field). Tidak ada `jumlah`/`jumlahAlokasi`.
@@ -15,11 +20,13 @@ Satu nama per konsep (lihat `CODING_STANDARDS.md` "Tanpa alias spekulatif"). Han
 - `ambilPembayaranUntukPerjanjian(String)`
 - `simpanPembayaran(Pembayaran)`
 - `hapusPembayaran(String)` (alias `hapusPembayaranById`/`deletePembayaran`/`removePembayaran` dihapus di issue 04)
+- `ambilPenyesuaianUntukKewajiban(String)`, `ambilPenyesuaianUntukPerjanjian(String)`, `simpanPenyesuaian(Penyesuaian)`, `hapusPenyesuaian(String)`
 
 ## Service (`KasSewaService`)
 
 - Perjanjian/dashboard: `lihatDashboard`, `buatPerjanjianSewa`
 - Pembayaran: `catatPembayaran({tanggalBayar, nominal, catatan, alokasi})`, `editPembayaran({first/id, tanggalBayar, nominal, catatan, alokasi, buktiFoto})`, `hapusPembayaran({first/id})`, `alokasikanSisa({first/id})`, `simpanPembayaran(...)` (upsert)
+- Penyesuaian: `tambahPenyesuaian({kewajiban/kewajibanId, tipe, nominal, alasan, tanggalPenyesuaian, catatan, buktiFoto})`, `editPenyesuaian({first/id, ...})`, `hapusPenyesuaian({first/id})`, `simpanPenyesuaian(...)` (upsert), `ambilPenyesuaian({kewajibanId/perjanjianId})`
 - Query: `ambilKewajiban({perjanjianId})`, `ambilRiwayatPembayaran({perjanjianId})`, `ambilPembayaran({perjanjianId})`
 
 ## Parameter

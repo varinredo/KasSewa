@@ -82,9 +82,7 @@ class InMemoryKasSewaRepository extends KasSewaRepository {
 
   @override
   Future<void> simpanPenyesuaian(dynamic penyesuaian) async {
-    final items = penyesuaian is List
-        ? penyesuaian
-        : <dynamic>[penyesuaian];
+    final items = penyesuaian is List ? penyesuaian : <dynamic>[penyesuaian];
     for (final p in items) {
       final pp = p as Penyesuaian;
       _penyesuaian.removeWhere((e) => e.id == pp.id);

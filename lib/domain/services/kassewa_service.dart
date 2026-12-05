@@ -775,9 +775,7 @@ class KasSewaService {
     if (nominal == null || nominal <= 0) {
       throw ArgumentError('Nominal penyesuaian harus lebih dari 0');
     }
-    final alasanResolved = _normalizeOptional(
-      alasan ?? reason ?? catatan ?? note,
-    );
+    final alasanResolved = _normalizeOptional(alasan ?? reason);
     if (alasanResolved == null) {
       throw ArgumentError('Alasan penyesuaian wajib diisi');
     }
@@ -808,7 +806,7 @@ class KasSewaService {
       nominal: nominal,
       alasan: alasanResolved,
       tanggalPenyesuaian: tanggal,
-      catatan: _normalizeOptional(catatan ?? note ?? alasanResolved),
+      catatan: _normalizeOptional(catatan ?? note),
       buktiFoto: buktiFoto ?? const <String>[],
     );
 
@@ -873,9 +871,7 @@ class KasSewaService {
     if (nominalResolved <= 0) {
       throw ArgumentError('Nominal penyesuaian harus lebih dari 0');
     }
-    final alasanResolved = _normalizeOptional(
-      alasan ?? reason ?? catatan ?? note ?? base.alasan,
-    );
+    final alasanResolved = _normalizeOptional(alasan ?? reason ?? base.alasan);
     if (alasanResolved == null) {
       throw ArgumentError('Alasan penyesuaian wajib diisi');
     }
@@ -886,18 +882,15 @@ class KasSewaService {
           tanggalDibuat ??
           base.tanggalPenyesuaian,
     );
-    final catatanResolved = _normalizeOptional(
-      catatan ?? note ?? alasanResolved,
-    );
+    final catatanResolved = _normalizeOptional(catatan ?? note);
     final buktiResolved = buktiFoto ?? base.buktiFoto;
 
     final perjanjian = await _repository.ambilPerjanjianAktif();
     String? perjanjianId = base.perjanjianId;
     if (perjanjian != null &&
         perjanjianId == null &&
-        (await _repository.ambilKewajibanUntukPerjanjian(
-          perjanjian.id,
-        )).any((k) => k.id == targetKewajibanId)) {
+        (await _repository.ambilKewajibanUntukPerjanjian(perjanjian.id))
+            .any((k) => k.id == targetKewajibanId)) {
       perjanjianId = perjanjian.id;
     }
 
@@ -1296,8 +1289,7 @@ class KasSewaService {
     Object? penyesuaian,
   }) => _hapusPenyesuaianImpl(first: first, id: id, penyesuaian: penyesuaian);
 
-  Future<void> hapusPenyesuaianById(String id) =>
-      _hapusPenyesuaianImpl(id: id);
+  Future<void> hapusPenyesuaianById(String id) => _hapusPenyesuaianImpl(id: id);
 
   Future<List<Penyesuaian>> ambilPenyesuaian({
     String? kewajibanId,
@@ -1317,9 +1309,8 @@ class KasSewaService {
     String kewajibanId,
   ) => _repository.ambilPenyesuaianUntukKewajiban(kewajibanId);
 
-  Future<List<Penyesuaian>> ambilPenyesuaianKewajiban(
-    String kewajibanId,
-  ) => _repository.ambilPenyesuaianUntukKewajiban(kewajibanId);
+  Future<List<Penyesuaian>> ambilPenyesuaianKewajiban(String kewajibanId) =>
+      _repository.ambilPenyesuaianUntukKewajiban(kewajibanId);
 
   Future<List<Penyesuaian>> ambilPenyesuaianUntukPerjanjian(
     String perjanjianId,
@@ -1328,10 +1319,7 @@ class KasSewaService {
   Future<List<Penyesuaian>> ambilRiwayatPenyesuaian({
     String? kewajibanId,
     String? perjanjianId,
-  }) => ambilPenyesuaian(
-    kewajibanId: kewajibanId,
-    perjanjianId: perjanjianId,
-  );
+  }) => ambilPenyesuaian(kewajibanId: kewajibanId, perjanjianId: perjanjianId);
 
   Future<Pembayaran> simpanPembayaran({
     Object? first,
