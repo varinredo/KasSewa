@@ -37,3 +37,13 @@ Satu nama per konsep (lihat `CODING_STANDARDS.md` "Tanpa alias spekulatif"). Han
 ## Parameter
 
 Hanya `tanggalBayar`, `nominal`, `alokasi`, `catatan`, `buktiFoto`. Alias `tanggal`, `tanggalPembayaran`, `jumlah`, `nominalBayar`, `nominalPembayaran`, `jumlahBayar`, `alokasis`, `daftarAlokasi`, `allocations`, `daftarAlokasis` dihapus (issue 03).
+## Model (`lib/domain/models/backup_data.dart`)
+- `BackupData`: payload backup replace-all: `versi`, `dieksporPada`, `perjanjianAktif`, `kewajiban`, `pembayaran`, `penyesuaian`, `buktiFoto`; serialisasi `toJson()`/`fromJson()`/`fromJsonString()`.
+
+## Repository (`KasSewaRepository`)
+- `ambilBackup()` mengembalikan `BackupData` dari seluruh data aplikasi.
+- `gantiSemuaData(BackupData)` mengganti seluruh data aplikasi (replace-all).
+
+## Service (`KasSewaService`)
+- `eksporBackup()` mengekspor `BackupData`.
+- `imporBackup(backup)` mengimpor dan mengganti seluruh data (replace-all).

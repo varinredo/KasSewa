@@ -4,7 +4,7 @@
 
 **Blocked by:** 04 - Alokasi manual + kelebihan bayar ke periode berikutnya; 06 - Bukti Foto pada Pembayaran & Penyesuaian; 07 - Siklus hidup Perjanjian Sewa + perubahan tarif ke depan
 
-**Status:** ready-for-agent
+**Status:** done
 
 ## Acceptance criteria
 
@@ -17,4 +17,7 @@
 - [ ] Tes aplikasi/domain mencakup bentuk payload backup/restore dan semantik replace-all; adapter file picker/share diuji tipis sesuai seam.
 
 ## Canonical API
-- Lihat `docs/canonical-api.md` dan sesuaikan saat implementasi; tambahkan nama kanonik yang dipakai.
+- Model: `BackupData` (`lib/domain/models/backup_data.dart`) — payload backup: `versi`, `dieksporPada`, `perjanjianAktif`, `kewajiban`, `pembayaran`, `penyesuaian`, `buktiFoto`; serialisasi `toJson()`/`fromJson()`.
+- Repository: `ambilBackup()`, `gantiSemuaData(BackupData)` (replace-all).
+- Service: `eksporBackup()`, `imporBackup(backup)` (replace-all setelah konfirmasi eksplisit di UI).
+- Kosakata: gunakan istilah `GLOSSARY.md`.

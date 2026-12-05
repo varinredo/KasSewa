@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import '../../domain/models/backup_data.dart';
 import '../../domain/models/kewajiban.dart';
 import '../../domain/models/pembayaran.dart';
 import '../../domain/models/penyesuaian.dart';
@@ -173,6 +174,18 @@ class FileKasSewaRepository extends KasSewaRepository {
     list.removeWhere((e) => e['id'] == penyesuaianId);
     data['penyesuaian'] = list;
     await _write(data);
+  }
+
+  @override
+  Future<BackupData> ambilBackup() async {
+    final data = await _read();
+    return BackupData(raw: data);
+  }
+
+  @override
+  Future<void> gantiSemuaData(BackupData backup) async {
+    final map = Map<String, dynamic>.from(backup);
+    await _write(map);
   }
 
   Future<Map<String, dynamic>> _read() async {

@@ -1,3 +1,4 @@
+import 'package:kassewa/domain/models/backup_data.dart';
 import 'package:kassewa/domain/models/kewajiban.dart';
 import 'package:kassewa/domain/models/pembayaran.dart';
 import 'package:kassewa/domain/models/penyesuaian.dart';
@@ -89,5 +90,29 @@ class InMemoryKasSewaRepository extends KasSewaRepository {
   @override
   Future<void> hapusPenyesuaian(String penyesuaianId) async {
     _penyesuaian.removeWhere((e) => e.id == penyesuaianId);
+  }
+
+  @override
+  Future<BackupData> ambilBackup() async {
+    return BackupData(
+      perjanjianAktif: _aktif,
+      kewajiban: List<Kewajiban>.from(_kewajiban),
+      pembayaran: List<Pembayaran>.from(_pembayaran),
+      penyesuaian: List<Penyesuaian>.from(_penyesuaian),
+    );
+  }
+
+  @override
+  Future<void> gantiSemuaData(BackupData backup) async {
+    _aktif = backup.perjanjianAktif;
+    _kewajiban
+      ..clear()
+      ..addAll(backup.kewajiban);
+    _pembayaran
+      ..clear()
+      ..addAll(backup.pembayaran);
+    _penyesuaian
+      ..clear()
+      ..addAll(backup.penyesuaian);
   }
 }

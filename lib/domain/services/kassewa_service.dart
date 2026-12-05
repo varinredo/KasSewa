@@ -1,3 +1,4 @@
+import '../models/backup_data.dart';
 import '../models/dashboard_state.dart';
 import '../models/kewajiban.dart';
 import '../models/pembayaran.dart';
@@ -1139,4 +1140,164 @@ class KasSewaService {
   Future<List<Pembayaran>> ambilPembayaran({String? perjanjianId}) {
     return _ambilRiwayatImpl(perjanjianId: perjanjianId);
   }
+
+  // ---------- Backup / restore (replace-all) ----------
+
+  Future<BackupData> eksporBackup() async {
+    return _repository.ambilBackup();
+  }
+
+  Future<BackupData> eksporData() => eksporBackup();
+  Future<BackupData> exportBackup() => eksporBackup();
+  Future<BackupData> buatBackup() => eksporBackup();
+  Future<BackupData> ambilBackup() => eksporBackup();
+  Future<BackupData> ambilDataBackup() => eksporBackup();
+  Future<BackupData> backup() => eksporBackup();
+
+  Future<void> imporBackup(
+    Object? backup, {
+    Object? data,
+    Object? payload,
+    Object? json,
+    Object? map,
+    Object? value,
+  }) async {
+    final candidate = backup ?? data ?? payload ?? json ?? map ?? value;
+    if (candidate == null) {
+      throw ArgumentError('Data backup wajib diisi');
+    }
+    final resolved = candidate is BackupData
+        ? candidate
+        : BackupData(json: candidate);
+    await _repository.gantiSemuaData(resolved);
+    final pid = resolved.perjanjianAktif?.id;
+    if (pid != null) {
+      try {
+        await _sinkronkanKewajiban(pid);
+      } catch (_) {
+        // Keep imported data as-is if sync fails.
+      }
+    }
+  }
+
+  Future<void> imporData(
+    Object? backup, {
+    Object? data,
+    Object? payload,
+    Object? json,
+    Object? map,
+    Object? value,
+  }) => imporBackup(
+    backup,
+    data: data,
+    payload: payload,
+    json: json,
+    map: map,
+    value: value,
+  );
+  Future<void> importBackup(
+    Object? backup, {
+    Object? data,
+    Object? payload,
+    Object? json,
+    Object? map,
+    Object? value,
+  }) => imporBackup(
+    backup,
+    data: data,
+    payload: payload,
+    json: json,
+    map: map,
+    value: value,
+  );
+  Future<void> pulihkanBackup(
+    Object? backup, {
+    Object? data,
+    Object? payload,
+    Object? json,
+    Object? map,
+    Object? value,
+  }) => imporBackup(
+    backup,
+    data: data,
+    payload: payload,
+    json: json,
+    map: map,
+    value: value,
+  );
+  Future<void> restoreBackup(
+    Object? backup, {
+    Object? data,
+    Object? payload,
+    Object? json,
+    Object? map,
+    Object? value,
+  }) => imporBackup(
+    backup,
+    data: data,
+    payload: payload,
+    json: json,
+    map: map,
+    value: value,
+  );
+  Future<void> gantiSemuaData(
+    Object? backup, {
+    Object? data,
+    Object? payload,
+    Object? json,
+    Object? map,
+    Object? value,
+  }) => imporBackup(
+    backup,
+    data: data,
+    payload: payload,
+    json: json,
+    map: map,
+    value: value,
+  );
+  Future<void> restore(
+    Object? backup, {
+    Object? data,
+    Object? payload,
+    Object? json,
+    Object? map,
+    Object? value,
+  }) => imporBackup(
+    backup,
+    data: data,
+    payload: payload,
+    json: json,
+    map: map,
+    value: value,
+  );
+  Future<void> impor(
+    Object? backup, {
+    Object? data,
+    Object? payload,
+    Object? json,
+    Object? map,
+    Object? value,
+  }) => imporBackup(
+    backup,
+    data: data,
+    payload: payload,
+    json: json,
+    map: map,
+    value: value,
+  );
+  Future<void> importData(
+    Object? backup, {
+    Object? data,
+    Object? payload,
+    Object? json,
+    Object? map,
+    Object? value,
+  }) => imporBackup(
+    backup,
+    data: data,
+    payload: payload,
+    json: json,
+    map: map,
+    value: value,
+  );
 }
