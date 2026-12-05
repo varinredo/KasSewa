@@ -25,7 +25,7 @@ Satu nama per konsep (lihat `CODING_STANDARDS.md` "Tanpa alias spekulatif"). Han
 ## Service (`KasSewaService`)
 
 - Perjanjian/dashboard: `lihatDashboard`, `buatPerjanjianSewa`
-- Pembayaran: `catatPembayaran({tanggalBayar, nominal, catatan, alokasi})`, `editPembayaran({first/id, tanggalBayar, nominal, catatan, alokasi, buktiFoto})`, `hapusPembayaran({first/id})`, `alokasikanSisa({first/id})`, `simpanPembayaran(...)` (upsert)
+- Pembayaran: `catatPembayaran({tanggalBayar, nominal, catatan, alokasi, buktiFoto})`, `editPembayaran({first/id, tanggalBayar, nominal, catatan, alokasi, buktiFoto})`, `hapusPembayaran({first/id})`, `alokasikanSisa({first/id})`, `simpanPembayaran(...)` (upsert)
 - Penyesuaian: `tambahPenyesuaian({kewajiban/kewajibanId, tipe, nominal, alasan, tanggalPenyesuaian, catatan, buktiFoto})`, `editPenyesuaian({first/id, ...})`, `hapusPenyesuaian({first/id})`, `simpanPenyesuaian(...)` (upsert), `ambilPenyesuaian({kewajibanId/perjanjianId})`
 - Query: `ambilKewajiban({perjanjianId})`, `ambilRiwayatPembayaran({perjanjianId})`, `ambilPembayaran({perjanjianId})`
 

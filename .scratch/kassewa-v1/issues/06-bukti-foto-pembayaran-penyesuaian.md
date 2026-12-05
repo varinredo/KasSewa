@@ -4,7 +4,7 @@
 
 **Blocked by:** 03 - Edit/hapus Pembayaran + sisa belum dialokasikan; 05 - Penyesuaian Kewajiban (Potongan/Biaya Tambahan) + periode dibebaskan
 
-**Status:** ready-for-agent
+**Status:** done
 
 ## Acceptance criteria
 
@@ -14,3 +14,9 @@
 - [ ] Pengguna bisa melihat dan menghapus Bukti Foto yang terlampir.
 - [ ] Edit/hapus Pembayaran atau Penyesuaian tidak meninggalkan referensi Bukti Foto yang rusak.
 - [ ] Tes aplikasi/domain mencakup metadata lampiran dan perilaku hapus/edit record berlampiran (adapter kamera/galeri diuji tipis sesuai seam).
+
+## Canonical API (untuk implementasi/test)
+- Model: `Pembayaran` (`buktiFoto`), `Penyesuaian` (`buktiFoto`) (`lib/domain/models/pembayaran.dart`, `lib/domain/models/penyesuaian.dart`).
+- Repository: `ambilPembayaranUntukPerjanjian(String)`, `simpanPembayaran(Pembayaran)`, `hapusPembayaran(String)`, `ambilPenyesuaianUntukKewajiban(String)`, `simpanPenyesuaian(Penyesuaian)`, `hapusPenyesuaian(String)`.
+- Service: `catatPembayaran({tanggalBayar, nominal, catatan, alokasi, buktiFoto})`, `editPembayaran({first/id, tanggalBayar, nominal, catatan, alokasi, buktiFoto})`, `hapusPembayaran({first/id})`, `tambahPenyesuaian({kewajiban/kewajibanId, tipe, nominal, alasan, tanggalPenyesuaian, catatan, buktiFoto})`, `editPenyesuaian({first/id, ..., buktiFoto})`, `hapusPenyesuaian({first/id})`, `simpanPembayaran(...)` (upsert), `simpanPenyesuaian(...)` (upsert).
+- Kosakata: gunakan istilah `GLOSSARY.md` (`Bukti Foto`, `Pembayaran`, `Penyesuaian`).

@@ -281,6 +281,7 @@ class KasSewaService {
     int? nominal,
     String? catatan,
     List<Alokasi>? alokasi,
+    List<String>? buktiFoto,
   }) async {
     final perjanjian = await _repository.ambilPerjanjianAktif();
     if (perjanjian == null) {
@@ -351,6 +352,7 @@ class KasSewaService {
       tanggalBayar: tgl,
       nominal: jumlahResolved,
       catatan: _normalizeOptional(catatan),
+      buktiFoto: buktiFoto ?? const <String>[],
       alokasi: fixedAlokasi,
     );
 
@@ -365,12 +367,14 @@ class KasSewaService {
     int? nominal,
     String? catatan,
     List<Alokasi>? alokasi,
+    List<String>? buktiFoto,
   }) {
     return _catatPembayaranImpl(
       tanggalBayar: tanggalBayar,
       nominal: nominal,
       catatan: catatan,
       alokasi: alokasi,
+      buktiFoto: buktiFoto,
     );
   }
 
@@ -942,6 +946,7 @@ class KasSewaService {
       nominal: nominal,
       catatan: catatan,
       alokasi: alokasi,
+      buktiFoto: buktiFoto,
     );
   }
 
