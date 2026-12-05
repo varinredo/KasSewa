@@ -485,13 +485,16 @@ class KasSewaService {
 
   Future<void> _hapusPembayaranImpl({Object? first, Object? id}) async {
     String? resolvedId;
+    String? targetPerjanjianId;
     if (first is Pembayaran) {
       resolvedId = first.id;
+      targetPerjanjianId = first.perjanjianId;
     } else if (first is String) {
       resolvedId = first;
     }
     if (id is Pembayaran) {
       resolvedId ??= id.id;
+      targetPerjanjianId ??= id.perjanjianId;
     } else if (id is String) {
       resolvedId ??= id;
     }
@@ -499,21 +502,22 @@ class KasSewaService {
       throw ArgumentError('id Pembayaran wajib diisi');
     }
 
-    // Try to find perjanjianId from active payments.
-    String? targetPerjanjianId;
-    final perjanjian = await _repository.ambilPerjanjianAktif();
-    if (perjanjian != null) {
-      final list = await _repository.ambilPembayaranUntukPerjanjian(
-        perjanjian.id,
-      );
-      for (final p in list) {
-        if (p.id == resolvedId) {
-          targetPerjanjianId = p.perjanjianId;
-          break;
+    // Try to find perjanjianId from active payments if not provided.
+    if (targetPerjanjianId == null) {
+      final perjanjian = await _repository.ambilPerjanjianAktif();
+      if (perjanjian != null) {
+        final list = await _repository.ambilPembayaranUntukPerjanjian(
+          perjanjian.id,
+        );
+        for (final p in list) {
+          if (p.id == resolvedId) {
+            targetPerjanjianId = p.perjanjianId;
+            break;
+          }
         }
       }
+      targetPerjanjianId ??= (await _repository.ambilPerjanjianAktif())?.id;
     }
-    targetPerjanjianId ??= perjanjian?.id;
 
     await _repository.hapusPembayaran(resolvedId);
     if (targetPerjanjianId != null) {
