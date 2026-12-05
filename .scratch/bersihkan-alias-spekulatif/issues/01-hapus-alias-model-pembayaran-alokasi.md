@@ -4,7 +4,7 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [ ] `Pembayaran` hanya memiliki constructor parameter kanonik.
 - [ ] `Alokasi` hanya memiliki constructor parameter kanonik.

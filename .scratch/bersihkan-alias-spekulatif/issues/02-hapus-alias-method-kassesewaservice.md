@@ -4,7 +4,7 @@
 
 **Blocked by:** 01 - Hapus alias di model Pembayaran & Alokasi
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [ ] Tidak ada method alias spekulatif yang tersisa di `KasSewaService`.
 - [ ] Method kanonik tetap berfungsi.

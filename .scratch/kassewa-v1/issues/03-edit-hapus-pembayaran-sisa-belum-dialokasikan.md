@@ -4,7 +4,7 @@
 
 **Blocked by:** 02 - Catat Pembayaran + Alokasi FIFO + riwayat dasar
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 ## Acceptance criteria
 

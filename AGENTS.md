@@ -15,3 +15,7 @@ Single-context domain docs (`GLOSSARY.md` + `docs/adr/` at repo root). See `docs
 ### Coding standards
 
 Judgement-call rules: `CODING_STANDARDS.md`. Domain seam: `lib/domain/` (pure Dart; port `KasSewaRepository` + `Clock`).
+
+### Canonical API
+
+Nama API kanonik domain: `docs/canonical-api.md`.

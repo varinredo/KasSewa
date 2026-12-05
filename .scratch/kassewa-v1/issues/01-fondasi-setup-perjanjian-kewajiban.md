@@ -4,7 +4,7 @@
 
 **Blocked by:** None (bisa langsung mulai)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 ## Acceptance criteria
 

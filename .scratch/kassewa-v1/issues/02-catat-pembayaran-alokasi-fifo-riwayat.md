@@ -4,7 +4,7 @@
 
 **Blocked by:** 01 - Fondasi app + setup Perjanjian Sewa + Kewajiban periode berjalan
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 ## Acceptance criteria
 
