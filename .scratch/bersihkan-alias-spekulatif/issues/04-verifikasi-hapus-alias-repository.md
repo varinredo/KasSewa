@@ -4,7 +4,7 @@
 
 **Blocked by:** 03 - Hapus alias parameter di KasSewaService
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [ ] Tidak ada alias spekulatif tersisa di repository.
 - [ ] Tidak ada pemanggil yang memakai alias.

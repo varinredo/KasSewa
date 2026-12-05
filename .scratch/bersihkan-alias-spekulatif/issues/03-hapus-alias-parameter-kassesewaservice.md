@@ -4,7 +4,7 @@
 
 **Blocked by:** 02 - Hapus alias method di KasSewaService
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [ ] Tidak ada parameter alias spekulatif yang tersisa.
 - [ ] Tanda tangan method kanonik tetap konsisten.
