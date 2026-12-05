@@ -265,38 +265,24 @@ class KasSewaService {
 
   Future<Pembayaran> _catatPembayaranImpl({
     DateTime? tanggalBayar,
-    DateTime? tanggal,
-    DateTime? tanggalPembayaran,
     int? nominal,
-    int? jumlah,
-    int? nominalBayar,
-    int? nominalPembayaran,
-    int? jumlahBayar,
     String? catatan,
     List<Alokasi>? alokasi,
-    List<Alokasi>? alokasis,
-    List<Alokasi>? daftarAlokasi,
-    List<Alokasi>? allocations,
-    List<Alokasi>? daftarAlokasis,
   }) async {
     final perjanjian = await _repository.ambilPerjanjianAktif();
     if (perjanjian == null) {
       throw StateError('Belum ada Perjanjian Sewa aktif');
     }
 
-    final tgl = _dateOnly(
-      tanggalBayar ?? tanggal ?? tanggalPembayaran ?? _clock.today(),
-    );
-    final jumlahResolved =
-        nominal ?? jumlah ?? nominalBayar ?? nominalPembayaran ?? jumlahBayar;
+    final tgl = _dateOnly(tanggalBayar ?? _clock.today());
+    final jumlahResolved = nominal;
     if (jumlahResolved == null || jumlahResolved <= 0) {
       throw ArgumentError('Nominal pembayaran harus lebih dari 0');
     }
 
     await _pastikanKewajibanTerbentuk(perjanjian, _clock.today());
 
-    final manual =
-        alokasi ?? alokasis ?? daftarAlokasi ?? allocations ?? daftarAlokasis;
+    final manual = alokasi;
 
     if (manual != null) {
       _validasiAlokasi(manual, jumlahResolved);
@@ -363,35 +349,15 @@ class KasSewaService {
 
   Future<Pembayaran> catatPembayaran({
     DateTime? tanggalBayar,
-    DateTime? tanggal,
-    DateTime? tanggalPembayaran,
     int? nominal,
-    int? jumlah,
-    int? nominalBayar,
-    int? nominalPembayaran,
-    int? jumlahBayar,
     String? catatan,
     List<Alokasi>? alokasi,
-    List<Alokasi>? alokasis,
-    List<Alokasi>? daftarAlokasi,
-    List<Alokasi>? allocations,
-    List<Alokasi>? daftarAlokasis,
   }) {
     return _catatPembayaranImpl(
       tanggalBayar: tanggalBayar,
-      tanggal: tanggal,
-      tanggalPembayaran: tanggalPembayaran,
       nominal: nominal,
-      jumlah: jumlah,
-      nominalBayar: nominalBayar,
-      nominalPembayaran: nominalPembayaran,
-      jumlahBayar: jumlahBayar,
       catatan: catatan,
       alokasi: alokasi,
-      alokasis: alokasis,
-      daftarAlokasi: daftarAlokasi,
-      allocations: allocations,
-      daftarAlokasis: daftarAlokasis,
     );
   }
 
@@ -400,27 +366,10 @@ class KasSewaService {
   Future<Pembayaran> _editPembayaranImpl({
     Object? first,
     Object? id,
-    Object? pembayaranId,
-    Object? paymentId,
-    Object? pembayaran,
-    Object? existing,
-    Object? payment,
-    Object? data,
-    Object? record,
     DateTime? tanggalBayar,
-    DateTime? tanggal,
-    DateTime? tanggalPembayaran,
     int? nominal,
-    int? jumlah,
-    int? nominalBayar,
-    int? nominalPembayaran,
-    int? jumlahBayar,
     String? catatan,
     List<Alokasi>? alokasi,
-    List<Alokasi>? alokasis,
-    List<Alokasi>? daftarAlokasi,
-    List<Alokasi>? allocations,
-    List<Alokasi>? daftarAlokasis,
     List<String>? buktiFoto,
   }) async {
     // Resolve target payment id and base record.
@@ -432,22 +381,11 @@ class KasSewaService {
     } else if (first is String) {
       resolvedId = first;
     }
-    for (final cand in [
-      id,
-      pembayaranId,
-      paymentId,
-      pembayaran,
-      existing,
-      payment,
-      data,
-      record,
-    ]) {
-      if (cand is Pembayaran) {
-        base ??= cand;
-        resolvedId ??= cand.id;
-      } else if (cand is String) {
-        resolvedId ??= cand;
-      }
+    if (id is Pembayaran) {
+      base ??= id;
+      resolvedId ??= id.id;
+    } else if (id is String) {
+      resolvedId ??= id;
     }
     if (resolvedId == null) {
       throw ArgumentError('id Pembayaran wajib diisi');
@@ -474,18 +412,13 @@ class KasSewaService {
     base ??= found;
     final targetPerjanjianId = found.perjanjianId;
 
-    final tgl = _dateOnly(
-      tanggalBayar ?? tanggal ?? tanggalPembayaran ?? base.tanggalBayar,
-    );
-    final nominalResolved =
-        nominal ?? jumlah ?? nominalBayar ?? nominalPembayaran ?? jumlahBayar;
-    final newNominal = nominalResolved ?? base.nominal;
+    final tgl = _dateOnly(tanggalBayar ?? base.tanggalBayar);
+    final newNominal = nominal ?? base.nominal;
     if (newNominal <= 0) {
       throw ArgumentError('Nominal pembayaran harus lebih dari 0');
     }
 
-    final manual =
-        alokasi ?? alokasis ?? daftarAlokasi ?? allocations ?? daftarAlokasis;
+    final manual = alokasi;
 
     if (manual != null) {
       _validasiAlokasi(manual, newNominal);
@@ -550,63 +483,37 @@ class KasSewaService {
     return updated;
   }
 
-  Future<void> _hapusPembayaranImpl({
-    Object? first,
-    Object? id,
-    Object? pembayaranId,
-    Object? paymentId,
-    Object? pembayaran,
-    Object? existing,
-    Object? payment,
-    Object? data,
-    Object? record,
-  }) async {
+  Future<void> _hapusPembayaranImpl({Object? first, Object? id}) async {
     String? resolvedId;
-    Pembayaran? found;
     if (first is Pembayaran) {
       resolvedId = first.id;
-      found = first;
     } else if (first is String) {
       resolvedId = first;
     }
-    for (final cand in [
-      id,
-      pembayaranId,
-      paymentId,
-      pembayaran,
-      existing,
-      payment,
-      data,
-      record,
-    ]) {
-      if (cand is Pembayaran) {
-        resolvedId ??= cand.id;
-        found ??= cand;
-      } else if (cand is String) {
-        resolvedId ??= cand;
-      }
+    if (id is Pembayaran) {
+      resolvedId ??= id.id;
+    } else if (id is String) {
+      resolvedId ??= id;
     }
     if (resolvedId == null) {
       throw ArgumentError('id Pembayaran wajib diisi');
     }
 
     // Try to find perjanjianId from active payments.
-    String? targetPerjanjianId = found?.perjanjianId;
-    if (targetPerjanjianId == null) {
-      final perjanjian = await _repository.ambilPerjanjianAktif();
-      if (perjanjian != null) {
-        final list = await _repository.ambilPembayaranUntukPerjanjian(
-          perjanjian.id,
-        );
-        for (final p in list) {
-          if (p.id == resolvedId) {
-            targetPerjanjianId = p.perjanjianId;
-            break;
-          }
+    String? targetPerjanjianId;
+    final perjanjian = await _repository.ambilPerjanjianAktif();
+    if (perjanjian != null) {
+      final list = await _repository.ambilPembayaranUntukPerjanjian(
+        perjanjian.id,
+      );
+      for (final p in list) {
+        if (p.id == resolvedId) {
+          targetPerjanjianId = p.perjanjianId;
+          break;
         }
       }
     }
-    targetPerjanjianId ??= (await _repository.ambilPerjanjianAktif())?.id;
+    targetPerjanjianId ??= perjanjian?.id;
 
     await _repository.hapusPembayaran(resolvedId);
     if (targetPerjanjianId != null) {
@@ -617,18 +524,7 @@ class KasSewaService {
   Future<Pembayaran> _alokasikanSisaImpl({
     Object? first,
     Object? id,
-    Object? pembayaranId,
-    Object? paymentId,
-    Object? pembayaran,
-    Object? existing,
-    Object? payment,
-    Object? data,
-    Object? record,
     List<Alokasi>? alokasi,
-    List<Alokasi>? alokasis,
-    List<Alokasi>? daftarAlokasi,
-    List<Alokasi>? allocations,
-    List<Alokasi>? daftarAlokasis,
   }) async {
     // Resolve payment.
     String? resolvedId;
@@ -639,22 +535,11 @@ class KasSewaService {
     } else if (first is String) {
       resolvedId = first;
     }
-    for (final cand in [
-      id,
-      pembayaranId,
-      paymentId,
-      pembayaran,
-      existing,
-      payment,
-      data,
-      record,
-    ]) {
-      if (cand is Pembayaran) {
-        base ??= cand;
-        resolvedId ??= cand.id;
-      } else if (cand is String) {
-        resolvedId ??= cand;
-      }
+    if (id is Pembayaran) {
+      base ??= id;
+      resolvedId ??= id.id;
+    } else if (id is String) {
+      resolvedId ??= id;
     }
     if (resolvedId == null) {
       throw ArgumentError('id Pembayaran wajib diisi');
@@ -805,188 +690,56 @@ class KasSewaService {
   Future<Pembayaran> editPembayaran({
     Object? first,
     Object? id,
-    Object? pembayaranId,
-    Object? paymentId,
-    Object? pembayaran,
-    Object? existing,
-    Object? payment,
-    Object? data,
-    Object? record,
     DateTime? tanggalBayar,
-    DateTime? tanggal,
-    DateTime? tanggalPembayaran,
     int? nominal,
-    int? jumlah,
-    int? nominalBayar,
-    int? nominalPembayaran,
-    int? jumlahBayar,
     String? catatan,
     List<Alokasi>? alokasi,
-    List<Alokasi>? alokasis,
-    List<Alokasi>? daftarAlokasi,
-    List<Alokasi>? allocations,
-    List<Alokasi>? daftarAlokasis,
     List<String>? buktiFoto,
   }) => _editPembayaranImpl(
     first: first,
     id: id,
-    pembayaranId: pembayaranId,
-    paymentId: paymentId,
-    pembayaran: pembayaran,
-    existing: existing,
-    payment: payment,
-    data: data,
-    record: record,
     tanggalBayar: tanggalBayar,
-    tanggal: tanggal,
-    tanggalPembayaran: tanggalPembayaran,
     nominal: nominal,
-    jumlah: jumlah,
-    nominalBayar: nominalBayar,
-    nominalPembayaran: nominalPembayaran,
-    jumlahBayar: jumlahBayar,
     catatan: catatan,
     alokasi: alokasi,
-    alokasis: alokasis,
-    daftarAlokasi: daftarAlokasi,
-    allocations: allocations,
-    daftarAlokasis: daftarAlokasis,
     buktiFoto: buktiFoto,
   );
 
-  Future<void> hapusPembayaran({
-    Object? first,
-    Object? id,
-    Object? pembayaranId,
-    Object? paymentId,
-    Object? pembayaran,
-    Object? existing,
-    Object? payment,
-    Object? data,
-    Object? record,
-  }) => _hapusPembayaranImpl(
-    first: first,
-    id: id,
-    pembayaranId: pembayaranId,
-    paymentId: paymentId,
-    pembayaran: pembayaran,
-    existing: existing,
-    payment: payment,
-    data: data,
-    record: record,
-  );
+  Future<void> hapusPembayaran({Object? first, Object? id}) =>
+      _hapusPembayaranImpl(first: first, id: id);
 
   Future<Pembayaran> alokasikanSisa({
     Object? first,
     Object? id,
-    Object? pembayaranId,
-    Object? paymentId,
-    Object? pembayaran,
-    Object? existing,
-    Object? payment,
-    Object? data,
-    Object? record,
     List<Alokasi>? alokasi,
-    List<Alokasi>? alokasis,
-    List<Alokasi>? daftarAlokasi,
-    List<Alokasi>? allocations,
-    List<Alokasi>? daftarAlokasis,
-  }) => _alokasikanSisaImpl(
-    first: first,
-    id: id,
-    pembayaranId: pembayaranId,
-    paymentId: paymentId,
-    pembayaran: pembayaran,
-    existing: existing,
-    payment: payment,
-    data: data,
-    record: record,
-    alokasi: alokasi,
-    alokasis: alokasis,
-    daftarAlokasi: daftarAlokasi,
-    allocations: allocations,
-    daftarAlokasis: daftarAlokasis,
-  );
+  }) => _alokasikanSisaImpl(first: first, id: id, alokasi: alokasi);
 
   Future<Pembayaran> simpanPembayaran({
     Object? first,
     Object? id,
-    Object? pembayaranId,
-    Object? paymentId,
-    Object? pembayaran,
-    Object? existing,
-    Object? payment,
-    Object? data,
-    Object? record,
     DateTime? tanggalBayar,
-    DateTime? tanggal,
-    DateTime? tanggalPembayaran,
     int? nominal,
-    int? jumlah,
-    int? nominalBayar,
-    int? nominalPembayaran,
-    int? jumlahBayar,
     String? catatan,
     List<Alokasi>? alokasi,
-    List<Alokasi>? alokasis,
-    List<Alokasi>? daftarAlokasi,
-    List<Alokasi>? allocations,
-    List<Alokasi>? daftarAlokasis,
     List<String>? buktiFoto,
   }) {
-    final hasId =
-        first != null ||
-        id != null ||
-        pembayaranId != null ||
-        paymentId != null ||
-        pembayaran != null ||
-        existing != null ||
-        payment != null ||
-        data != null ||
-        record != null;
+    final hasId = first != null || id != null;
     if (hasId) {
       return editPembayaran(
         first: first,
         id: id,
-        pembayaranId: pembayaranId,
-        paymentId: paymentId,
-        pembayaran: pembayaran,
-        existing: existing,
-        payment: payment,
-        data: data,
-        record: record,
         tanggalBayar: tanggalBayar,
-        tanggal: tanggal,
-        tanggalPembayaran: tanggalPembayaran,
         nominal: nominal,
-        jumlah: jumlah,
-        nominalBayar: nominalBayar,
-        nominalPembayaran: nominalPembayaran,
-        jumlahBayar: jumlahBayar,
         catatan: catatan,
         alokasi: alokasi,
-        alokasis: alokasis,
-        daftarAlokasi: daftarAlokasi,
-        allocations: allocations,
-        daftarAlokasis: daftarAlokasis,
         buktiFoto: buktiFoto,
       );
     }
     return catatPembayaran(
       tanggalBayar: tanggalBayar,
-      tanggal: tanggal,
-      tanggalPembayaran: tanggalPembayaran,
       nominal: nominal,
-      jumlah: jumlah,
-      nominalBayar: nominalBayar,
-      nominalPembayaran: nominalPembayaran,
-      jumlahBayar: jumlahBayar,
       catatan: catatan,
       alokasi: alokasi,
-      alokasis: alokasis,
-      daftarAlokasi: daftarAlokasi,
-      allocations: allocations,
-      daftarAlokasis: daftarAlokasis,
     );
   }
 

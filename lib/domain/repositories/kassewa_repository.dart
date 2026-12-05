@@ -10,11 +10,4 @@ abstract class KasSewaRepository {
   Future<List<Pembayaran>> ambilPembayaranUntukPerjanjian(String perjanjianId);
   Future<void> simpanPembayaran(Pembayaran pembayaran);
   Future<void> hapusPembayaran(String pembayaranId);
-
-  Future<void> hapusPembayaranById(String pembayaranId) =>
-      hapusPembayaran(pembayaranId);
-  Future<void> deletePembayaran(String pembayaranId) =>
-      hapusPembayaran(pembayaranId);
-  Future<void> removePembayaran(String pembayaranId) =>
-      hapusPembayaran(pembayaranId);
 }
