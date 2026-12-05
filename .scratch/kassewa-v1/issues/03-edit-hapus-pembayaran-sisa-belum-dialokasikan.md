@@ -14,3 +14,9 @@
 - [ ] Pengguna bisa melengkapi alokasi sisa nominal ke Kewajiban yang masih belum lunas kemudian.
 - [ ] Tidak ada status Kewajiban manual yang bisa inkonsisten setelah edit/hapus/alokasi ulang.
 - [ ] Tes domain mencakup edit nominal/tanggal, hapus pembayaran, dan perilaku sisa belum dialokasikan.
+
+## Canonical API (untuk implementasi/test)
+- Model: `Pembayaran`, `Alokasi` (`lib/domain/models/pembayaran.dart`).
+- Repository: `ambilPembayaranUntukPerjanjian(String)`, `simpanPembayaran(Pembayaran)`, `hapusPembayaran(String)`.
+- Service: `editPembayaran({id, tanggalBayar, nominal, catatan, alokasi})`, `hapusPembayaran({id})`, `alokasikanSisa({id})`, `ambilKewajiban()`, `ambilRiwayatPembayaran()`.
+- Kosakata: gunakan istilah `GLOSSARY.md` (`Pembayaran`, `Alokasi`, `Kewajiban`, `Tunggakan`).
