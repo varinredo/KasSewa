@@ -6,7 +6,7 @@ import '../../domain/models/pembayaran.dart';
 import '../../domain/models/perjanjian_sewa.dart';
 import '../../domain/repositories/kassewa_repository.dart';
 
-class FileKasSewaRepository implements KasSewaRepository {
+class FileKasSewaRepository extends KasSewaRepository {
   FileKasSewaRepository({required String filePath}) : _file = File(filePath);
 
   final File _file;
@@ -93,6 +93,19 @@ class FileKasSewaRepository implements KasSewaRepository {
       list.add(json);
     }
 
+    data['pembayaran'] = list;
+    await _write(data);
+  }
+
+  @override
+  Future<void> hapusPembayaran(String pembayaranId) async {
+    final data = await _read();
+    final list = (data['pembayaran'] is List)
+        ? (data['pembayaran'] as List)
+              .whereType<Map<String, dynamic>>()
+              .toList()
+        : <Map<String, dynamic>>[];
+    list.removeWhere((e) => e['id'] == pembayaranId);
     data['pembayaran'] = list;
     await _write(data);
   }

@@ -12,7 +12,7 @@ class FakeClock implements Clock {
   DateTime today() => DateTime(_now.year, _now.month, _now.day);
 }
 
-class InMemoryKasSewaRepository implements KasSewaRepository {
+class InMemoryKasSewaRepository extends KasSewaRepository {
   PerjanjianSewa? _aktif;
   final List<Kewajiban> _kewajiban = [];
   final List<Pembayaran> _pembayaran = [];
@@ -51,5 +51,10 @@ class InMemoryKasSewaRepository implements KasSewaRepository {
   Future<void> simpanPembayaran(Pembayaran pembayaran) async {
     _pembayaran.removeWhere((e) => e.id == pembayaran.id);
     _pembayaran.add(pembayaran);
+  }
+
+  @override
+  Future<void> hapusPembayaran(String pembayaranId) async {
+    _pembayaran.removeWhere((e) => e.id == pembayaranId);
   }
 }
