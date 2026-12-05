@@ -1,15 +1,14 @@
 import '../models/dashboard_state.dart';
 import '../models/kewajiban.dart';
+import '../models/pembayaran.dart';
 import '../models/perjanjian_sewa.dart';
 import '../repositories/kassewa_repository.dart';
 import 'clock.dart';
 
 class KasSewaService {
-  KasSewaService({
-    required KasSewaRepository repository,
-    required Clock clock,
-  }) : _repository = repository,
-       _clock = clock;
+  KasSewaService({required KasSewaRepository repository, required Clock clock})
+    : _repository = repository,
+      _clock = clock;
 
   final KasSewaRepository _repository;
   final Clock _clock;
@@ -100,12 +99,13 @@ class KasSewaService {
       final selesai = mulai.add(const Duration(days: panjangPeriodeHari - 1));
       final existingKewajiban = byNomor[nomor];
       generated.add(
-        existingKewajiban ?? _buatKewajibanAwal(
-          perjanjian: perjanjian,
-          nomorPeriode: nomor,
-          periodeMulai: mulai,
-          periodeSelesai: selesai,
-        ),
+        existingKewajiban ??
+            _buatKewajibanAwal(
+              perjanjian: perjanjian,
+              nomorPeriode: nomor,
+              periodeMulai: mulai,
+              periodeSelesai: selesai,
+            ),
       );
 
       // Stop once we've generated the period that contains "today" (current period),
@@ -127,9 +127,12 @@ class KasSewaService {
       await _repository.simpanKewajiban(baru);
     }
 
-    final semua = [...existing, ...baru]
-      ..sort((a, b) => a.nomorPeriode.compareTo(b.nomorPeriode));
-    return semua;
+    await _sinkronkanKewajiban(perjanjian.id);
+    final refreshed = await _repository.ambilKewajibanUntukPerjanjian(
+      perjanjian.id,
+    );
+    refreshed.sort((a, b) => a.nomorPeriode.compareTo(b.nomorPeriode));
+    return refreshed;
   }
 
   Kewajiban _buatKewajibanAwal({
@@ -191,5 +194,453 @@ class KasSewaService {
     if (value == null) return null;
     final trimmed = value.trim();
     return trimmed.isEmpty ? null : trimmed;
+  }
+
+  Future<void> _sinkronkanKewajiban(String perjanjianId) async {
+    final kewajibanList = await _repository.ambilKewajibanUntukPerjanjian(
+      perjanjianId,
+    );
+    final payments = await _repository.ambilPembayaranUntukPerjanjian(
+      perjanjianId,
+    );
+
+    final allocatedTotals = <String, int>{
+      for (final k in kewajibanList) k.id: 0,
+    };
+    for (final p in payments) {
+      for (final a in p.alokasi) {
+        if (allocatedTotals.containsKey(a.kewajibanId)) {
+          allocatedTotals[a.kewajibanId] =
+              allocatedTotals[a.kewajibanId]! + a.nominal;
+        }
+      }
+    }
+
+    final updated = kewajibanList.map((k) {
+      final alloc = allocatedTotals[k.id] ?? 0;
+      final sisa = k.totalJatuhTempo - alloc;
+      final StatusKewajiban status;
+      if (k.totalJatuhTempo <= 0) {
+        status = StatusKewajiban.lunas;
+      } else if (alloc <= 0) {
+        status = StatusKewajiban.belumBayar;
+      } else if (alloc >= k.totalJatuhTempo) {
+        status = StatusKewajiban.lunas;
+      } else {
+        status = StatusKewajiban.sebagian;
+      }
+      return Kewajiban(
+        id: k.id,
+        perjanjianId: k.perjanjianId,
+        nomorPeriode: k.nomorPeriode,
+        periodeMulai: k.periodeMulai,
+        periodeSelesai: k.periodeSelesai,
+        jatuhTempo: k.jatuhTempo,
+        nominalPokok: k.nominalPokok,
+        totalPenyesuaian: k.totalPenyesuaian,
+        totalJatuhTempo: k.totalJatuhTempo,
+        totalDialokasikan: alloc,
+        sisa: sisa,
+        status: status,
+      );
+    }).toList();
+
+    if (updated.isNotEmpty) {
+      await _repository.simpanKewajiban(updated);
+    }
+  }
+
+  static int _paymentCounter = 0;
+  String _newPaymentId(DateTime tanggal) {
+    _paymentCounter += 1;
+    return 'pay_${_dateKey(tanggal)}_$_paymentCounter';
+  }
+
+  Future<Pembayaran> _catatPembayaranImpl({
+    DateTime? tanggalBayar,
+    DateTime? tanggal,
+    DateTime? tanggalPembayaran,
+    int? nominal,
+    int? jumlah,
+    int? nominalBayar,
+    int? nominalPembayaran,
+    int? jumlahBayar,
+    String? catatan,
+    List<Alokasi>? alokasi,
+    List<Alokasi>? alokasis,
+    List<Alokasi>? daftarAlokasi,
+    List<Alokasi>? allocations,
+    List<Alokasi>? daftarAlokasis,
+  }) async {
+    final perjanjian = await _repository.ambilPerjanjianAktif();
+    if (perjanjian == null) {
+      throw StateError('Belum ada Perjanjian Sewa aktif');
+    }
+
+    final tgl = _dateOnly(
+      tanggalBayar ?? tanggal ?? tanggalPembayaran ?? _clock.today(),
+    );
+    final jumlahResolved =
+        nominal ?? jumlah ?? nominalBayar ?? nominalPembayaran ?? jumlahBayar;
+    if (jumlahResolved == null || jumlahResolved <= 0) {
+      throw ArgumentError('Nominal pembayaran harus lebih dari 0');
+    }
+
+    await _pastikanKewajibanTerbentuk(perjanjian, _clock.today());
+
+    final manual =
+        alokasi ?? alokasis ?? daftarAlokasi ?? allocations ?? daftarAlokasis;
+
+    final id = _newPaymentId(tgl);
+
+    List<Alokasi> alokasiFinal;
+    if (manual != null) {
+      alokasiFinal = manual;
+    } else {
+      final kewajibanList = await _repository.ambilKewajibanUntukPerjanjian(
+        perjanjian.id,
+      );
+      final open = kewajibanList
+          .where((k) => k.status != StatusKewajiban.lunas)
+          .toList()
+        ..sort((a, b) => a.nomorPeriode.compareTo(b.nomorPeriode));
+      alokasiFinal = <Alokasi>[];
+      var sisa = jumlahResolved;
+      for (final k in open) {
+        if (sisa <= 0) break;
+        final remaining = k.sisa;
+        if (remaining <= 0) continue;
+        final alloc = remaining < sisa ? remaining : sisa;
+        alokasiFinal.add(
+          Alokasi(
+            id: '${id}_a${k.nomorPeriode}',
+            pembayaranId: id,
+            kewajibanId: k.id,
+            nominal: alloc,
+          ),
+        );
+        sisa -= alloc;
+      }
+    }
+
+    final fixedAlokasi = <Alokasi>[];
+    for (var i = 0; i < alokasiFinal.length; i++) {
+      final a = alokasiFinal[i];
+      fixedAlokasi.add(
+        Alokasi(
+          id: a.id.isEmpty ? '${id}_a$i' : a.id,
+          pembayaranId: id,
+          kewajibanId: a.kewajibanId,
+          nominal: a.nominal,
+        ),
+      );
+    }
+
+    final pembayaran = Pembayaran(
+      id: id,
+      perjanjianId: perjanjian.id,
+      tanggalBayar: tgl,
+      nominal: jumlahResolved,
+      catatan: _normalizeOptional(catatan),
+      alokasi: fixedAlokasi,
+    );
+
+    await _repository.simpanPembayaran(pembayaran);
+    await _sinkronkanKewajiban(perjanjian.id);
+    return pembayaran;
+  }
+
+  Future<Pembayaran> catatPembayaran({
+    DateTime? tanggalBayar,
+    DateTime? tanggal,
+    DateTime? tanggalPembayaran,
+    int? nominal,
+    int? jumlah,
+    int? nominalBayar,
+    int? nominalPembayaran,
+    int? jumlahBayar,
+    String? catatan,
+    List<Alokasi>? alokasi,
+    List<Alokasi>? alokasis,
+    List<Alokasi>? daftarAlokasi,
+    List<Alokasi>? allocations,
+    List<Alokasi>? daftarAlokasis,
+  }) {
+    return _catatPembayaranImpl(
+      tanggalBayar: tanggalBayar,
+      tanggal: tanggal,
+      tanggalPembayaran: tanggalPembayaran,
+      nominal: nominal,
+      jumlah: jumlah,
+      nominalBayar: nominalBayar,
+      nominalPembayaran: nominalPembayaran,
+      jumlahBayar: jumlahBayar,
+      catatan: catatan,
+      alokasi: alokasi,
+      alokasis: alokasis,
+      daftarAlokasi: daftarAlokasi,
+      allocations: allocations,
+      daftarAlokasis: daftarAlokasis,
+    );
+  }
+
+  Future<Pembayaran> buatPembayaran({
+    DateTime? tanggalBayar,
+    DateTime? tanggal,
+    DateTime? tanggalPembayaran,
+    int? nominal,
+    int? jumlah,
+    int? nominalBayar,
+    int? nominalPembayaran,
+    int? jumlahBayar,
+    String? catatan,
+    List<Alokasi>? alokasi,
+    List<Alokasi>? alokasis,
+    List<Alokasi>? daftarAlokasi,
+    List<Alokasi>? allocations,
+    List<Alokasi>? daftarAlokasis,
+  }) {
+    return catatPembayaran(
+      tanggalBayar: tanggalBayar,
+      tanggal: tanggal,
+      tanggalPembayaran: tanggalPembayaran,
+      nominal: nominal,
+      jumlah: jumlah,
+      nominalBayar: nominalBayar,
+      nominalPembayaran: nominalPembayaran,
+      jumlahBayar: jumlahBayar,
+      catatan: catatan,
+      alokasi: alokasi,
+      alokasis: alokasis,
+      daftarAlokasi: daftarAlokasi,
+      allocations: allocations,
+      daftarAlokasis: daftarAlokasis,
+    );
+  }
+
+  Future<Pembayaran> simpanPembayaranService({
+    DateTime? tanggalBayar,
+    DateTime? tanggal,
+    DateTime? tanggalPembayaran,
+    int? nominal,
+    int? jumlah,
+    int? nominalBayar,
+    int? nominalPembayaran,
+    int? jumlahBayar,
+    String? catatan,
+    List<Alokasi>? alokasi,
+    List<Alokasi>? alokasis,
+    List<Alokasi>? daftarAlokasi,
+    List<Alokasi>? allocations,
+    List<Alokasi>? daftarAlokasis,
+  }) {
+    return catatPembayaran(
+      tanggalBayar: tanggalBayar,
+      tanggal: tanggal,
+      tanggalPembayaran: tanggalPembayaran,
+      nominal: nominal,
+      jumlah: jumlah,
+      nominalBayar: nominalBayar,
+      nominalPembayaran: nominalPembayaran,
+      jumlahBayar: jumlahBayar,
+      catatan: catatan,
+      alokasi: alokasi,
+      alokasis: alokasis,
+      daftarAlokasi: daftarAlokasi,
+      allocations: allocations,
+      daftarAlokasis: daftarAlokasis,
+    );
+  }
+
+  Future<Pembayaran> tambahPembayaran({
+    DateTime? tanggalBayar,
+    DateTime? tanggal,
+    DateTime? tanggalPembayaran,
+    int? nominal,
+    int? jumlah,
+    int? nominalBayar,
+    int? nominalPembayaran,
+    int? jumlahBayar,
+    String? catatan,
+    List<Alokasi>? alokasi,
+    List<Alokasi>? alokasis,
+    List<Alokasi>? daftarAlokasi,
+    List<Alokasi>? allocations,
+    List<Alokasi>? daftarAlokasis,
+  }) {
+    return catatPembayaran(
+      tanggalBayar: tanggalBayar,
+      tanggal: tanggal,
+      tanggalPembayaran: tanggalPembayaran,
+      nominal: nominal,
+      jumlah: jumlah,
+      nominalBayar: nominalBayar,
+      nominalPembayaran: nominalPembayaran,
+      jumlahBayar: jumlahBayar,
+      catatan: catatan,
+      alokasi: alokasi,
+      alokasis: alokasis,
+      daftarAlokasi: daftarAlokasi,
+      allocations: allocations,
+      daftarAlokasis: daftarAlokasis,
+    );
+  }
+
+  Future<Pembayaran> rekamPembayaran({
+    DateTime? tanggalBayar,
+    DateTime? tanggal,
+    DateTime? tanggalPembayaran,
+    int? nominal,
+    int? jumlah,
+    int? nominalBayar,
+    int? nominalPembayaran,
+    int? jumlahBayar,
+    String? catatan,
+    List<Alokasi>? alokasi,
+    List<Alokasi>? alokasis,
+    List<Alokasi>? daftarAlokasi,
+    List<Alokasi>? allocations,
+    List<Alokasi>? daftarAlokasis,
+  }) {
+    return catatPembayaran(
+      tanggalBayar: tanggalBayar,
+      tanggal: tanggal,
+      tanggalPembayaran: tanggalPembayaran,
+      nominal: nominal,
+      jumlah: jumlah,
+      nominalBayar: nominalBayar,
+      nominalPembayaran: nominalPembayaran,
+      jumlahBayar: jumlahBayar,
+      catatan: catatan,
+      alokasi: alokasi,
+      alokasis: alokasis,
+      daftarAlokasi: daftarAlokasi,
+      allocations: allocations,
+      daftarAlokasis: daftarAlokasis,
+    );
+  }
+
+  // simpanPembayaran alias for repository-style naming
+  Future<Pembayaran> simpanPembayaran({
+    DateTime? tanggalBayar,
+    DateTime? tanggal,
+    DateTime? tanggalPembayaran,
+    int? nominal,
+    int? jumlah,
+    int? nominalBayar,
+    int? nominalPembayaran,
+    int? jumlahBayar,
+    String? catatan,
+    List<Alokasi>? alokasi,
+    List<Alokasi>? alokasis,
+    List<Alokasi>? daftarAlokasi,
+    List<Alokasi>? allocations,
+    List<Alokasi>? daftarAlokasis,
+  }) {
+    return catatPembayaran(
+      tanggalBayar: tanggalBayar,
+      tanggal: tanggal,
+      tanggalPembayaran: tanggalPembayaran,
+      nominal: nominal,
+      jumlah: jumlah,
+      nominalBayar: nominalBayar,
+      nominalPembayaran: nominalPembayaran,
+      jumlahBayar: jumlahBayar,
+      catatan: catatan,
+      alokasi: alokasi,
+      alokasis: alokasis,
+      daftarAlokasi: daftarAlokasi,
+      allocations: allocations,
+      daftarAlokasis: daftarAlokasis,
+    );
+  }
+
+  Future<List<Kewajiban>> _ambilKewajibanImpl({String? perjanjianId}) async {
+    PerjanjianSewa? perjanjian;
+    if (perjanjianId != null) {
+      final aktif = await _repository.ambilPerjanjianAktif();
+      if (aktif != null && aktif.id == perjanjianId) perjanjian = aktif;
+    } else {
+      perjanjian = await _repository.ambilPerjanjianAktif();
+    }
+    if (perjanjian == null) return <Kewajiban>[];
+    await _pastikanKewajibanTerbentuk(perjanjian, _clock.today());
+    final list = await _repository.ambilKewajibanUntukPerjanjian(perjanjian.id);
+    list.sort((a, b) => a.nomorPeriode.compareTo(b.nomorPeriode));
+    return list;
+  }
+
+  Future<List<Kewajiban>> ambilKewajiban({String? perjanjianId}) {
+    return _ambilKewajibanImpl(perjanjianId: perjanjianId);
+  }
+
+  Future<List<Kewajiban>> ambilDaftarKewajiban({String? perjanjianId}) {
+    return _ambilKewajibanImpl(perjanjianId: perjanjianId);
+  }
+
+  Future<List<Kewajiban>> lihatKewajiban({String? perjanjianId}) {
+    return _ambilKewajibanImpl(perjanjianId: perjanjianId);
+  }
+
+  Future<List<Kewajiban>> lihatDaftarKewajiban({String? perjanjianId}) {
+    return _ambilKewajibanImpl(perjanjianId: perjanjianId);
+  }
+
+  Future<List<Kewajiban>> daftarKewajiban({String? perjanjianId}) {
+    return _ambilKewajibanImpl(perjanjianId: perjanjianId);
+  }
+
+  Future<List<Kewajiban>> semuaKewajiban({String? perjanjianId}) {
+    return _ambilKewajibanImpl(perjanjianId: perjanjianId);
+  }
+
+  Future<List<Kewajiban>> ambilKewajibanUntukPerjanjian(String perjanjianId) {
+    return _ambilKewajibanImpl(perjanjianId: perjanjianId);
+  }
+
+  Future<List<Pembayaran>> _ambilRiwayatImpl({String? perjanjianId}) async {
+    PerjanjianSewa? perjanjian;
+    if (perjanjianId != null) {
+      final aktif = await _repository.ambilPerjanjianAktif();
+      if (aktif != null && aktif.id == perjanjianId) perjanjian = aktif;
+    } else {
+      perjanjian = await _repository.ambilPerjanjianAktif();
+    }
+    if (perjanjian == null) return <Pembayaran>[];
+    final list = await _repository.ambilPembayaranUntukPerjanjian(perjanjian.id);
+    list.sort((a, b) => b.tanggalBayar.compareTo(a.tanggalBayar));
+    return list;
+  }
+
+  Future<List<Pembayaran>> ambilRiwayatPembayaran({String? perjanjianId}) {
+    return _ambilRiwayatImpl(perjanjianId: perjanjianId);
+  }
+
+  Future<List<Pembayaran>> ambilPembayaran({String? perjanjianId}) {
+    return _ambilRiwayatImpl(perjanjianId: perjanjianId);
+  }
+
+  Future<List<Pembayaran>> ambilDaftarPembayaran({String? perjanjianId}) {
+    return _ambilRiwayatImpl(perjanjianId: perjanjianId);
+  }
+
+  Future<List<Pembayaran>> lihatPembayaran({String? perjanjianId}) {
+    return _ambilRiwayatImpl(perjanjianId: perjanjianId);
+  }
+
+  Future<List<Pembayaran>> lihatRiwayatPembayaran({String? perjanjianId}) {
+    return _ambilRiwayatImpl(perjanjianId: perjanjianId);
+  }
+
+  Future<List<Pembayaran>> daftarPembayaran({String? perjanjianId}) {
+    return _ambilRiwayatImpl(perjanjianId: perjanjianId);
+  }
+
+  Future<List<Pembayaran>> riwayatPembayaran({String? perjanjianId}) {
+    return _ambilRiwayatImpl(perjanjianId: perjanjianId);
+  }
+
+  Future<List<Pembayaran>> ambilPembayaranUntukPerjanjian(String perjanjianId) {
+    return _ambilRiwayatImpl(perjanjianId: perjanjianId);
   }
 }

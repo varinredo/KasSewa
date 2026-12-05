@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import '../../domain/models/kewajiban.dart';
+import '../../domain/models/pembayaran.dart';
 import '../../domain/models/perjanjian_sewa.dart';
 import '../../domain/repositories/kassewa_repository.dart';
 
@@ -58,6 +59,39 @@ class FileKasSewaRepository implements KasSewaRepository {
     }
 
     data['kewajiban'] = list;
+    await _write(data);
+  }
+
+  @override
+  Future<List<Pembayaran>> ambilPembayaranUntukPerjanjian(
+    String perjanjianId,
+  ) async {
+    final data = await _read();
+    final list = data['pembayaran'];
+    if (list is! List) return [];
+    return list
+        .whereType<Map<String, dynamic>>()
+        .map(_pembayaranFromJson)
+        .where((p) => p.perjanjianId == perjanjianId)
+        .toList();
+  }
+
+  @override
+  Future<void> simpanPembayaran(Pembayaran pembayaran) async {
+    final data = await _read();
+    final list = (data['pembayaran'] is List)
+        ? (data['pembayaran'] as List).whereType<Map<String, dynamic>>().toList()
+        : <Map<String, dynamic>>[];
+
+    final json = _pembayaranToJson(pembayaran);
+    final index = list.indexWhere((e) => e['id'] == pembayaran.id);
+    if (index >= 0) {
+      list[index] = json;
+    } else {
+      list.add(json);
+    }
+
+    data['pembayaran'] = list;
     await _write(data);
   }
 
@@ -133,6 +167,53 @@ class FileKasSewaRepository implements KasSewaRepository {
       totalDialokasikan: (json['totalDialokasikan'] as num).toInt(),
       sisa: (json['sisa'] as num).toInt(),
       status: StatusKewajiban.values.byName(json['status'] as String),
+    );
+  }
+
+  Map<String, dynamic> _pembayaranToJson(Pembayaran p) => {
+    'id': p.id,
+    'perjanjianId': p.perjanjianId,
+    'tanggalBayar': _dateToString(p.tanggalBayar),
+    'nominal': p.nominal,
+    'catatan': p.catatan,
+    'buktiFoto': p.buktiFoto,
+    'alokasi': p.alokasi.map(_alokasiToJson).toList(),
+  };
+
+  Pembayaran _pembayaranFromJson(Map<String, dynamic> json) {
+    final alokasiRaw = json['alokasi'];
+    final alokasi = (alokasiRaw is List)
+        ? alokasiRaw
+              .whereType<Map<String, dynamic>>()
+              .map(_alokasiFromJson)
+              .toList()
+        : <Alokasi>[];
+    return Pembayaran(
+      id: json['id'] as String,
+      perjanjianId: json['perjanjianId'] as String,
+      tanggalBayar: _dateFromString(json['tanggalBayar'] as String),
+      nominal: (json['nominal'] as num).toInt(),
+      catatan: json['catatan'] as String?,
+      buktiFoto: (json['buktiFoto'] is List)
+          ? (json['buktiFoto'] as List).whereType<String>().toList()
+          : const <String>[],
+      alokasi: alokasi,
+    );
+  }
+
+  Map<String, dynamic> _alokasiToJson(Alokasi a) => {
+    'id': a.id,
+    'pembayaranId': a.pembayaranId,
+    'kewajibanId': a.kewajibanId,
+    'nominal': a.nominal,
+  };
+
+  Alokasi _alokasiFromJson(Map<String, dynamic> json) {
+    return Alokasi(
+      id: json['id'] as String,
+      pembayaranId: json['pembayaranId'] as String,
+      kewajibanId: json['kewajibanId'] as String,
+      nominal: (json['nominal'] as num).toInt(),
     );
   }
 
