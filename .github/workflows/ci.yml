@@ -14,6 +14,7 @@ jobs:
           channel: stable
           cache: true
       - run: flutter pub get
+      - run: sh scripts/check_no_speculative_aliases.sh
       - run: dart format --output=none --set-exit-if-changed .
       - run: flutter analyze
       - run: flutter test

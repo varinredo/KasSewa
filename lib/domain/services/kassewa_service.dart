@@ -373,20 +373,9 @@ class KasSewaService {
     List<String>? buktiFoto,
   }) async {
     // Resolve target payment id and base record.
-    Pembayaran? base;
-    String? resolvedId;
-    if (first is Pembayaran) {
-      base = first;
-      resolvedId = first.id;
-    } else if (first is String) {
-      resolvedId = first;
-    }
-    if (id is Pembayaran) {
-      base ??= id;
-      resolvedId ??= id.id;
-    } else if (id is String) {
-      resolvedId ??= id;
-    }
+    final ref = _resolvePembayaranRef(first, id);
+    final resolvedId = ref.id;
+    Pembayaran? base = ref.record;
     if (resolvedId == null) {
       throw ArgumentError('id Pembayaran wajib diisi');
     }
@@ -429,7 +418,7 @@ class KasSewaService {
       newAlokasi = manual;
     } else {
       newAlokasi = List<Alokasi>.from(base.alokasi);
-      // Trim allocations if they exceed new nominal.
+      // Trim manual allocation entries if they exceed new nominal.
       var sum = newAlokasi.fold<int>(0, (s, a) => s + a.nominal);
       while (sum > newNominal && newAlokasi.isNotEmpty) {
         final last = newAlokasi.last;
@@ -484,20 +473,9 @@ class KasSewaService {
   }
 
   Future<void> _hapusPembayaranImpl({Object? first, Object? id}) async {
-    String? resolvedId;
-    String? targetPerjanjianId;
-    if (first is Pembayaran) {
-      resolvedId = first.id;
-      targetPerjanjianId = first.perjanjianId;
-    } else if (first is String) {
-      resolvedId = first;
-    }
-    if (id is Pembayaran) {
-      resolvedId ??= id.id;
-      targetPerjanjianId ??= id.perjanjianId;
-    } else if (id is String) {
-      resolvedId ??= id;
-    }
+    final ref = _resolvePembayaranRef(first, id);
+    final resolvedId = ref.id;
+    String? targetPerjanjianId = ref.record?.perjanjianId;
     if (resolvedId == null) {
       throw ArgumentError('id Pembayaran wajib diisi');
     }
@@ -525,26 +503,11 @@ class KasSewaService {
     }
   }
 
-  Future<Pembayaran> _alokasikanSisaImpl({
-    Object? first,
-    Object? id,
-    List<Alokasi>? alokasi,
-  }) async {
+  Future<Pembayaran> _alokasikanSisaImpl({Object? first, Object? id}) async {
     // Resolve payment.
-    String? resolvedId;
-    Pembayaran? base;
-    if (first is Pembayaran) {
-      base = first;
-      resolvedId = first.id;
-    } else if (first is String) {
-      resolvedId = first;
-    }
-    if (id is Pembayaran) {
-      base ??= id;
-      resolvedId ??= id.id;
-    } else if (id is String) {
-      resolvedId ??= id;
-    }
+    final ref = _resolvePembayaranRef(first, id);
+    final resolvedId = ref.id;
+    Pembayaran? base = ref.record;
     if (resolvedId == null) {
       throw ArgumentError('id Pembayaran wajib diisi');
     }
@@ -657,6 +620,27 @@ class KasSewaService {
     return updated;
   }
 
+  ({String? id, Pembayaran? record}) _resolvePembayaranRef(
+    Object? first,
+    Object? id,
+  ) {
+    String? resolvedId;
+    Pembayaran? record;
+    if (first is Pembayaran) {
+      record = first;
+      resolvedId = first.id;
+    } else if (first is String) {
+      resolvedId = first;
+    }
+    if (id is Pembayaran) {
+      record ??= id;
+      resolvedId ??= id.id;
+    } else if (id is String) {
+      resolvedId ??= id;
+    }
+    return (id: resolvedId, record: record);
+  }
+
   void _validasiAlokasi(List<Alokasi> alokasi, int nominal) {
     var total = 0;
     for (final a in alokasi) {
@@ -712,11 +696,8 @@ class KasSewaService {
   Future<void> hapusPembayaran({Object? first, Object? id}) =>
       _hapusPembayaranImpl(first: first, id: id);
 
-  Future<Pembayaran> alokasikanSisa({
-    Object? first,
-    Object? id,
-    List<Alokasi>? alokasi,
-  }) => _alokasikanSisaImpl(first: first, id: id, alokasi: alokasi);
+  Future<Pembayaran> alokasikanSisa({Object? first, Object? id}) =>
+      _alokasikanSisaImpl(first: first, id: id);
 
   Future<Pembayaran> simpanPembayaran({
     Object? first,

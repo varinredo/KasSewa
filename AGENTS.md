@@ -14,7 +14,7 @@ Single-context domain docs (`GLOSSARY.md` + `docs/adr/` at repo root). See `docs
 
 ### Coding standards
 
-Judgement-call rules: `CODING_STANDARDS.md`. Domain seam: `lib/domain/` (pure Dart; port `KasSewaRepository` + `Clock`).
+Judgement-call rules: `CODING_STANDARDS.md`. Domain seam: `lib/domain/` (pure Dart; port `KasSewaRepository` + `Clock`). Guardrail: pre-commit/CI run `scripts/check_no_speculative_aliases.sh`, `dart format`, `flutter analyze`, `flutter test` — run `dart format .` before committing.
 
 ### Canonical API
 
