@@ -19,3 +19,7 @@ Judgement-call rules: `CODING_STANDARDS.md`. Domain seam: `lib/domain/` (pure Da
 ### Canonical API
 
 Nama API kanonik domain: `docs/canonical-api.md`.
+
+### Notifikasi lokal
+
+Paket tersedia: `flutter_local_notifications` + `timezone`. Seam adapter: `lib/domain/services/pengingat_scheduler.dart`. Pre-commit menjalankan full test suite; CI tetap menjadi gate utama.

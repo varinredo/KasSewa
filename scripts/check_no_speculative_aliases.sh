@@ -21,4 +21,11 @@ if grep -RInE 'dynamic' lib/domain/repositories/ ; then
   exit 1
 fi
 
+# Speculative type aliases (typedef X = Y) are not allowed unless listed
+# in the Canonical API (see CODING_STANDARDS.md).
+if grep -RInE 'typedef[[:space:]]+[A-Za-z_][A-Za-z0-9_]*[[:space:]]*=' lib/ test/ ; then
+  echo "Speculative type alias found (see CODING_STANDARDS.md)."
+  exit 1
+fi
+
 echo "No speculative aliases found."
