@@ -19,9 +19,6 @@ class KasSewaService {
   static const int tarifDefaultPerPeriode = 600000;
   static const int panjangPeriodeHari = 7;
 
-  static const int jamPengingatDefault = 8;
-  static const int menitPengingatDefault = 0;
-
   Future<DashboardState> lihatDashboard() async {
     final perjanjian = await _repository.ambilPerjanjianAktif();
     if (perjanjian == null || !perjanjian.aktif) {
@@ -1153,8 +1150,9 @@ class KasSewaService {
     int? menit,
   }) async {
     final existing = await _repository.ambilPengaturanPengingat();
-    final jamResolved = jam ?? existing?.jam ?? jamPengingatDefault;
-    final menitResolved = menit ?? existing?.menit ?? menitPengingatDefault;
+    final jamResolved = jam ?? existing?.jam ?? PengaturanPengingat.jamDefault;
+    final menitResolved =
+        menit ?? existing?.menit ?? PengaturanPengingat.menitDefault;
     if (jamResolved < 0 || jamResolved > 23) {
       throw ArgumentError('Jam pengingat harus 0-23');
     }

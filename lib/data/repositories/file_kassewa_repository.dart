@@ -401,8 +401,9 @@ class FileKasSewaRepository extends KasSewaRepository {
   PengaturanPengingat _pengaturanPengingatFromJson(Map<String, dynamic> json) {
     return PengaturanPengingat(
       aktif: json['aktif'] as bool? ?? true,
-      jam: (json['jam'] as num?)?.toInt() ?? 8,
-      menit: (json['menit'] as num?)?.toInt() ?? 0,
+      jam: (json['jam'] as num?)?.toInt() ?? PengaturanPengingat.jamDefault,
+      menit:
+          (json['menit'] as num?)?.toInt() ?? PengaturanPengingat.menitDefault,
     );
   }
 

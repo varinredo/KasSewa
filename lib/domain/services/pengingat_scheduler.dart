@@ -11,8 +11,3 @@ abstract class PengingatScheduler {
 
   Future<void> batalkanPengingat(String kewajibanId);
 }
-
-// Alias umum (tanpa spekulasi API domain) untuk kompatibilitas penamaan.
-typedef NotifikasiScheduler = PengingatScheduler;
-typedef ReminderScheduler = PengingatScheduler;
-typedef NotificationScheduler = PengingatScheduler;
