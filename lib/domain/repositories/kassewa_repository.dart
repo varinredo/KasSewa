@@ -16,6 +16,6 @@ abstract class KasSewaRepository {
   Future<List<Penyesuaian>> ambilPenyesuaianUntukPerjanjian(
     String perjanjianId,
   );
-  Future<void> simpanPenyesuaian(dynamic penyesuaian);
+  Future<void> simpanPenyesuaian(Penyesuaian penyesuaian);
   Future<void> hapusPenyesuaian(String penyesuaianId);
 }

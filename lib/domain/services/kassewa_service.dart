@@ -720,12 +720,6 @@ class KasSewaService {
     return 'adj_${_dateKey(tanggal)}_$_penyesuaianCounter';
   }
 
-  String? _resolveKewajibanId(Object? kewajiban, String? kewajibanId) {
-    if (kewajiban is Kewajiban) return kewajiban.id;
-    if (kewajiban is String) return kewajiban;
-    return kewajibanId;
-  }
-
   Future<Penyesuaian?> _cariPenyesuaian(String id) async {
     final perjanjian = await _repository.ambilPerjanjianAktif();
     if (perjanjian != null) {
@@ -739,54 +733,29 @@ class KasSewaService {
     return null;
   }
 
-  Future<Penyesuaian> _tambahPenyesuaianImpl({
-    Object? first,
-    Object? id,
-    Object? penyesuaian,
-    Object? kewajiban,
+  Future<Penyesuaian> tambahPenyesuaian({
     String? kewajibanId,
-    TipePenyesuaian? tipe,
-    TipePenyesuaian? jenis,
-    int? nominal,
-    String? alasan,
-    String? reason,
+    Kewajiban? kewajiban,
+    required TipePenyesuaian tipe,
+    required int nominal,
+    required String alasan,
     DateTime? tanggalPenyesuaian,
-    DateTime? tanggalCatatan,
-    DateTime? tanggalPenyesuaianKewajiban,
-    DateTime? tanggalDibuat,
     String? catatan,
-    String? note,
     List<String>? buktiFoto,
   }) async {
-    String? resolvedKewajibanId = _resolveKewajibanId(kewajiban, kewajibanId);
-    if (resolvedKewajibanId == null && first is Kewajiban) {
-      resolvedKewajibanId = first.id;
-    } else if (resolvedKewajibanId == null && first is String) {
-      resolvedKewajibanId = first;
-    }
+    final resolvedKewajibanId = kewajiban?.id ?? kewajibanId;
     if (resolvedKewajibanId == null) {
       throw ArgumentError('kewajibanId Penyesuaian wajib diisi');
     }
-
-    final tipeResolved = tipe ?? jenis;
-    if (tipeResolved == null) {
-      throw ArgumentError('Tipe Penyesuaian wajib diisi');
-    }
-    if (nominal == null || nominal <= 0) {
+    if (nominal <= 0) {
       throw ArgumentError('Nominal penyesuaian harus lebih dari 0');
     }
-    final alasanResolved = _normalizeOptional(alasan ?? reason);
+    final alasanResolved = _normalizeOptional(alasan);
     if (alasanResolved == null) {
       throw ArgumentError('Alasan penyesuaian wajib diisi');
     }
 
-    final tanggal = _dateOnly(
-      tanggalPenyesuaian ??
-          tanggalCatatan ??
-          tanggalPenyesuaianKewajiban ??
-          tanggalDibuat ??
-          _clock.today(),
-    );
+    final tanggal = _dateOnly(tanggalPenyesuaian ?? _clock.today());
 
     final perjanjian = await _repository.ambilPerjanjianAktif();
     String? perjanjianId;
@@ -797,93 +766,57 @@ class KasSewaService {
       }
     }
 
-    final idBaru = _newPenyesuaianId(tanggal);
     final item = Penyesuaian(
-      id: idBaru,
+      id: _newPenyesuaianId(tanggal),
       kewajibanId: resolvedKewajibanId,
       perjanjianId: perjanjianId,
-      tipe: tipeResolved,
+      tipe: tipe,
       nominal: nominal,
       alasan: alasanResolved,
       tanggalPenyesuaian: tanggal,
-      catatan: _normalizeOptional(catatan ?? note),
+      catatan: _normalizeOptional(catatan),
       buktiFoto: buktiFoto ?? const <String>[],
     );
 
     await _repository.simpanPenyesuaian(item);
     if (perjanjianId != null) {
       await _sinkronkanKewajiban(perjanjianId);
-    } else if (perjanjian != null) {
-      await _sinkronkanKewajiban(perjanjian.id);
     }
     return item;
   }
 
-  Future<Penyesuaian> _editPenyesuaianImpl({
-    Object? first,
-    Object? id,
-    Object? penyesuaian,
-    Object? kewajiban,
+  Future<Penyesuaian> editPenyesuaian({
+    String? id,
+    Penyesuaian? penyesuaian,
     String? kewajibanId,
+    Kewajiban? kewajiban,
     TipePenyesuaian? tipe,
-    TipePenyesuaian? jenis,
     int? nominal,
     String? alasan,
-    String? reason,
     DateTime? tanggalPenyesuaian,
-    DateTime? tanggalCatatan,
-    DateTime? tanggalPenyesuaianKewajiban,
-    DateTime? tanggalDibuat,
     String? catatan,
-    String? note,
     List<String>? buktiFoto,
   }) async {
-    String? resolvedId;
-    Penyesuaian? base;
-    if (first is Penyesuaian) {
-      base = first;
-      resolvedId = first.id;
-    } else if (first is String) {
-      resolvedId = first;
-    }
-    if (penyesuaian is Penyesuaian) {
-      base ??= penyesuaian;
-      resolvedId ??= penyesuaian.id;
-    }
-    if (id is Penyesuaian) {
-      base ??= id;
-      resolvedId ??= id.id;
-    } else if (id is String) {
-      resolvedId ??= id;
-    }
+    final resolvedId = penyesuaian?.id ?? id;
     if (resolvedId == null) {
       throw ArgumentError('id Penyesuaian wajib diisi');
     }
-    base ??= await _cariPenyesuaian(resolvedId);
+    Penyesuaian? base = penyesuaian ?? await _cariPenyesuaian(resolvedId);
     if (base == null) {
       throw StateError('Penyesuaian tidak ditemukan');
     }
 
-    final targetKewajibanId =
-        _resolveKewajibanId(kewajiban, kewajibanId) ?? base.kewajibanId;
-    final tipeResolved = tipe ?? jenis ?? base.tipe;
+    final targetKewajibanId = kewajiban?.id ?? kewajibanId ?? base.kewajibanId;
+    final tipeResolved = tipe ?? base.tipe;
     final nominalResolved = nominal ?? base.nominal;
     if (nominalResolved <= 0) {
       throw ArgumentError('Nominal penyesuaian harus lebih dari 0');
     }
-    final alasanResolved = _normalizeOptional(alasan ?? reason ?? base.alasan);
+    final alasanResolved = _normalizeOptional(alasan ?? base.alasan);
     if (alasanResolved == null) {
       throw ArgumentError('Alasan penyesuaian wajib diisi');
     }
-    final tanggal = _dateOnly(
-      tanggalPenyesuaian ??
-          tanggalCatatan ??
-          tanggalPenyesuaianKewajiban ??
-          tanggalDibuat ??
-          base.tanggalPenyesuaian,
-    );
-    final catatanResolved = _normalizeOptional(catatan ?? note);
-    final buktiResolved = buktiFoto ?? base.buktiFoto;
+    final tanggal = _dateOnly(tanggalPenyesuaian ?? base.tanggalPenyesuaian);
 
     final perjanjian = await _repository.ambilPerjanjianAktif();
     String? perjanjianId = base.perjanjianId;
@@ -902,8 +835,8 @@ class KasSewaService {
       nominal: nominalResolved,
       alasan: alasanResolved,
       tanggalPenyesuaian: tanggal,
-      catatan: catatanResolved ?? base.catatan,
-      buktiFoto: buktiResolved,
+      catatan: catatan == null ? base.catatan : _normalizeOptional(catatan),
+      buktiFoto: buktiFoto ?? base.buktiFoto,
     );
 
     await _repository.simpanPenyesuaian(updated);
@@ -914,36 +847,9 @@ class KasSewaService {
     return updated;
   }
 
-  Future<void> _hapusPenyesuaianImpl({
-    Object? first,
-    Object? id,
-    Object? penyesuaian,
-  }) async {
-    String? resolvedId;
-    Penyesuaian? base;
-    if (first is Penyesuaian) {
-      base = first;
-      resolvedId = first.id;
-    } else if (first is String) {
-      resolvedId = first;
-    }
-    if (penyesuaian is Penyesuaian) {
-      base ??= penyesuaian;
-      resolvedId ??= penyesuaian.id;
-    }
-    if (id is Penyesuaian) {
-      base ??= id;
-      resolvedId ??= id.id;
-    } else if (id is String) {
-      resolvedId ??= id;
-    }
-    if (resolvedId == null) {
-      throw ArgumentError('id Penyesuaian wajib diisi');
-    }
-    base ??= await _cariPenyesuaian(resolvedId);
-
-    await _repository.hapusPenyesuaian(resolvedId);
-
+  Future<void> hapusPenyesuaian(String id) async {
+    final base = await _cariPenyesuaian(id);
+    await _repository.hapusPenyesuaian(id);
     String? syncId = base?.perjanjianId;
     if (syncId == null) {
       final perjanjian = await _repository.ambilPerjanjianAktif();
@@ -954,349 +860,54 @@ class KasSewaService {
     }
   }
 
-  // Public API + aliases
-  Future<Penyesuaian> tambahPenyesuaian({
-    Object? first,
-    Object? id,
-    Object? penyesuaian,
-    Object? kewajiban,
-    String? kewajibanId,
-    TipePenyesuaian? tipe,
-    TipePenyesuaian? jenis,
-    int? nominal,
-    String? alasan,
-    String? reason,
-    DateTime? tanggalPenyesuaian,
-    DateTime? tanggalCatatan,
-    DateTime? tanggalPenyesuaianKewajiban,
-    DateTime? tanggalDibuat,
-    String? catatan,
-    String? note,
-    List<String>? buktiFoto,
-  }) => _tambahPenyesuaianImpl(
-    first: first,
-    id: id,
-    penyesuaian: penyesuaian,
-    kewajiban: kewajiban,
-    kewajibanId: kewajibanId,
-    tipe: tipe,
-    jenis: jenis,
-    nominal: nominal,
-    alasan: alasan,
-    reason: reason,
-    tanggalPenyesuaian: tanggalPenyesuaian,
-    tanggalCatatan: tanggalCatatan,
-    tanggalPenyesuaianKewajiban: tanggalPenyesuaianKewajiban,
-    tanggalDibuat: tanggalDibuat,
-    catatan: catatan,
-    note: note,
-    buktiFoto: buktiFoto,
-  );
-
-  Future<Penyesuaian> catatPenyesuaian({
-    Object? first,
-    Object? id,
-    Object? penyesuaian,
-    Object? kewajiban,
-    String? kewajibanId,
-    TipePenyesuaian? tipe,
-    TipePenyesuaian? jenis,
-    int? nominal,
-    String? alasan,
-    String? reason,
-    DateTime? tanggalPenyesuaian,
-    DateTime? tanggalCatatan,
-    DateTime? tanggalPenyesuaianKewajiban,
-    DateTime? tanggalDibuat,
-    String? catatan,
-    String? note,
-    List<String>? buktiFoto,
-  }) => tambahPenyesuaian(
-    first: first,
-    id: id,
-    penyesuaian: penyesuaian,
-    kewajiban: kewajiban,
-    kewajibanId: kewajibanId,
-    tipe: tipe,
-    jenis: jenis,
-    nominal: nominal,
-    alasan: alasan,
-    reason: reason,
-    tanggalPenyesuaian: tanggalPenyesuaian,
-    tanggalCatatan: tanggalCatatan,
-    tanggalPenyesuaianKewajiban: tanggalPenyesuaianKewajiban,
-    tanggalDibuat: tanggalDibuat,
-    catatan: catatan,
-    note: note,
-    buktiFoto: buktiFoto,
-  );
-
-  Future<Penyesuaian> buatPenyesuaian({
-    Object? first,
-    Object? id,
-    Object? penyesuaian,
-    Object? kewajiban,
-    String? kewajibanId,
-    TipePenyesuaian? tipe,
-    TipePenyesuaian? jenis,
-    int? nominal,
-    String? alasan,
-    String? reason,
-    DateTime? tanggalPenyesuaian,
-    DateTime? tanggalCatatan,
-    DateTime? tanggalPenyesuaianKewajiban,
-    DateTime? tanggalDibuat,
-    String? catatan,
-    String? note,
-    List<String>? buktiFoto,
-  }) => tambahPenyesuaian(
-    first: first,
-    id: id,
-    penyesuaian: penyesuaian,
-    kewajiban: kewajiban,
-    kewajibanId: kewajibanId,
-    tipe: tipe,
-    jenis: jenis,
-    nominal: nominal,
-    alasan: alasan,
-    reason: reason,
-    tanggalPenyesuaian: tanggalPenyesuaian,
-    tanggalCatatan: tanggalCatatan,
-    tanggalPenyesuaianKewajiban: tanggalPenyesuaianKewajiban,
-    tanggalDibuat: tanggalDibuat,
-    catatan: catatan,
-    note: note,
-    buktiFoto: buktiFoto,
-  );
-
   Future<Penyesuaian> simpanPenyesuaian({
-    Object? first,
-    Object? id,
-    Object? penyesuaian,
-    Object? kewajiban,
+    String? id,
+    Penyesuaian? penyesuaian,
     String? kewajibanId,
+    Kewajiban? kewajiban,
     TipePenyesuaian? tipe,
-    TipePenyesuaian? jenis,
     int? nominal,
     String? alasan,
-    String? reason,
     DateTime? tanggalPenyesuaian,
-    DateTime? tanggalCatatan,
-    DateTime? tanggalPenyesuaianKewajiban,
-    DateTime? tanggalDibuat,
     String? catatan,
-    String? note,
     List<String>? buktiFoto,
   }) {
-    final hasId = first != null || id != null || penyesuaian != null;
-    if (hasId) {
+    final resolvedId = penyesuaian?.id ?? id;
+    if (resolvedId != null) {
       return editPenyesuaian(
-        first: first,
-        id: id,
+        id: resolvedId,
         penyesuaian: penyesuaian,
-        kewajiban: kewajiban,
         kewajibanId: kewajibanId,
+        kewajiban: kewajiban,
         tipe: tipe,
-        jenis: jenis,
         nominal: nominal,
         alasan: alasan,
-        reason: reason,
         tanggalPenyesuaian: tanggalPenyesuaian,
-        tanggalCatatan: tanggalCatatan,
-        tanggalPenyesuaianKewajiban: tanggalPenyesuaianKewajiban,
-        tanggalDibuat: tanggalDibuat,
         catatan: catatan,
-        note: note,
         buktiFoto: buktiFoto,
       );
     }
+    if (kewajibanId == null && kewajiban == null) {
+      throw ArgumentError('kewajibanId Penyesuaian wajib diisi');
+    }
     return tambahPenyesuaian(
-      first: first,
-      id: id,
-      penyesuaian: penyesuaian,
-      kewajiban: kewajiban,
       kewajibanId: kewajibanId,
-      tipe: tipe,
-      jenis: jenis,
-      nominal: nominal,
-      alasan: alasan,
-      reason: reason,
+      kewajiban: kewajiban,
+      tipe: tipe ?? TipePenyesuaian.potongan,
+      nominal: nominal ?? 0,
+      alasan: alasan ?? '',
       tanggalPenyesuaian: tanggalPenyesuaian,
-      tanggalCatatan: tanggalCatatan,
-      tanggalPenyesuaianKewajiban: tanggalPenyesuaianKewajiban,
-      tanggalDibuat: tanggalDibuat,
       catatan: catatan,
-      note: note,
       buktiFoto: buktiFoto,
     );
   }
 
-  Future<Penyesuaian> editPenyesuaian({
-    Object? first,
-    Object? id,
-    Object? penyesuaian,
-    Object? kewajiban,
-    String? kewajibanId,
-    TipePenyesuaian? tipe,
-    TipePenyesuaian? jenis,
-    int? nominal,
-    String? alasan,
-    String? reason,
-    DateTime? tanggalPenyesuaian,
-    DateTime? tanggalCatatan,
-    DateTime? tanggalPenyesuaianKewajiban,
-    DateTime? tanggalDibuat,
-    String? catatan,
-    String? note,
-    List<String>? buktiFoto,
-  }) => _editPenyesuaianImpl(
-    first: first,
-    id: id,
-    penyesuaian: penyesuaian,
-    kewajiban: kewajiban,
-    kewajibanId: kewajibanId,
-    tipe: tipe,
-    jenis: jenis,
-    nominal: nominal,
-    alasan: alasan,
-    reason: reason,
-    tanggalPenyesuaian: tanggalPenyesuaian,
-    tanggalCatatan: tanggalCatatan,
-    tanggalPenyesuaianKewajiban: tanggalPenyesuaianKewajiban,
-    tanggalDibuat: tanggalDibuat,
-    catatan: catatan,
-    note: note,
-    buktiFoto: buktiFoto,
-  );
-
-  Future<Penyesuaian> ubahPenyesuaian({
-    Object? first,
-    Object? id,
-    Object? penyesuaian,
-    Object? kewajiban,
-    String? kewajibanId,
-    TipePenyesuaian? tipe,
-    TipePenyesuaian? jenis,
-    int? nominal,
-    String? alasan,
-    String? reason,
-    DateTime? tanggalPenyesuaian,
-    DateTime? tanggalCatatan,
-    DateTime? tanggalPenyesuaianKewajiban,
-    DateTime? tanggalDibuat,
-    String? catatan,
-    String? note,
-    List<String>? buktiFoto,
-  }) => editPenyesuaian(
-    first: first,
-    id: id,
-    penyesuaian: penyesuaian,
-    kewajiban: kewajiban,
-    kewajibanId: kewajibanId,
-    tipe: tipe,
-    jenis: jenis,
-    nominal: nominal,
-    alasan: alasan,
-    reason: reason,
-    tanggalPenyesuaian: tanggalPenyesuaian,
-    tanggalCatatan: tanggalCatatan,
-    tanggalPenyesuaianKewajiban: tanggalPenyesuaianKewajiban,
-    tanggalDibuat: tanggalDibuat,
-    catatan: catatan,
-    note: note,
-    buktiFoto: buktiFoto,
-  );
-
-  Future<Penyesuaian> perbaruiPenyesuaian({
-    Object? first,
-    Object? id,
-    Object? penyesuaian,
-    Object? kewajiban,
-    String? kewajibanId,
-    TipePenyesuaian? tipe,
-    TipePenyesuaian? jenis,
-    int? nominal,
-    String? alasan,
-    String? reason,
-    DateTime? tanggalPenyesuaian,
-    DateTime? tanggalCatatan,
-    DateTime? tanggalPenyesuaianKewajiban,
-    DateTime? tanggalDibuat,
-    String? catatan,
-    String? note,
-    List<String>? buktiFoto,
-  }) => editPenyesuaian(
-    first: first,
-    id: id,
-    penyesuaian: penyesuaian,
-    kewajiban: kewajiban,
-    kewajibanId: kewajibanId,
-    tipe: tipe,
-    jenis: jenis,
-    nominal: nominal,
-    alasan: alasan,
-    reason: reason,
-    tanggalPenyesuaian: tanggalPenyesuaian,
-    tanggalCatatan: tanggalCatatan,
-    tanggalPenyesuaianKewajiban: tanggalPenyesuaianKewajiban,
-    tanggalDibuat: tanggalDibuat,
-    catatan: catatan,
-    note: note,
-    buktiFoto: buktiFoto,
-  );
-
-  Future<Penyesuaian> updatePenyesuaian({
-    Object? first,
-    Object? id,
-    Object? penyesuaian,
-    Object? kewajiban,
-    String? kewajibanId,
-    TipePenyesuaian? tipe,
-    TipePenyesuaian? jenis,
-    int? nominal,
-    String? alasan,
-    String? reason,
-    DateTime? tanggalPenyesuaian,
-    DateTime? tanggalCatatan,
-    DateTime? tanggalPenyesuaianKewajiban,
-    DateTime? tanggalDibuat,
-    String? catatan,
-    String? note,
-    List<String>? buktiFoto,
-  }) => editPenyesuaian(
-    first: first,
-    id: id,
-    penyesuaian: penyesuaian,
-    kewajiban: kewajiban,
-    kewajibanId: kewajibanId,
-    tipe: tipe,
-    jenis: jenis,
-    nominal: nominal,
-    alasan: alasan,
-    reason: reason,
-    tanggalPenyesuaian: tanggalPenyesuaian,
-    tanggalCatatan: tanggalCatatan,
-    tanggalPenyesuaianKewajiban: tanggalPenyesuaianKewajiban,
-    tanggalDibuat: tanggalDibuat,
-    catatan: catatan,
-    note: note,
-    buktiFoto: buktiFoto,
-  );
-
-  Future<void> hapusPenyesuaian({
-    Object? first,
-    Object? id,
-    Object? penyesuaian,
-  }) => _hapusPenyesuaianImpl(first: first, id: id, penyesuaian: penyesuaian);
-
-  Future<void> hapusPenyesuaianById(String id) => _hapusPenyesuaianImpl(id: id);
-
   Future<List<Penyesuaian>> ambilPenyesuaian({
     String? kewajibanId,
+    Kewajiban? kewajiban,
     String? perjanjianId,
-    Object? kewajiban,
   }) async {
-    String? resolvedKewajibanId = _resolveKewajibanId(kewajiban, kewajibanId);
+    final resolvedKewajibanId = kewajiban?.id ?? kewajibanId;
     if (resolvedKewajibanId != null) {
       return _repository.ambilPenyesuaianUntukKewajiban(resolvedKewajibanId);
     }
@@ -1304,22 +915,6 @@ class KasSewaService {
     if (pid == null) return <Penyesuaian>[];
     return _repository.ambilPenyesuaianUntukPerjanjian(pid);
   }
-
-  Future<List<Penyesuaian>> ambilPenyesuaianUntukKewajiban(
-    String kewajibanId,
-  ) => _repository.ambilPenyesuaianUntukKewajiban(kewajibanId);
-
-  Future<List<Penyesuaian>> ambilPenyesuaianKewajiban(String kewajibanId) =>
-      _repository.ambilPenyesuaianUntukKewajiban(kewajibanId);
-
-  Future<List<Penyesuaian>> ambilPenyesuaianUntukPerjanjian(
-    String perjanjianId,
-  ) => _repository.ambilPenyesuaianUntukPerjanjian(perjanjianId);
-
-  Future<List<Penyesuaian>> ambilRiwayatPenyesuaian({
-    String? kewajibanId,
-    String? perjanjianId,
-  }) => ambilPenyesuaian(kewajibanId: kewajibanId, perjanjianId: perjanjianId);
 
   Future<Pembayaran> simpanPembayaran({
     Object? first,

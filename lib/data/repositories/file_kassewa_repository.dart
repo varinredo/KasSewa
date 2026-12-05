@@ -143,7 +143,7 @@ class FileKasSewaRepository extends KasSewaRepository {
   }
 
   @override
-  Future<void> simpanPenyesuaian(dynamic penyesuaian) async {
+  Future<void> simpanPenyesuaian(Penyesuaian penyesuaian) async {
     final data = await _read();
     final list = (data['penyesuaian'] is List)
         ? (data['penyesuaian'] as List)
@@ -151,16 +151,12 @@ class FileKasSewaRepository extends KasSewaRepository {
               .toList()
         : <Map<String, dynamic>>[];
 
-    final items = penyesuaian is List ? penyesuaian : <dynamic>[penyesuaian];
-    for (final p in items) {
-      final pp = p as Penyesuaian;
-      final json = _penyesuaianToJson(pp);
-      final index = list.indexWhere((e) => e['id'] == pp.id);
-      if (index >= 0) {
-        list[index] = json;
-      } else {
-        list.add(json);
-      }
+    final json = _penyesuaianToJson(penyesuaian);
+    final index = list.indexWhere((e) => e['id'] == penyesuaian.id);
+    if (index >= 0) {
+      list[index] = json;
+    } else {
+      list.add(json);
     }
 
     data['penyesuaian'] = list;
@@ -321,7 +317,7 @@ class FileKasSewaRepository extends KasSewaRepository {
       perjanjianId: json['perjanjianId'] as String?,
       tipe: TipePenyesuaian.values.byName(json['tipe'] as String),
       nominal: (json['nominal'] as num).toInt(),
-      alasan: json['alasan'] as String?,
+      alasan: (json['alasan'] as String?) ?? '',
       tanggalPenyesuaian: _dateFromString(json['tanggalPenyesuaian'] as String),
       catatan: json['catatan'] as String?,
       buktiFoto: (json['buktiFoto'] is List)
