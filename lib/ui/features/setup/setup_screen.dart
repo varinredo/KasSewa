@@ -71,9 +71,7 @@ class _SetupScreenState extends State<SetupScreen> {
   }
 
   Future<void> _simpan() async {
-    if (_vm.saving) return;
     if (!_formKey.currentState!.validate()) return;
-    _formKey.currentState!.save();
 
     _vm.setTarifPerPeriode(parseRupiah(_tarifController.text) ?? 0);
     _vm.namaPemberiSewa = _namaController.text;
@@ -97,9 +95,8 @@ class _SetupScreenState extends State<SetupScreen> {
             child: ListView(
               padding: const EdgeInsets.all(AppSpacing.lg),
               children: [
-                Text(
+                const Text(
                   'Isi data Perjanjian Sewa untuk mulai mencatat Kewajiban per Periode Sewa.',
-                  style: Theme.of(context).textTheme.bodyMedium,
                 ),
                 const SizedBox(height: AppSpacing.lg),
                 ListTile(
@@ -114,9 +111,6 @@ class _SetupScreenState extends State<SetupScreen> {
                   controller: _tarifController,
                   label: 'Tarif per Periode Sewa',
                   helperText: 'Default Rp 600.000 per Periode Sewa',
-                  onChanged: (value) {
-                    if (value != null) _vm.setTarifPerPeriode(value);
-                  },
                 ),
                 const SizedBox(height: AppSpacing.lg),
                 TextFormField(
@@ -124,7 +118,6 @@ class _SetupScreenState extends State<SetupScreen> {
                   decoration: const InputDecoration(
                     labelText: 'Nama pemberi sewa (opsional)',
                   ),
-                  onSaved: (value) => _vm.namaPemberiSewa = value ?? '',
                 ),
                 const SizedBox(height: AppSpacing.lg),
                 TextFormField(
@@ -132,7 +125,6 @@ class _SetupScreenState extends State<SetupScreen> {
                   decoration: const InputDecoration(
                     labelText: 'Identitas mobil / plat (opsional)',
                   ),
-                  onSaved: (value) => _vm.identitasMobil = value ?? '',
                 ),
                 const SizedBox(height: AppSpacing.lg),
                 TextFormField(
@@ -141,7 +133,6 @@ class _SetupScreenState extends State<SetupScreen> {
                     labelText: 'Catatan (opsional)',
                   ),
                   maxLines: 3,
-                  onSaved: (value) => _vm.catatan = value ?? '',
                 ),
                 const SizedBox(height: AppSpacing.xl),
                 if (_vm.error != null) ...[
@@ -153,15 +144,18 @@ class _SetupScreenState extends State<SetupScreen> {
                   ),
                   const SizedBox(height: AppSpacing.md),
                 ],
-                FilledButton(
-                  onPressed: _vm.saving ? null : _simpan,
-                  child: _vm.saving
-                      ? const SizedBox(
-                          height: 20,
-                          width: 20,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : const Text('Simpan Perjanjian Sewa'),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton(
+                    onPressed: _vm.saving ? null : _simpan,
+                    child: _vm.saving
+                        ? const SizedBox(
+                            height: 20,
+                            width: 20,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Text('Simpan Perjanjian Sewa'),
+                  ),
                 ),
               ],
             ),
