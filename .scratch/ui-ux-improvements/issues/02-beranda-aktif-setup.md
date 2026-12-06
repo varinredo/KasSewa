@@ -24,3 +24,5 @@
 ## Comments
 
 - 2026-12-07: Implementasi selesai di `3e2dfc9`. `sh scripts/check.sh` lulus.
+
+- 2026-12-07: Perbaikan review di `801d691` (urutan hero & progress memakai totalDialokasikan).
