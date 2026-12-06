@@ -4,6 +4,7 @@ Aturan di sini untuk judgement call yang tidak tertangkap analyzer/formatter/tes
 
 - **Kosakata domain:** string UI, nama tipe, dan nama test pakai istilah `GLOSSARY.md`. Jangan pakai sinonim yang ditandai "Hindari" di glossary (contoh: "mingguan/minggu kalender" untuk Periode Sewa).
 - **Seam domain:** logika bisnis di `lib/domain/` tetap pure Dart; akses waktu lewat `Clock`, akses data lewat `KasSewaRepository`. UI/platform sebagai adapter tipis.
+- **Import Material:** UI memakai `package:material_ui/material_ui.dart`; `package:flutter/material.dart` ditolak oleh `scripts/check_ui_imports.sh`.
 - **Navigasi service:** `lib/domain/services/kassewa_service.dart` dibagi dengan marker `// ---------- ... ----------`; cari marker sebelum edit. Seksi: Perjanjian Sewa lifecycle, Perubahan tarif, Pembayaran, Penyesuaian, Kewajiban.
 - **Menambah model domain:** sentuh berurutan `lib/domain/models/<model>.dart`, `lib/domain/repositories/kassewa_repository.dart`, `lib/data/repositories/file_kassewa_repository.dart`, `test/helpers/fakes.dart`, `docs/canonical-api.md`, lalu tes domain/integrasi. Jangan lupa mapping JSON di file repo dan fakes.
 - **Repository aktif:** `ambilPerjanjianAktif` mengembalikan perjanjian tersimpan (aktif maupun nonaktif) agar riwayat tetap dapat diakses; status aktif/nonaktif ditentukan oleh field `aktif`.

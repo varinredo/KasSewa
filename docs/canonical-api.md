@@ -48,6 +48,9 @@ Hanya `tanggalBayar`, `nominal`, `alokasi`, `catatan`, `buktiFoto`. Alias `tangg
 - `eksporBackup()` mengekspor `BackupData`.
 - `imporBackup(backup)` mengimpor dan mengganti seluruh data (replace-all).
 
+## Gateway (`lib/domain/services/backup_file_gateway.dart`)
+- `BackupFileGateway`: `pilihFileBackup()`, `simpanBackup(BackupData)`.
+
 ## Model (`lib/domain/models/pengaturan_pengingat.dart`)
 - `PengaturanPengingat`: `aktif`, `jam`, `menit`.
 

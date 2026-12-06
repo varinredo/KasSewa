@@ -5,7 +5,7 @@ set -e
 MISSING=0
 for f in .scratch/*/issues/*.md; do
   [ -e "$f" ] || continue
-  if grep -q '^\*\*Status:\*\* ready-for-agent' "$f"; then
+  if grep -Eq '^(\*\*)?Status:(\*\*)?[[:space:]]+ready-for-agent' "$f"; then
     if ! grep -q '^## Canonical API' "$f"; then
       echo "Missing Canonical API section: $f"
       MISSING=1

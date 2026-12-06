@@ -8,6 +8,10 @@ Konteks pencatatan kewajiban dan pembayaran sewa mobil pribadi untuk kerja.
 Kesepakatan sewa 1 mobil antara pemilik aplikasi dan pemberi sewa, dengan tanggal mulai dan tarif rujukan per **Periode Sewa**.
 _Hindari_: Kontrak (ambigu dengan dokumen hukum), rental (generik)
 
+**Perjanjian Sewa Nonaktif**:
+**Perjanjian Sewa** yang sudah berakhir pada tanggal tertentu; tidak menghasilkan **Periode Sewa** baru, tetapi seluruh riwayat **Kewajiban** dan **Pembayaran** tetap dapat dilihat.
+_Hindari_: Perjanjian selesai, perjanjian berakhir (sebagai nama status)
+
 **Periode Sewa**:
 Satuan waktu sewa sepanjang 7 hari berturut-turut yang dihitung sejak tanggal mulai **Perjanjian Sewa**; menjadi unit kewajiban pembayaran.
 _Hindari_: Minggu kalender, bulan

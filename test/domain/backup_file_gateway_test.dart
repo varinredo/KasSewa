@@ -10,7 +10,7 @@ class _FakeGateway implements BackupFileGateway {
   Future<String?> pilihFileBackup() async => picked;
 
   @override
-  Future<void> bagikanBackup(BackupData backup) async {
+  Future<void> simpanBackup(BackupData backup) async {
     shared = backup;
   }
 }
@@ -22,7 +22,7 @@ void main() {
     expect(picked, 'backup.json');
 
     final backup = BackupData(perjanjianAktif: null);
-    await gateway.bagikanBackup(backup);
+    await gateway.simpanBackup(backup);
     expect(gateway.shared, backup);
   });
 }

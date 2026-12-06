@@ -4,5 +4,5 @@ import '../models/backup_data.dart';
 /// Implementations are thin adapters.
 abstract class BackupFileGateway {
   Future<String?> pilihFileBackup();
-  Future<void> bagikanBackup(BackupData backup);
+  Future<void> simpanBackup(BackupData backup);
 }
