@@ -12,6 +12,7 @@ class MoneyField extends StatelessWidget {
     this.helperText,
     this.validator,
     this.onChanged,
+    this.onSaved,
   });
 
   final TextEditingController controller;
@@ -19,6 +20,7 @@ class MoneyField extends StatelessWidget {
   final String? helperText;
   final FormFieldValidator<String>? validator;
   final ValueChanged<int?>? onChanged;
+  final FormFieldSetter<String>? onSaved;
 
   @override
   Widget build(BuildContext context) {
@@ -37,6 +39,7 @@ class MoneyField extends StatelessWidget {
       ),
       validator: validator ?? _validasiWajib,
       onChanged: (text) => onChanged?.call(parseRupiah(text)),
+      onSaved: onSaved,
     );
   }
 

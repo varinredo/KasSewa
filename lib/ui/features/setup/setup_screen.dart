@@ -72,11 +72,7 @@ class _SetupScreenState extends State<SetupScreen> {
 
   Future<void> _simpan() async {
     if (!_formKey.currentState!.validate()) return;
-
-    _vm.setTarifPerPeriode(parseRupiah(_tarifController.text) ?? 0);
-    _vm.namaPemberiSewa = _namaController.text;
-    _vm.identitasMobil = _mobilController.text;
-    _vm.catatan = _catatanController.text;
+    _formKey.currentState!.save();
 
     final ok = await _vm.simpan();
     if (ok && mounted) {
@@ -111,6 +107,8 @@ class _SetupScreenState extends State<SetupScreen> {
                   controller: _tarifController,
                   label: 'Tarif per Periode Sewa',
                   helperText: 'Default Rp 600.000 per Periode Sewa',
+                  onSaved: (value) =>
+                      _vm.setTarifPerPeriode(parseRupiah(value ?? '') ?? 0),
                 ),
                 const SizedBox(height: AppSpacing.lg),
                 TextFormField(
@@ -118,6 +116,7 @@ class _SetupScreenState extends State<SetupScreen> {
                   decoration: const InputDecoration(
                     labelText: 'Nama pemberi sewa (opsional)',
                   ),
+                  onSaved: (value) => _vm.namaPemberiSewa = value ?? '',
                 ),
                 const SizedBox(height: AppSpacing.lg),
                 TextFormField(
@@ -125,6 +124,7 @@ class _SetupScreenState extends State<SetupScreen> {
                   decoration: const InputDecoration(
                     labelText: 'Identitas mobil / plat (opsional)',
                   ),
+                  onSaved: (value) => _vm.identitasMobil = value ?? '',
                 ),
                 const SizedBox(height: AppSpacing.lg),
                 TextFormField(
@@ -133,6 +133,7 @@ class _SetupScreenState extends State<SetupScreen> {
                     labelText: 'Catatan (opsional)',
                   ),
                   maxLines: 3,
+                  onSaved: (value) => _vm.catatan = value ?? '',
                 ),
                 const SizedBox(height: AppSpacing.xl),
                 if (_vm.error != null) ...[
