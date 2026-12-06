@@ -4,6 +4,10 @@ import '../../../domain/models/dashboard_state.dart';
 import '../../../domain/models/kewajiban.dart';
 import '../../../domain/services/kassewa_service.dart';
 import '../../core/formatters.dart';
+import '../kewajiban/kewajiban_list_screen.dart';
+import '../pembayaran/pembayaran_list_screen.dart';
+import '../payment/payment_screen.dart';
+import '../settings/settings_screen.dart';
 import '../setup/setup_screen.dart';
 import 'home_view_model.dart';
 
@@ -45,6 +49,42 @@ class _HomeScreenState extends State<HomeScreen> {
           service: widget.service,
           onSelesai: () => Navigator.of(context).pop(),
         ),
+      ),
+    );
+    await _vm.muat();
+  }
+
+  Future<void> _bukaCatatPembayaran() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => PaymentScreen(service: widget.service),
+      ),
+    );
+    await _vm.muat();
+  }
+
+  Future<void> _bukaKewajiban() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => KewajibanListScreen(service: widget.service),
+      ),
+    );
+    await _vm.muat();
+  }
+
+  Future<void> _bukaRiwayatPembayaran() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => PembayaranListScreen(service: widget.service),
+      ),
+    );
+    await _vm.muat();
+  }
+
+  Future<void> _bukaPengaturan() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => SettingsScreen(service: widget.service),
       ),
     );
     await _vm.muat();
@@ -98,6 +138,8 @@ class _HomeScreenState extends State<HomeScreen> {
           _buildKewajibanPeriodeBerjalan(context, aktif),
           const SizedBox(height: 16),
           _buildTunggakan(context, aktif),
+          const SizedBox(height: 16),
+          _buildAksi(context),
         ],
       ),
     );
@@ -211,6 +253,40 @@ class _HomeScreenState extends State<HomeScreen> {
               total > 0
                   ? 'Total sisa kewajiban yang sudah jatuh tempo dan belum lunas.'
                   : 'Tidak ada tunggakan jatuh tempo.',
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildAksi(BuildContext context) {
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            FilledButton.icon(
+              onPressed: _bukaCatatPembayaran,
+              icon: const Icon(Icons.payments),
+              label: const Text('Catat Pembayaran'),
+            ),
+            OutlinedButton.icon(
+              onPressed: _bukaKewajiban,
+              icon: const Icon(Icons.list_alt),
+              label: const Text('Riwayat Kewajiban'),
+            ),
+            OutlinedButton.icon(
+              onPressed: _bukaRiwayatPembayaran,
+              icon: const Icon(Icons.history),
+              label: const Text('Riwayat Pembayaran'),
+            ),
+            OutlinedButton.icon(
+              onPressed: _bukaPengaturan,
+              icon: const Icon(Icons.settings),
+              label: const Text('Pengaturan'),
             ),
           ],
         ),
