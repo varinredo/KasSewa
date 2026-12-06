@@ -148,7 +148,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final k = aktif.kewajibanPeriodeBerjalan;
     final theme = Theme.of(context);
     final total = k.totalJatuhTempo;
-    final dialokasikan = (total - k.sisa).clamp(0, total);
+    final dialokasikan = k.totalDialokasikan.clamp(0, total);
     final progress = total <= 0 ? 0.0 : dialokasikan / total;
     return SectionCard(
       title: 'Periode berjalan',
@@ -173,8 +173,6 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ),
           const SizedBox(height: AppSpacing.sm),
-          LinearProgressIndicator(value: progress),
-          const SizedBox(height: AppSpacing.sm),
           _row(
             'Periode',
             'Periode ${k.nomorPeriode} (${formatTanggal(k.periodeMulai)} - ${formatTanggal(k.periodeSelesai)})',
@@ -182,6 +180,8 @@ class _HomeScreenState extends State<HomeScreen> {
           _row('Jatuh tempo', formatTanggal(k.jatuhTempo)),
           _row('Nominal', formatRupiah(total), amount: true),
           _row('Sisa', formatRupiah(k.sisa), amount: true),
+          const SizedBox(height: AppSpacing.sm),
+          LinearProgressIndicator(value: progress),
         ],
       ),
     );
