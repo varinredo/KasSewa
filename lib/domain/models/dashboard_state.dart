@@ -20,3 +20,17 @@ class DashboardAktif extends DashboardState {
   final Kewajiban kewajibanPeriodeBerjalan;
   final int totalTunggakan;
 }
+
+class DashboardNonaktif extends DashboardState {
+  const DashboardNonaktif({
+    required this.perjanjian,
+    required this.jumlahPeriode,
+    required this.totalTunggakan,
+    required this.totalDibayar,
+  });
+
+  final PerjanjianSewa perjanjian;
+  final int jumlahPeriode;
+  final int totalTunggakan;
+  final int totalDibayar;
+}

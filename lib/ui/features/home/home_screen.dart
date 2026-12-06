@@ -10,6 +10,7 @@ import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/error_retry.dart';
 import '../../core/widgets/loading_view.dart';
 import '../../core/widgets/section_card.dart';
+import '../../core/widgets/stat_tile.dart';
 import '../../core/widgets/status_chip.dart';
 import '../payment/payment_screen.dart';
 import '../setup/setup_screen.dart';
@@ -94,6 +95,10 @@ class _HomeScreenState extends State<HomeScreen> {
       return _buildSetupState();
     }
 
+    if (state is DashboardNonaktif) {
+      return _buildNonaktifState(state);
+    }
+
     final aktif = state as DashboardAktif;
     return RefreshIndicator(
       onRefresh: _vm.muat,
@@ -108,6 +113,81 @@ class _HomeScreenState extends State<HomeScreen> {
           _buildRingkasanPerjanjian(aktif),
           const SizedBox(height: AppSpacing.lg),
           _buildAksi(),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildNonaktifState(DashboardNonaktif nonaktif) {
+    final p = nonaktif.perjanjian;
+    return RefreshIndicator(
+      onRefresh: _vm.muat,
+      child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.all(AppSpacing.lg),
+        children: [
+          SectionCard(
+            title: 'Perjanjian Sewa Nonaktif',
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _row('Mulai', formatTanggal(p.tanggalMulai)),
+                if (p.tanggalBerakhir != null)
+                  _row('Berakhir', formatTanggal(p.tanggalBerakhir!)),
+                _row(
+                  'Tarif',
+                  '${formatRupiah(p.tarifPerPeriode)} / Periode Sewa',
+                  amount: true,
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: AppSpacing.lg),
+          SectionCard(
+            title: 'Ringkasan',
+            child: Row(
+              children: [
+                Expanded(
+                  child: StatTile(
+                    label: 'Jumlah periode',
+                    value: '${nonaktif.jumlahPeriode}',
+                  ),
+                ),
+                Expanded(
+                  child: StatTile(
+                    label: 'Total dibayar',
+                    value: formatRupiah(nonaktif.totalDibayar),
+                  ),
+                ),
+                Expanded(
+                  child: StatTile(
+                    label: 'Total Tunggakan',
+                    value: formatRupiah(nonaktif.totalTunggakan),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: AppSpacing.lg),
+          SectionCard(
+            title: 'Aksi',
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                OutlinedButton.icon(
+                  onPressed: () => widget.onPilihTab(AppTab.kewajiban),
+                  icon: const Icon(Icons.list_alt),
+                  label: const Text('Riwayat Kewajiban'),
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                OutlinedButton.icon(
+                  onPressed: () => widget.onPilihTab(AppTab.pembayaran),
+                  icon: const Icon(Icons.history),
+                  label: const Text('Riwayat Pembayaran'),
+                ),
+              ],
+            ),
+          ),
         ],
       ),
     );

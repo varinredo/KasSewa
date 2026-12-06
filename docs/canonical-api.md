@@ -6,6 +6,12 @@ Satu nama per konsep (lihat `CODING_STANDARDS.md` "Tanpa alias spekulatif"). Han
 - `PerjanjianSewa`: `id`, `tanggalMulai`, `tarifPerPeriode`, `namaPemberiSewa`, `identitasMobil`, `catatan`, `aktif`, `tanggalBerakhir`, `perubahanTarif`.
 - `PerubahanTarif`: `tanggalBerlaku`, `tarifPerPeriode`.
 
+## Model (`lib/domain/models/dashboard_state.dart`)
+- `DashboardState`: sealed base.
+- `DashboardButuhSetup`.
+- `DashboardAktif`: `perjanjian`, `kewajibanPeriodeBerjalan`, `totalTunggakan`.
+- `DashboardNonaktif`: `perjanjian`, `jumlahPeriode`, `totalTunggakan`, `totalDibayar`.
+
 ## Model (`lib/domain/models/penyesuaian.dart`)
 
 - `Penyesuaian`: `id`, `kewajibanId`, `perjanjianId`, `tipe` (`TipePenyesuaian.potongan`/`biayaTambahan`), `nominal`, `alasan`, `tanggalPenyesuaian`, `catatan`, `buktiFoto`.

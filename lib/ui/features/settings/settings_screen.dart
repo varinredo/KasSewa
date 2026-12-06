@@ -38,6 +38,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
       final d = await widget.service.lihatDashboard();
       if (d is DashboardAktif) {
         _perjanjian = d.perjanjian;
+      } else if (d is DashboardNonaktif) {
+        _perjanjian = d.perjanjian;
       } else {
         _perjanjian = null;
       }

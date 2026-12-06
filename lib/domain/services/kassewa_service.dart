@@ -21,7 +21,7 @@ class KasSewaService {
 
   Future<DashboardState> lihatDashboard() async {
     final perjanjian = await _repository.ambilPerjanjianAktif();
-    if (perjanjian == null || !perjanjian.aktif) {
+    if (perjanjian == null) {
       return const DashboardButuhSetup();
     }
 
@@ -31,8 +31,22 @@ class KasSewaService {
       hariIni,
     );
 
-    final periodeBerjalan = _periodeBerjalan(semuaKewajiban, hariIni);
     final totalTunggakan = _hitungTotalTunggakan(semuaKewajiban, hariIni);
+
+    if (!perjanjian.aktif) {
+      final pembayaran = await _repository.ambilPembayaranUntukPerjanjian(
+        perjanjian.id,
+      );
+      final totalDibayar = pembayaran.fold<int>(0, (sum, p) => sum + p.nominal);
+      return DashboardNonaktif(
+        perjanjian: perjanjian,
+        jumlahPeriode: semuaKewajiban.length,
+        totalTunggakan: totalTunggakan,
+        totalDibayar: totalDibayar,
+      );
+    }
+
+    final periodeBerjalan = _periodeBerjalan(semuaKewajiban, hariIni);
 
     return DashboardAktif(
       perjanjian: perjanjian,
