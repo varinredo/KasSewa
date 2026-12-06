@@ -4,7 +4,7 @@
 
 **Blocked by:** 01 — Fondasi UI
 
-**Status:** ready-for-agent
+**Status:** done
 
 ## Canonical API
 - Model: `DashboardAktif`, `DashboardButuhSetup`, `Kewajiban`, `PerjanjianSewa` (yang sudah ada).
@@ -13,10 +13,14 @@
 
 ## Acceptance criteria
 
-- [ ] Hero menampilkan status **Kewajiban** (`Belum Bayar`/`Sebagian`/`Lunas`), nominal, sisa, dan tanggal jatuh tempo.
-- [ ] Card **Tunggakan** menampilkan total dan penjelasan; warna error hanya saat total > 0.
-- [ ] Ringkasan **Perjanjian Sewa** menampilkan mobil, pemberi sewa, tarif per **Periode Sewa**, dan tanggal mulai.
-- [ ] `Catat Pembayaran` membuka form; `Riwayat Kewajiban`, `Riwayat Pembayaran`, dan `Pengaturan` berpindah tab.
-- [ ] Saat belum ada perjanjian, tampil empty state dengan CTA `Buat Perjanjian Sewa`.
-- [ ] Loading dan error state memakai komponen bersama; error menyediakan `Coba lagi`.
-- [ ] Widget test mencakup state aktif dan setup.
+- [x] Hero menampilkan status **Kewajiban** (`Belum Bayar`/`Sebagian`/`Lunas`), nominal, sisa, dan tanggal jatuh tempo.
+- [x] Card **Tunggakan** menampilkan total dan penjelasan; warna error hanya saat total > 0.
+- [x] Ringkasan **Perjanjian Sewa** menampilkan mobil, pemberi sewa, tarif per **Periode Sewa**, dan tanggal mulai.
+- [x] `Catat Pembayaran` membuka form; `Riwayat Kewajiban`, `Riwayat Pembayaran`, dan `Pengaturan` berpindah tab.
+- [x] Saat belum ada perjanjian, tampil empty state dengan CTA `Buat Perjanjian Sewa`.
+- [x] Loading dan error state memakai komponen bersama; error menyediakan `Coba lagi`.
+- [x] Widget test mencakup state aktif dan setup.
+
+## Comments
+
+- 2026-12-07: Implementasi selesai di `3e2dfc9`. `sh scripts/check.sh` lulus.
