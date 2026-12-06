@@ -6,6 +6,8 @@ import '../../../domain/services/kassewa_service.dart';
 import '../../core/content_width.dart';
 import '../../core/formatters.dart';
 import '../../core/tokens.dart';
+import '../../core/widgets/loading_view.dart';
+import '../../core/widgets/money_field.dart';
 
 class PaymentScreen extends StatefulWidget {
   const PaymentScreen({super.key, required this.service, this.pembayaran});
@@ -24,46 +26,93 @@ class _PaymentScreenState extends State<PaymentScreen> {
   final _catatanController = TextEditingController();
   List<Kewajiban> _kewajiban = [];
   final Map<String, TextEditingController> _alokasiControllers = {};
+  bool _loading = true;
   bool _saving = false;
   String? _error;
 
   bool get _isEdit => widget.pembayaran != null;
+
+  List<Kewajiban> get _kewajibanTampil {
+    final dialokasikanIds =
+        widget.pembayaran?.alokasi.map((a) => a.kewajibanId).toSet() ??
+        <String>{};
+    final list =
+        _kewajiban
+            .where((k) => k.sisa > 0 || dialokasikanIds.contains(k.id))
+            .toList()
+          ..sort((a, b) => a.nomorPeriode.compareTo(b.nomorPeriode));
+    return list;
+  }
+
+  int get _totalAlokasi {
+    var total = 0;
+    for (final k in _kewajibanTampil) {
+      total += parseRupiah(_alokasiControllers[k.id]?.text ?? '') ?? 0;
+    }
+    return total;
+  }
+
+  int get _sisaBelumDialokasikan {
+    final nominal = parseRupiah(_nominalController.text) ?? 0;
+    return nominal - _totalAlokasi;
+  }
 
   @override
   void initState() {
     super.initState();
     _tanggal = widget.pembayaran?.tanggalBayar ?? DateTime.now();
     if (widget.pembayaran != null) {
-      _nominalController.text = widget.pembayaran!.nominal.toString();
+      _nominalController.text = formatRibuan(widget.pembayaran!.nominal);
       _catatanController.text = widget.pembayaran!.catatan ?? '';
     }
+    _nominalController.addListener(_recompute);
     _muatKewajiban();
   }
 
   Future<void> _muatKewajiban() async {
     try {
       final list = await widget.service.ambilKewajiban();
-      setState(() => _kewajiban = list);
+      if (!mounted) return;
+      setState(() {
+        _kewajiban = list;
+        _loading = false;
+      });
       for (final k in list) {
-        _alokasiControllers.putIfAbsent(
-          k.id,
-          () => TextEditingController(text: '0'),
-        );
+        if (_alokasiControllers.containsKey(k.id)) continue;
+        final controller = TextEditingController();
+        controller.addListener(_recompute);
+        _alokasiControllers[k.id] = controller;
       }
-      // Prefill allocation for edit
       if (widget.pembayaran != null) {
+        final perKewajiban = <String, int>{};
         for (final a in widget.pembayaran!.alokasi) {
-          final c = _alokasiControllers[a.kewajibanId];
-          if (c != null) c.text = a.nominal.toString();
+          perKewajiban[a.kewajibanId] =
+              (perKewajiban[a.kewajibanId] ?? 0) + a.nominal;
+        }
+        for (final entry in perKewajiban.entries) {
+          final c = _alokasiControllers[entry.key];
+          if (c != null) {
+            c.text = entry.value > 0 ? formatRibuan(entry.value) : '';
+          }
         }
       }
+      _recompute();
     } catch (e) {
-      setState(() => _error = e.toString());
+      if (!mounted) return;
+      setState(() {
+        _error = e.toString();
+        _loading = false;
+      });
     }
+  }
+
+  void _recompute() {
+    if (mounted) setState(() {});
   }
 
   @override
   void dispose() {
+    _nominalController.removeListener(_recompute);
     _nominalController.dispose();
     _catatanController.dispose();
     for (final c in _alokasiControllers.values) {
@@ -78,28 +127,66 @@ class _PaymentScreenState extends State<PaymentScreen> {
       initialDate: _tanggal,
       firstDate: DateTime(2000),
       lastDate: DateTime(2100),
+      helpText: 'Pilih tanggal bayar',
     );
-    if (picked != null) setState(() => _tanggal = picked);
+    if (picked != null) {
+      setState(
+        () => _tanggal = DateTime(picked.year, picked.month, picked.day),
+      );
+    }
+  }
+
+  void _isiOtomatisFifo() {
+    final nominal = parseRupiah(_nominalController.text) ?? 0;
+    for (final c in _alokasiControllers.values) {
+      c.text = '';
+    }
+    if (nominal <= 0) {
+      _recompute();
+      return;
+    }
+
+    final dialokasikanIds =
+        widget.pembayaran?.alokasi.map((a) => a.kewajibanId).toSet() ??
+        <String>{};
+    final open = _kewajibanTampil.toList()
+      ..sort((a, b) => a.nomorPeriode.compareTo(b.nomorPeriode));
+
+    var sisa = nominal;
+    for (final k in open) {
+      if (sisa <= 0) break;
+      var kapasitas = k.sisa;
+      if (dialokasikanIds.contains(k.id)) {
+        kapasitas += widget.pembayaran!.alokasi
+            .where((a) => a.kewajibanId == k.id)
+            .fold<int>(0, (sum, a) => sum + a.nominal);
+      }
+      if (kapasitas <= 0) continue;
+      final alloc = kapasitas < sisa ? kapasitas : sisa;
+      final c = _alokasiControllers[k.id];
+      if (c != null) c.text = formatRibuan(alloc);
+      sisa -= alloc;
+    }
+    _recompute();
   }
 
   Future<void> _simpan() async {
     if (!_formKey.currentState!.validate()) return;
+    final nominal = parseRupiah(_nominalController.text) ?? 0;
+    final totalAlokasi = _totalAlokasi;
+    if (totalAlokasi > nominal) {
+      setState(() => _error = 'Total alokasi melebihi nominal pembayaran');
+      return;
+    }
+
     setState(() {
       _saving = true;
       _error = null;
     });
     try {
-      final nominal = int.parse(
-        _nominalController.text.replaceAll('.', '').replaceAll(',', ''),
-      );
       final alokasi = <Alokasi>[];
-      for (final k in _kewajiban) {
-        final c = _alokasiControllers[k.id];
-        final val =
-            int.tryParse(
-              (c?.text ?? '0').replaceAll('.', '').replaceAll(',', ''),
-            ) ??
-            0;
+      for (final k in _kewajibanTampil) {
+        final val = parseRupiah(_alokasiControllers[k.id]?.text ?? '') ?? 0;
         if (val > 0) {
           alokasi.add(
             Alokasi(
@@ -111,6 +198,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
           );
         }
       }
+
       if (_isEdit) {
         await widget.service.editPembayaran(
           id: widget.pembayaran!.id,
@@ -127,109 +215,165 @@ class _PaymentScreenState extends State<PaymentScreen> {
           alokasi: alokasi.isEmpty ? null : alokasi,
         );
       }
-      if (mounted) Navigator.of(context).pop();
+
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('Pembayaran tersimpan')));
+        Navigator.of(context).pop();
+      }
     } catch (e) {
-      setState(() => _error = e.toString());
+      if (mounted) setState(() => _error = e.toString());
     } finally {
-      setState(() => _saving = false);
+      if (mounted) setState(() => _saving = false);
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return Scaffold(
       appBar: AppBar(
         title: Text(_isEdit ? 'Edit Pembayaran' : 'Catat Pembayaran'),
       ),
       body: SafeArea(
         child: ContentWidth(
-          child: Form(
-            key: _formKey,
-            child: ListView(
-              padding: const EdgeInsets.all(AppSpacing.lg),
-              children: [
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: const Text('Tanggal bayar *'),
-                  subtitle: Text(formatTanggal(_tanggal)),
-                  trailing: const Icon(Icons.calendar_today),
-                  onTap: _pilihTanggal,
-                ),
-                const SizedBox(height: AppSpacing.sm),
-                TextFormField(
-                  controller: _nominalController,
-                  decoration: const InputDecoration(
-                    labelText: 'Nominal (Rp) *',
-                  ),
-                  keyboardType: TextInputType.number,
-                  validator: (v) {
-                    final p = int.tryParse(
-                      (v ?? '').replaceAll('.', '').replaceAll(',', ''),
-                    );
-                    if (p == null || p <= 0) return 'Nominal wajib > 0';
-                    return null;
-                  },
-                ),
-                const SizedBox(height: AppSpacing.lg),
-                TextFormField(
-                  controller: _catatanController,
-                  decoration: const InputDecoration(
-                    labelText: 'Catatan (opsional)',
-                  ),
-                  maxLines: 2,
-                ),
-                const SizedBox(height: AppSpacing.lg),
-                Text(
-                  'Alokasi per Kewajiban (opsional, kosong = FIFO otomatis)',
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
-                const SizedBox(height: AppSpacing.sm),
-                for (final k in _kewajiban)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-                    child: Row(
+          child: _loading
+              ? const LoadingView(message: 'Memuat Kewajiban...')
+              : Form(
+                  key: _formKey,
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.all(AppSpacing.lg),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Expanded(
-                          child: Text(
-                            'Periode ${k.nomorPeriode} (sisa ${formatRupiah(k.sisa)})',
-                          ),
+                        ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          title: const Text('Tanggal bayar *'),
+                          subtitle: Text(formatTanggal(_tanggal)),
+                          trailing: const Icon(Icons.calendar_today),
+                          onTap: _pilihTanggal,
                         ),
+                        const SizedBox(height: AppSpacing.sm),
+                        MoneyField(
+                          controller: _nominalController,
+                          label: 'Nominal',
+                          helperText: 'Nominal pembayaran',
+                        ),
+                        const SizedBox(height: AppSpacing.lg),
+                        TextFormField(
+                          controller: _catatanController,
+                          decoration: const InputDecoration(
+                            labelText: 'Catatan (opsional)',
+                          ),
+                          maxLines: 2,
+                        ),
+                        const SizedBox(height: AppSpacing.lg),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text('Alokasi', style: theme.textTheme.titleMedium),
+                            TextButton(
+                              onPressed: _isiOtomatisFifo,
+                              child: const Text('Isi otomatis (FIFO)'),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: AppSpacing.sm),
+                        for (final k in _kewajibanTampil)
+                          Padding(
+                            padding: const EdgeInsets.only(
+                              bottom: AppSpacing.sm,
+                            ),
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text('Periode ${k.nomorPeriode}'),
+                                      Text(
+                                        'Sisa ${formatRupiah(k.sisa)}',
+                                        style: AppTypography.tabularFigures(
+                                          theme.textTheme.bodyMedium ??
+                                              const TextStyle(),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                const SizedBox(width: AppSpacing.sm),
+                                SizedBox(
+                                  width: 140,
+                                  child: MoneyField(
+                                    controller: _alokasiControllers[k.id]!,
+                                    label: 'Alokasi',
+                                    validator: (_) => null,
+                                    onChanged: (_) => _recompute(),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        const SizedBox(height: AppSpacing.sm),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            const Text('Total dialokasikan'),
+                            Text(
+                              formatRupiah(_totalAlokasi),
+                              style: AppTypography.tabularFigures(
+                                const TextStyle(),
+                              ),
+                            ),
+                          ],
+                        ),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            const Text('Sisa belum dialokasikan'),
+                            Text(
+                              formatRupiah(_sisaBelumDialokasikan),
+                              style: AppTypography.tabularFigures(
+                                const TextStyle(),
+                              ),
+                            ),
+                          ],
+                        ),
+                        if (_error != null) ...[
+                          const SizedBox(height: AppSpacing.sm),
+                          Text(
+                            _error!,
+                            style: TextStyle(color: theme.colorScheme.error),
+                          ),
+                        ],
+                        const SizedBox(height: AppSpacing.lg),
                         SizedBox(
-                          width: 120,
-                          child: TextField(
-                            controller: _alokasiControllers[k.id],
-                            keyboardType: TextInputType.number,
-                            decoration: const InputDecoration(isDense: true),
+                          width: double.infinity,
+                          child: FilledButton(
+                            onPressed: _saving ? null : _simpan,
+                            child: _saving
+                                ? const SizedBox(
+                                    height: 20,
+                                    width: 20,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                    ),
+                                  )
+                                : Text(
+                                    _isEdit
+                                        ? 'Simpan Perubahan'
+                                        : 'Simpan Pembayaran',
+                                  ),
                           ),
                         ),
+                        const SizedBox(height: AppSpacing.lg),
                       ],
                     ),
                   ),
-                if (_error != null) ...[
-                  const SizedBox(height: AppSpacing.sm),
-                  Text(
-                    _error!,
-                    style: TextStyle(
-                      color: Theme.of(context).colorScheme.error,
-                    ),
-                  ),
-                ],
-                const SizedBox(height: AppSpacing.lg),
-                FilledButton(
-                  onPressed: _saving ? null : _simpan,
-                  child: _saving
-                      ? const SizedBox(
-                          height: 20,
-                          width: 20,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : Text(
-                          _isEdit ? 'Simpan Perubahan' : 'Simpan Pembayaran',
-                        ),
                 ),
-              ],
-            ),
-          ),
         ),
       ),
     );

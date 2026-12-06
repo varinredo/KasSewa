@@ -45,11 +45,26 @@ class _PembayaranListScreenState extends State<PembayaranListScreen> {
     }
   }
 
+  Future<void> _bukaForm({Pembayaran? pembayaran}) async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) =>
+            PaymentScreen(service: widget.service, pembayaran: pembayaran),
+      ),
+    );
+    if (mounted) await _muat();
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Riwayat Pembayaran')),
       body: SafeArea(child: _buildBody()),
+      floatingActionButton: FloatingActionButton(
+        tooltip: 'Catat Pembayaran',
+        onPressed: () => _bukaForm(),
+        child: const Icon(Icons.add),
+      ),
     );
   }
 
@@ -65,11 +80,13 @@ class _PembayaranListScreenState extends State<PembayaranListScreen> {
       );
     }
     if (_items.isEmpty) {
-      return const EmptyState(
+      return EmptyState(
         icon: Icons.payments_outlined,
         title: 'Belum ada Pembayaran',
         description:
             'Catat Pembayaran untuk mulai mencatat riwayat pembayaran.',
+        ctaLabel: 'Catat Pembayaran',
+        onCta: () => _bukaForm(),
       );
     }
     return RefreshIndicator(
@@ -113,17 +130,7 @@ class _PembayaranListScreenState extends State<PembayaranListScreen> {
                     mainAxisAlignment: MainAxisAlignment.end,
                     children: [
                       TextButton(
-                        onPressed: () async {
-                          await Navigator.of(context).push(
-                            MaterialPageRoute<void>(
-                              builder: (_) => PaymentScreen(
-                                service: widget.service,
-                                pembayaran: p,
-                              ),
-                            ),
-                          );
-                          if (mounted) await _muat();
-                        },
+                        onPressed: () => _bukaForm(pembayaran: p),
                         child: const Text('Edit'),
                       ),
                       TextButton(
