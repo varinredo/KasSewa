@@ -1,26 +1,14 @@
 import 'package:material_ui/material_ui.dart';
 
-enum AppTab { beranda, kewajiban, pembayaran, pengaturan }
+enum AppTab {
+  beranda('Beranda', Icons.home_outlined, Icons.home),
+  kewajiban('Kewajiban', Icons.receipt_long_outlined, Icons.receipt_long),
+  pembayaran('Pembayaran', Icons.payments_outlined, Icons.payments),
+  pengaturan('Pengaturan', Icons.settings_outlined, Icons.settings);
 
-extension AppTabDisplay on AppTab {
-  String get label => switch (this) {
-    AppTab.beranda => 'Beranda',
-    AppTab.kewajiban => 'Kewajiban',
-    AppTab.pembayaran => 'Pembayaran',
-    AppTab.pengaturan => 'Pengaturan',
-  };
+  const AppTab(this.label, this.icon, this.selectedIcon);
 
-  IconData get icon => switch (this) {
-    AppTab.beranda => Icons.home_outlined,
-    AppTab.kewajiban => Icons.receipt_long_outlined,
-    AppTab.pembayaran => Icons.payments_outlined,
-    AppTab.pengaturan => Icons.settings_outlined,
-  };
-
-  IconData get selectedIcon => switch (this) {
-    AppTab.beranda => Icons.home,
-    AppTab.kewajiban => Icons.receipt_long,
-    AppTab.pembayaran => Icons.payments,
-    AppTab.pengaturan => Icons.settings,
-  };
+  final String label;
+  final IconData icon;
+  final IconData selectedIcon;
 }

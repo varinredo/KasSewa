@@ -18,19 +18,10 @@ class StatusChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final (background, foreground) = switch (status) {
-      StatusKewajiban.lunas => (
-        scheme.primaryContainer,
-        scheme.onPrimaryContainer,
-      ),
-      StatusKewajiban.sebagian => (
-        scheme.tertiaryContainer,
-        scheme.onTertiaryContainer,
-      ),
-      StatusKewajiban.belumBayar => (
-        scheme.errorContainer,
-        scheme.onErrorContainer,
-      ),
+    final color = switch (status) {
+      StatusKewajiban.lunas => scheme.primary,
+      StatusKewajiban.sebagian => scheme.tertiary,
+      StatusKewajiban.belumBayar => scheme.error,
     };
 
     return Semantics(
@@ -39,7 +30,7 @@ class StatusChip extends StatelessWidget {
       child: ExcludeSemantics(
         child: DecoratedBox(
           decoration: BoxDecoration(
-            color: background,
+            color: color.withValues(alpha: 0.12),
             borderRadius: BorderRadius.circular(AppRadius.chip),
           ),
           child: Padding(
@@ -50,7 +41,7 @@ class StatusChip extends StatelessWidget {
             child: Text(
               _label,
               style: theme.textTheme.labelSmall?.copyWith(
-                color: foreground,
+                color: color,
                 fontWeight: FontWeight.w500,
               ),
             ),

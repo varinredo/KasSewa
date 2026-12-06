@@ -5,6 +5,7 @@ import '../../../domain/models/pembayaran.dart';
 import '../../../domain/services/kassewa_service.dart';
 import '../../core/content_width.dart';
 import '../../core/formatters.dart';
+import '../../core/tokens.dart';
 
 class PaymentScreen extends StatefulWidget {
   const PaymentScreen({super.key, required this.service, this.pembayaran});
@@ -145,7 +146,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
           child: Form(
             key: _formKey,
             child: ListView(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.all(AppSpacing.lg),
               children: [
                 ListTile(
                   contentPadding: EdgeInsets.zero,
@@ -154,12 +155,11 @@ class _PaymentScreenState extends State<PaymentScreen> {
                   trailing: const Icon(Icons.calendar_today),
                   onTap: _pilihTanggal,
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: AppSpacing.sm),
                 TextFormField(
                   controller: _nominalController,
                   decoration: const InputDecoration(
                     labelText: 'Nominal (Rp) *',
-                    border: OutlineInputBorder(),
                   ),
                   keyboardType: TextInputType.number,
                   validator: (v) {
@@ -170,24 +170,23 @@ class _PaymentScreenState extends State<PaymentScreen> {
                     return null;
                   },
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: AppSpacing.lg),
                 TextFormField(
                   controller: _catatanController,
                   decoration: const InputDecoration(
                     labelText: 'Catatan (opsional)',
-                    border: OutlineInputBorder(),
                   ),
                   maxLines: 2,
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: AppSpacing.lg),
                 Text(
                   'Alokasi per Kewajiban (opsional, kosong = FIFO otomatis)',
                   style: Theme.of(context).textTheme.titleSmall,
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: AppSpacing.sm),
                 for (final k in _kewajiban)
                   Padding(
-                    padding: const EdgeInsets.only(bottom: 8),
+                    padding: const EdgeInsets.only(bottom: AppSpacing.sm),
                     child: Row(
                       children: [
                         Expanded(
@@ -200,17 +199,14 @@ class _PaymentScreenState extends State<PaymentScreen> {
                           child: TextField(
                             controller: _alokasiControllers[k.id],
                             keyboardType: TextInputType.number,
-                            decoration: const InputDecoration(
-                              border: OutlineInputBorder(),
-                              isDense: true,
-                            ),
+                            decoration: const InputDecoration(isDense: true),
                           ),
                         ),
                       ],
                     ),
                   ),
                 if (_error != null) ...[
-                  const SizedBox(height: 8),
+                  const SizedBox(height: AppSpacing.sm),
                   Text(
                     _error!,
                     style: TextStyle(
@@ -218,7 +214,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
                     ),
                   ),
                 ],
-                const SizedBox(height: 16),
+                const SizedBox(height: AppSpacing.lg),
                 FilledButton(
                   onPressed: _saving ? null : _simpan,
                   child: _saving

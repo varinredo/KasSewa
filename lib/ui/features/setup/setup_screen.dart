@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../domain/services/kassewa_service.dart';
 import '../../core/content_width.dart';
 import '../../core/formatters.dart';
+import '../../core/tokens.dart';
 import 'setup_view_model.dart';
 
 class SetupScreen extends StatefulWidget {
@@ -86,12 +87,12 @@ class _SetupScreenState extends State<SetupScreen> {
           child: Form(
             key: _formKey,
             child: ListView(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.all(AppSpacing.lg),
               children: [
                 const Text(
-                  'Isi data Perjanjian Sewa untuk mulai mencatat kewajiban per periode sewa.',
+                  'Isi data Perjanjian Sewa untuk mulai mencatat Kewajiban per Periode Sewa.',
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: AppSpacing.lg),
                 ListTile(
                   contentPadding: EdgeInsets.zero,
                   title: const Text('Tanggal mulai *'),
@@ -99,13 +100,12 @@ class _SetupScreenState extends State<SetupScreen> {
                   trailing: const Icon(Icons.calendar_today),
                   onTap: _pilihTanggal,
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: AppSpacing.sm),
                 TextFormField(
                   controller: _tarifController,
                   decoration: const InputDecoration(
-                    labelText: 'Tarif per periode (Rp) *',
-                    helperText: 'Default 600.000 per 7 hari',
-                    border: OutlineInputBorder(),
+                    labelText: 'Tarif per Periode Sewa (Rp) *',
+                    helperText: 'Default Rp 600.000 per 7 hari',
                   ),
                   keyboardType: TextInputType.number,
                   validator: (value) {
@@ -113,7 +113,7 @@ class _SetupScreenState extends State<SetupScreen> {
                       (value ?? '').replaceAll('.', '').replaceAll(',', ''),
                     );
                     if (parsed == null || parsed <= 0) {
-                      return 'Tarif per periode wajib dan harus lebih dari 0';
+                      return 'Tarif per Periode Sewa wajib dan harus lebih dari 0';
                     }
                     return null;
                   },
@@ -124,35 +124,32 @@ class _SetupScreenState extends State<SetupScreen> {
                     _vm.setTarifPerPeriode(parsed);
                   },
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: AppSpacing.lg),
                 TextFormField(
                   controller: _namaController,
                   decoration: const InputDecoration(
                     labelText: 'Nama pemberi sewa (opsional)',
-                    border: OutlineInputBorder(),
                   ),
                   onSaved: (value) => _vm.namaPemberiSewa = value ?? '',
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: AppSpacing.lg),
                 TextFormField(
                   controller: _mobilController,
                   decoration: const InputDecoration(
                     labelText: 'Identitas mobil / plat (opsional)',
-                    border: OutlineInputBorder(),
                   ),
                   onSaved: (value) => _vm.identitasMobil = value ?? '',
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: AppSpacing.lg),
                 TextFormField(
                   controller: _catatanController,
                   decoration: const InputDecoration(
                     labelText: 'Catatan (opsional)',
-                    border: OutlineInputBorder(),
                   ),
                   maxLines: 3,
                   onSaved: (value) => _vm.catatan = value ?? '',
                 ),
-                const SizedBox(height: 20),
+                const SizedBox(height: AppSpacing.xl),
                 if (_vm.error != null) ...[
                   Text(
                     _vm.error!,
@@ -160,7 +157,7 @@ class _SetupScreenState extends State<SetupScreen> {
                       color: Theme.of(context).colorScheme.error,
                     ),
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: AppSpacing.md),
                 ],
                 FilledButton(
                   onPressed: _vm.saving ? null : _simpan,

@@ -26,6 +26,12 @@ void main() {
     expect(controller.text, '1.234.567');
     expect(nilai, 1234567);
 
+    final field = tester.widget<TextField>(find.byType(TextField));
+    expect(
+      field.style?.fontFeatures?.map((feature) => feature.feature),
+      contains('tnum'),
+    );
+
     controller.dispose();
   });
 

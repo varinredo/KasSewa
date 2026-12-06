@@ -3,6 +3,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../../domain/models/pembayaran.dart';
 import '../../../domain/services/kassewa_service.dart';
 import '../../core/formatters.dart';
+import '../../core/tokens.dart';
+import '../../core/widgets/confirm_dialog.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/error_retry.dart';
 import '../../core/widgets/loading_view.dart';
@@ -43,15 +45,6 @@ class _PembayaranListScreenState extends State<PembayaranListScreen> {
     }
   }
 
-  Future<void> _catatPembayaran() async {
-    await Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => PaymentScreen(service: widget.service),
-      ),
-    );
-    if (mounted) await _muat();
-  }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -72,13 +65,11 @@ class _PembayaranListScreenState extends State<PembayaranListScreen> {
       );
     }
     if (_items.isEmpty) {
-      return EmptyState(
+      return const EmptyState(
         icon: Icons.payments_outlined,
         title: 'Belum ada Pembayaran',
         description:
             'Catat Pembayaran untuk mulai mencatat riwayat pembayaran.',
-        ctaLabel: 'Catat Pembayaran',
-        onCta: _catatPembayaran,
       );
     }
     return RefreshIndicator(
@@ -87,20 +78,36 @@ class _PembayaranListScreenState extends State<PembayaranListScreen> {
         itemCount: _items.length,
         itemBuilder: (context, i) {
           final p = _items[i];
+          final theme = Theme.of(context);
+          final nominalStyle = AppTypography.tabularFigures(
+            theme.textTheme.bodyMedium ?? const TextStyle(),
+          );
           return Card(
-            margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            margin: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.lg,
+              vertical: AppSpacing.sm,
+            ),
             child: Padding(
-              padding: const EdgeInsets.all(12),
+              padding: const EdgeInsets.all(AppSpacing.md),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
                     formatTanggal(p.tanggalBayar),
-                    style: Theme.of(context).textTheme.titleMedium,
+                    style: theme.textTheme.titleMedium,
                   ),
-                  Text('Nominal: ${formatRupiah(p.nominal)}'),
-                  Text('Teralokasi: ${formatRupiah(p.totalDialokasikan)}'),
-                  Text('Sisa: ${formatRupiah(p.sisaBelumDialokasikan)}'),
+                  Text(
+                    'Nominal: ${formatRupiah(p.nominal)}',
+                    style: nominalStyle,
+                  ),
+                  Text(
+                    'Teralokasi: ${formatRupiah(p.totalDialokasikan)}',
+                    style: nominalStyle,
+                  ),
+                  Text(
+                    'Sisa: ${formatRupiah(p.sisaBelumDialokasikan)}',
+                    style: nominalStyle,
+                  ),
                   if (p.catatan != null) Text('Catatan: ${p.catatan}'),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.end,
@@ -115,14 +122,25 @@ class _PembayaranListScreenState extends State<PembayaranListScreen> {
                               ),
                             ),
                           );
-                          _muat();
+                          if (mounted) await _muat();
                         },
                         child: const Text('Edit'),
                       ),
                       TextButton(
+                        style: TextButton.styleFrom(
+                          foregroundColor: theme.colorScheme.error,
+                        ),
                         onPressed: () async {
+                          final yakin = await ConfirmDialog.show(
+                            context,
+                            title: 'Hapus Pembayaran?',
+                            message: 'Pembayaran ini beserta alokasinya akan dihapus. Tindakan ini tidak dapat dibatalkan.',
+                            confirmLabel: 'Hapus',
+                            destructive: true,
+                          );
+                          if (!yakin) return;
                           await widget.service.hapusPembayaran(id: p.id);
-                          _muat();
+                          if (mounted) await _muat();
                         },
                         child: const Text('Hapus'),
                       ),

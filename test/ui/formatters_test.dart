@@ -1,6 +1,8 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:kassewa/ui/core/formatters.dart';
+import 'package:kassewa/ui/core/ribuan_input_formatter.dart';
 
 void main() {
   group('formatRibuan', () {
@@ -37,6 +39,47 @@ void main() {
       expect(parseRupiah('   '), isNull);
       expect(parseRupiah('abc'), isNull);
       expect(parseRupiah('12a3'), isNull);
+    });
+
+    test('melakukan round-trip untuk nominal negatif', () {
+      expect(parseRupiah(formatRupiah(-2500)), -2500);
+      expect(parseRupiah('-Rp 2.500'), -2500);
+    });
+  });
+
+  group('RibuanInputFormatter', () {
+    const formatter = RibuanInputFormatter();
+
+    test('mempertahankan posisi kursor saat menyisipkan di tengah', () {
+      final result = formatter.formatEditUpdate(
+        const TextEditingValue(
+          text: '1.234.567',
+          selection: TextSelection.collapsed(offset: 2),
+        ),
+        const TextEditingValue(
+          text: '12345678',
+          selection: TextSelection.collapsed(offset: 2),
+        ),
+      );
+
+      expect(result.text, '12.345.678');
+      expect(result.selection.baseOffset, 2);
+    });
+
+    test('menempatkan kursor di akhir saat mengetik di akhir input', () {
+      final result = formatter.formatEditUpdate(
+        const TextEditingValue(
+          text: '1.234.567',
+          selection: TextSelection.collapsed(offset: 9),
+        ),
+        const TextEditingValue(
+          text: '1.234.5678',
+          selection: TextSelection.collapsed(offset: 10),
+        ),
+      );
+
+      expect(result.text, '12.345.678');
+      expect(result.selection.baseOffset, result.text.length);
     });
   });
 }

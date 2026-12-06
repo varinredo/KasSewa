@@ -4,9 +4,11 @@ import '../../../domain/models/kewajiban.dart';
 import '../../../domain/models/penyesuaian.dart';
 import '../../../domain/services/kassewa_service.dart';
 import '../../core/formatters.dart';
+import '../../core/tokens.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/error_retry.dart';
 import '../../core/widgets/loading_view.dart';
+import '../../core/widgets/status_chip.dart';
 
 class KewajibanListScreen extends StatefulWidget {
   const KewajibanListScreen({super.key, required this.service});
@@ -75,25 +77,38 @@ class _KewajibanListScreenState extends State<KewajibanListScreen> {
         itemCount: _items.length,
         itemBuilder: (context, i) {
           final k = _items[i];
+          final theme = Theme.of(context);
+          final nominalStyle = AppTypography.tabularFigures(
+            theme.textTheme.bodyMedium ?? const TextStyle(),
+          );
           return Card(
-            margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            margin: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.lg,
+              vertical: AppSpacing.sm,
+            ),
             child: Padding(
-              padding: const EdgeInsets.all(12),
+              padding: const EdgeInsets.all(AppSpacing.md),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
                     'Periode ${k.nomorPeriode}',
-                    style: Theme.of(context).textTheme.titleMedium,
+                    style: theme.textTheme.titleMedium,
                   ),
                   Text(
                     '${formatTanggal(k.periodeMulai)} - ${formatTanggal(k.periodeSelesai)}',
                   ),
                   Text('Jatuh tempo: ${formatTanggal(k.jatuhTempo)}'),
-                  Text('Nominal: ${formatRupiah(k.totalJatuhTempo)}'),
-                  Text('Sisa: ${formatRupiah(k.sisa)}'),
-                  Text('Status: ${_labelStatus(k.status)}'),
-                  const SizedBox(height: 4),
+                  Text(
+                    'Nominal: ${formatRupiah(k.totalJatuhTempo)}',
+                    style: nominalStyle,
+                  ),
+                  Text('Sisa: ${formatRupiah(k.sisa)}', style: nominalStyle),
+                  Padding(
+                    padding: const EdgeInsets.only(top: AppSpacing.xs),
+                    child: StatusChip(status: k.status),
+                  ),
+                  const SizedBox(height: AppSpacing.xs),
                   TextButton(
                     onPressed: () => _tambahPenyesuaian(k),
                     child: const Text('Tambah Penyesuaian'),
@@ -172,13 +187,5 @@ class _KewajibanListScreenState extends State<KewajibanListScreen> {
             .showSnackBar(SnackBar(content: Text(e.toString())));
       }
     }
-  }
-
-  String _labelStatus(StatusKewajiban status) {
-    return switch (status) {
-      StatusKewajiban.belumBayar => 'Belum Bayar',
-      StatusKewajiban.sebagian => 'Sebagian',
-      StatusKewajiban.lunas => 'Lunas',
-    };
   }
 }

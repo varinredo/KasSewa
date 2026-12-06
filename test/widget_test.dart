@@ -117,6 +117,44 @@ void main() {
     await _ketukTab(tester, 'Pembayaran');
     expect(repo.pembacaanPembayaran, sebelumPilihUlang + 1);
   });
+
+  testWidgets('hapus Pembayaran meminta konfirmasi', (
+    WidgetTester tester,
+  ) async {
+    final service = KasSewaService(
+      repository: InMemoryKasSewaRepository(),
+      clock: FakeClock(DateTime(2026, 1, 15)),
+    );
+    await service.buatPerjanjianSewa(
+      tanggalMulai: DateTime(2026, 1, 1),
+      tarifPerPeriode: 600000,
+    );
+    await service.catatPembayaran(
+      tanggalBayar: DateTime(2026, 1, 10),
+      nominal: 600000,
+    );
+
+    await tester.pumpWidget(KasSewaApp(service: service));
+    await tester.pumpAndSettle();
+    await _ketukTab(tester, 'Pembayaran');
+
+    await tester.tap(find.widgetWithText(TextButton, 'Hapus'));
+    await tester.pumpAndSettle();
+    expect(find.text('Hapus Pembayaran?'), findsOneWidget);
+
+    await tester.tap(find.widgetWithText(TextButton, 'Batal'));
+    await tester.pumpAndSettle();
+    expect(find.text('Hapus Pembayaran?'), findsNothing);
+    expect(await service.ambilRiwayatPembayaran(), hasLength(1));
+
+    await tester.tap(find.widgetWithText(TextButton, 'Hapus'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Hapus'));
+    await tester.pumpAndSettle();
+
+    expect(await service.ambilRiwayatPembayaran(), isEmpty);
+    expect(find.text('Belum ada Pembayaran'), findsOneWidget);
+  });
 }
 
 Future<void> _ketukTab(WidgetTester tester, String label) async {

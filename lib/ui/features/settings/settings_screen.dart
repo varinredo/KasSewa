@@ -4,6 +4,8 @@ import '../../../domain/models/dashboard_state.dart';
 import '../../../domain/models/perjanjian_sewa.dart';
 import '../../../domain/services/kassewa_service.dart';
 import '../../core/formatters.dart';
+import '../../core/tokens.dart';
+import '../../core/widgets/loading_view.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key, required this.service});
@@ -202,13 +204,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
   @override
   Widget build(BuildContext context) {
     if (_loading) {
-      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+      return const Scaffold(body: LoadingView(message: 'Memuat Pengaturan...'));
     }
     return Scaffold(
       appBar: AppBar(title: const Text('Pengaturan')),
       body: SafeArea(
         child: ListView(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(AppSpacing.lg),
           children: [
             if (_perjanjian != null) ...[
               Text(
@@ -217,29 +219,29 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
               Text('Mulai: ${formatTanggal(_perjanjian!.tanggalMulai)}'),
               Text('Tarif: ${formatRupiah(_perjanjian!.tarifPerPeriode)}'),
-              const SizedBox(height: 16),
+              const SizedBox(height: AppSpacing.lg),
               FilledButton(
                 onPressed: _perjanjian!.aktif ? _nonaktifkan : null,
                 child: const Text('Nonaktifkan Perjanjian'),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: AppSpacing.sm),
               FilledButton(
                 onPressed: _ubahTarif,
                 child: const Text('Ubah Tarif'),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: AppSpacing.sm),
             ],
             FilledButton(
               onPressed: _aturPengingat,
               child: const Text('Pengaturan Pengingat'),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpacing.sm),
             FilledButton(
               onPressed: _backup,
               child: const Text('Ekspor Backup'),
             ),
             if (_error != null) ...[
-              const SizedBox(height: 8),
+              const SizedBox(height: AppSpacing.sm),
               Text(
                 _error!,
                 style: TextStyle(color: Theme.of(context).colorScheme.error),

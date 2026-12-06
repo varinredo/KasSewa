@@ -21,10 +21,16 @@ String formatRupiah(int amount) {
 int? parseRupiah(String input) {
   final trimmed = input.trim();
   if (trimmed.isEmpty) return null;
-  final withoutPrefix = trimmed.replaceFirst(RegExp(r'^[Rr][Pp]\s*'), '');
+
+  final negative = trimmed.startsWith('-');
+  final unsigned = negative ? trimmed.substring(1).trimLeft() : trimmed;
+  final withoutPrefix = unsigned.replaceFirst(RegExp(r'^[Rr][Pp]\s*'), '');
   final digits = withoutPrefix.replaceAll(RegExp(r'[\s.,]'), '');
   if (digits.isEmpty) return null;
-  return int.tryParse(digits);
+
+  final value = int.tryParse(digits);
+  if (value == null) return null;
+  return negative ? -value : value;
 }
 
 String formatTanggal(DateTime date) {
