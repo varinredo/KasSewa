@@ -4,7 +4,7 @@
 
 **Blocked by:** 02 — Beranda aktif & setup
 
-**Status:** ready-for-agent
+**Status:** done
 
 ## Canonical API
 - Model: `DashboardNonaktif` dengan `perjanjian`, `jumlahPeriode`, `totalTunggakan`, `totalDibayar`.
@@ -13,11 +13,11 @@
 
 ## Acceptance criteria
 
-- [ ] `lihatDashboard` mengembalikan `DashboardButuhSetup` hanya saat tidak ada **Perjanjian Sewa** sama sekali.
-- [ ] `DashboardNonaktif.totalDibayar` adalah jumlah nominal **Pembayaran** yang tercatat, bukan hanya yang teralokasi.
-- [ ] `DashboardNonaktif.jumlahPeriode` adalah jumlah **Kewajiban** dan `totalTunggakan` memakai perhitungan yang sudah ada.
-- [ ] Beranda nonaktif menampilkan tanggal mulai/berakhir, tarif, jumlah periode, total dibayar, dan total **Tunggakan**.
-- [ ] Beranda nonaktif menyediakan akses `Riwayat Kewajiban` dan `Riwayat Pembayaran`.
-- [ ] Tidak ada CTA `Buat Perjanjian Sewa` saat perjanjian nonaktif.
-- [ ] Tes domain mencakup transisi setup → aktif → nonaktif dan perhitungan total.
-- [ ] Widget test mencakup Beranda nonaktif.
+- [x] `lihatDashboard` mengembalikan `DashboardButuhSetup` hanya saat tidak ada **Perjanjian Sewa** sama sekali.
+- [x] `DashboardNonaktif.totalDibayar` adalah jumlah nominal **Pembayaran** yang tercatat, bukan hanya yang teralokasi.
+- [x] `DashboardNonaktif.jumlahPeriode` adalah jumlah **Kewajiban** dan `totalTunggakan` memakai perhitungan yang sudah ada.
+- [x] Beranda nonaktif menampilkan tanggal mulai/berakhir, tarif, jumlah periode, total dibayar, dan total **Tunggakan**.
+- [x] Beranda nonaktif menyediakan akses `Riwayat Kewajiban` dan `Riwayat Pembayaran`.
+- [x] Tidak ada CTA `Buat Perjanjian Sewa` saat perjanjian nonaktif.
+- [x] Tes domain mencakup transisi setup → aktif → nonaktif dan perhitungan total.
+- [x] Widget test mencakup Beranda nonaktif.
