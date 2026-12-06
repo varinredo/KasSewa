@@ -14,3 +14,8 @@ Aturan di sini untuk judgement call yang tidak tertangkap analyzer/formatter/tes
 - **Daftar kanonik (ringkas):** lihat `docs/canonical-api.md`. Alias query/service yang tidak tercantum (mis. `buatPembayaran`, `ubahPembayaran`, `ambilDaftarKewajiban`) dilarang.
 - **Form sinkronisasi:** Dalam form, pilih satu sumber kebenaran—baik `onSaved` via `FormState.save()`, atau baca controller di submit—jangan keduanya.
 - **TDD form:** Untuk layar form, tulis widget test (validasi + alur simpan) sebelum implementasi bila memungkinkan.
+
+## UI feedback (review)
+- State loading/empty/error mengikuti `docs/ui-ux-design.md` §6: error memakai `ErrorRetry` dengan pesan ramah; detail teknis hanya debug.
+- SnackBar sukses: ikon centang + durasi `AppMotion.snackBar` (3 detik) sesuai `docs/ui-ux-design.md` §2.
+- FAB yang labelnya berpotensi duplikat dengan CTA empty-state gunakan icon-only + tooltip.
