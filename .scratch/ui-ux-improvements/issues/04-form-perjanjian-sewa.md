@@ -24,3 +24,4 @@
 ## Comments
 
 - 2026-12-07: Implementasi selesai di `88e4c22`. Form memakai MoneyField, validasi inline, loading state. `sh scripts/check.sh` lulus.
+- 2026-12-07: Perbaikan review di `3fd37df` (hapus sinkronisasi ganda, tombol full width, intro const). `sh scripts/check.sh` lulus.
