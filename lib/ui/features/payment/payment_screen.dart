@@ -6,6 +6,7 @@ import '../../../domain/services/kassewa_service.dart';
 import '../../core/content_width.dart';
 import '../../core/formatters.dart';
 import '../../core/tokens.dart';
+import '../../core/widgets/error_retry.dart';
 import '../../core/widgets/loading_view.dart';
 import '../../core/widgets/money_field.dart';
 
@@ -28,6 +29,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
   final Map<String, TextEditingController> _alokasiControllers = {};
   bool _loading = true;
   bool _saving = false;
+  String? _loadError;
   String? _error;
 
   bool get _isEdit => widget.pembayaran != null;
@@ -100,14 +102,18 @@ class _PaymentScreenState extends State<PaymentScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _error = e.toString();
+        _loadError = e.toString();
         _loading = false;
       });
     }
   }
 
   void _recompute() {
-    if (mounted) setState(() {});
+    if (mounted) {
+      setState(() {
+        if (_error != null && !_saving) _error = null;
+      });
+    }
   }
 
   @override
@@ -240,6 +246,12 @@ class _PaymentScreenState extends State<PaymentScreen> {
         child: ContentWidth(
           child: _loading
               ? const LoadingView(message: 'Memuat Kewajiban...')
+              : _loadError != null
+              ? ErrorRetry(
+                  message: 'Gagal memuat Kewajiban.',
+                  details: _loadError,
+                  onRetry: _muatKewajiban,
+                )
               : Form(
                   key: _formKey,
                   child: SingleChildScrollView(
