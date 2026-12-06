@@ -4,6 +4,7 @@ import '../../../domain/services/kassewa_service.dart';
 import '../../core/content_width.dart';
 import '../../core/formatters.dart';
 import '../../core/tokens.dart';
+import '../../core/widgets/money_field.dart';
 import 'setup_view_model.dart';
 
 class SetupScreen extends StatefulWidget {
@@ -33,7 +34,7 @@ class _SetupScreenState extends State<SetupScreen> {
     super.initState();
     _vm = SetupViewModel(service: widget.service);
     _tarifController = TextEditingController(
-      text: _vm.tarifPerPeriode.toString(),
+      text: formatRibuan(_vm.tarifPerPeriode),
     );
     _namaController = TextEditingController();
     _mobilController = TextEditingController();
@@ -70,8 +71,15 @@ class _SetupScreenState extends State<SetupScreen> {
   }
 
   Future<void> _simpan() async {
+    if (_vm.saving) return;
     if (!_formKey.currentState!.validate()) return;
     _formKey.currentState!.save();
+
+    _vm.setTarifPerPeriode(parseRupiah(_tarifController.text) ?? 0);
+    _vm.namaPemberiSewa = _namaController.text;
+    _vm.identitasMobil = _mobilController.text;
+    _vm.catatan = _catatanController.text;
+
     final ok = await _vm.simpan();
     if (ok && mounted) {
       widget.onSelesai();
@@ -89,8 +97,9 @@ class _SetupScreenState extends State<SetupScreen> {
             child: ListView(
               padding: const EdgeInsets.all(AppSpacing.lg),
               children: [
-                const Text(
+                Text(
                   'Isi data Perjanjian Sewa untuk mulai mencatat Kewajiban per Periode Sewa.',
+                  style: Theme.of(context).textTheme.bodyMedium,
                 ),
                 const SizedBox(height: AppSpacing.lg),
                 ListTile(
@@ -101,27 +110,12 @@ class _SetupScreenState extends State<SetupScreen> {
                   onTap: _pilihTanggal,
                 ),
                 const SizedBox(height: AppSpacing.sm),
-                TextFormField(
+                MoneyField(
                   controller: _tarifController,
-                  decoration: const InputDecoration(
-                    labelText: 'Tarif per Periode Sewa (Rp) *',
-                    helperText: 'Default Rp 600.000 per 7 hari',
-                  ),
-                  keyboardType: TextInputType.number,
-                  validator: (value) {
-                    final parsed = int.tryParse(
-                      (value ?? '').replaceAll('.', '').replaceAll(',', ''),
-                    );
-                    if (parsed == null || parsed <= 0) {
-                      return 'Tarif per Periode Sewa wajib dan harus lebih dari 0';
-                    }
-                    return null;
-                  },
-                  onSaved: (value) {
-                    final parsed = int.parse(
-                      (value ?? '0').replaceAll('.', '').replaceAll(',', ''),
-                    );
-                    _vm.setTarifPerPeriode(parsed);
+                  label: 'Tarif per Periode Sewa',
+                  helperText: 'Default Rp 600.000 per Periode Sewa',
+                  onChanged: (value) {
+                    if (value != null) _vm.setTarifPerPeriode(value);
                   },
                 ),
                 const SizedBox(height: AppSpacing.lg),
