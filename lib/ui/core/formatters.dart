@@ -1,4 +1,4 @@
-String formatRupiah(int amount) {
+String formatRibuan(int amount) {
   final negative = amount < 0;
   final digits = amount.abs().toString();
   final buffer = StringBuffer();
@@ -9,8 +9,22 @@ String formatRupiah(int amount) {
       buffer.write('.');
     }
   }
+  return '${negative ? '-' : ''}$buffer';
+}
+
+String formatRupiah(int amount) {
+  final negative = amount < 0;
   final prefix = negative ? '-Rp ' : 'Rp ';
-  return '$prefix$buffer';
+  return '$prefix${formatRibuan(amount.abs())}';
+}
+
+int? parseRupiah(String input) {
+  final trimmed = input.trim();
+  if (trimmed.isEmpty) return null;
+  final withoutPrefix = trimmed.replaceFirst(RegExp(r'^[Rr][Pp]\s*'), '');
+  final digits = withoutPrefix.replaceAll(RegExp(r'[\s.,]'), '');
+  if (digits.isEmpty) return null;
+  return int.tryParse(digits);
 }
 
 String formatTanggal(DateTime date) {

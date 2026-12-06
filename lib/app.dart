@@ -1,7 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'domain/services/kassewa_service.dart';
-import 'ui/features/home/home_screen.dart';
+import 'ui/app_shell.dart';
+import 'ui/core/app_theme.dart';
 
 class KasSewaApp extends StatelessWidget {
   const KasSewaApp({super.key, required this.service});
@@ -12,11 +13,10 @@ class KasSewaApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'KasSewa',
-      theme: ThemeData(
-        colorScheme: .fromSeed(seedColor: Colors.teal),
-        useMaterial3: true,
-      ),
-      home: HomeScreen(service: service),
+      theme: KasSewaTheme.light,
+      darkTheme: KasSewaTheme.dark,
+      themeMode: ThemeMode.system,
+      home: AppShell(service: service),
     );
   }
 }

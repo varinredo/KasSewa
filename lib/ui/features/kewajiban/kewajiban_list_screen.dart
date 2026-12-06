@@ -4,6 +4,9 @@ import '../../../domain/models/kewajiban.dart';
 import '../../../domain/models/penyesuaian.dart';
 import '../../../domain/services/kassewa_service.dart';
 import '../../core/formatters.dart';
+import '../../core/widgets/empty_state.dart';
+import '../../core/widgets/error_retry.dart';
+import '../../core/widgets/loading_view.dart';
 
 class KewajibanListScreen extends StatefulWidget {
   const KewajibanListScreen({super.key, required this.service});
@@ -44,50 +47,62 @@ class _KewajibanListScreenState extends State<KewajibanListScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Riwayat Kewajiban')),
-      body: SafeArea(
-        child: _loading
-            ? const Center(child: CircularProgressIndicator())
-            : _error != null
-            ? Center(child: Text(_error!))
-            : RefreshIndicator(
-                onRefresh: _muat,
-                child: ListView.builder(
-                  itemCount: _items.length,
-                  itemBuilder: (context, i) {
-                    final k = _items[i];
-                    return Card(
-                      margin: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 8,
-                      ),
-                      child: Padding(
-                        padding: const EdgeInsets.all(12),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Periode ${k.nomorPeriode}',
-                              style: Theme.of(context).textTheme.titleMedium,
-                            ),
-                            Text(
-                              '${formatTanggal(k.periodeMulai)} - ${formatTanggal(k.periodeSelesai)}',
-                            ),
-                            Text('Jatuh tempo: ${formatTanggal(k.jatuhTempo)}'),
-                            Text('Nominal: ${formatRupiah(k.totalJatuhTempo)}'),
-                            Text('Sisa: ${formatRupiah(k.sisa)}'),
-                            Text('Status: ${_labelStatus(k.status)}'),
-                            const SizedBox(height: 4),
-                            TextButton(
-                              onPressed: () => _tambahPenyesuaian(k),
-                              child: const Text('Tambah Penyesuaian'),
-                            ),
-                          ],
-                        ),
-                      ),
-                    );
-                  },
-                ),
+      body: SafeArea(child: _buildBody()),
+    );
+  }
+
+  Widget _buildBody() {
+    if (_loading) {
+      return const LoadingView(message: 'Memuat Kewajiban...');
+    }
+    if (_error != null) {
+      return ErrorRetry(
+        message: 'Gagal memuat Kewajiban.',
+        details: _error,
+        onRetry: _muat,
+      );
+    }
+    if (_items.isEmpty) {
+      return const EmptyState(
+        icon: Icons.receipt_long_outlined,
+        title: 'Belum ada Kewajiban',
+        description: 'Kewajiban muncul otomatis untuk setiap Periode Sewa pada Perjanjian Sewa.',
+      );
+    }
+    return RefreshIndicator(
+      onRefresh: _muat,
+      child: ListView.builder(
+        itemCount: _items.length,
+        itemBuilder: (context, i) {
+          final k = _items[i];
+          return Card(
+            margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Periode ${k.nomorPeriode}',
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                  Text(
+                    '${formatTanggal(k.periodeMulai)} - ${formatTanggal(k.periodeSelesai)}',
+                  ),
+                  Text('Jatuh tempo: ${formatTanggal(k.jatuhTempo)}'),
+                  Text('Nominal: ${formatRupiah(k.totalJatuhTempo)}'),
+                  Text('Sisa: ${formatRupiah(k.sisa)}'),
+                  Text('Status: ${_labelStatus(k.status)}'),
+                  const SizedBox(height: 4),
+                  TextButton(
+                    onPressed: () => _tambahPenyesuaian(k),
+                    child: const Text('Tambah Penyesuaian'),
+                  ),
+                ],
               ),
+            ),
+          );
+        },
       ),
     );
   }

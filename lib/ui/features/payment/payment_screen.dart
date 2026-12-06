@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../domain/models/kewajiban.dart';
 import '../../../domain/models/pembayaran.dart';
 import '../../../domain/services/kassewa_service.dart';
+import '../../core/content_width.dart';
 import '../../core/formatters.dart';
 
 class PaymentScreen extends StatefulWidget {
@@ -140,92 +141,98 @@ class _PaymentScreenState extends State<PaymentScreen> {
         title: Text(_isEdit ? 'Edit Pembayaran' : 'Catat Pembayaran'),
       ),
       body: SafeArea(
-        child: Form(
-          key: _formKey,
-          child: ListView(
-            padding: const EdgeInsets.all(16),
-            children: [
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                title: const Text('Tanggal bayar *'),
-                subtitle: Text(formatTanggal(_tanggal)),
-                trailing: const Icon(Icons.calendar_today),
-                onTap: _pilihTanggal,
-              ),
-              const SizedBox(height: 8),
-              TextFormField(
-                controller: _nominalController,
-                decoration: const InputDecoration(
-                  labelText: 'Nominal (Rp) *',
-                  border: OutlineInputBorder(),
+        child: ContentWidth(
+          child: Form(
+            key: _formKey,
+            child: ListView(
+              padding: const EdgeInsets.all(16),
+              children: [
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Tanggal bayar *'),
+                  subtitle: Text(formatTanggal(_tanggal)),
+                  trailing: const Icon(Icons.calendar_today),
+                  onTap: _pilihTanggal,
                 ),
-                keyboardType: TextInputType.number,
-                validator: (v) {
-                  final p = int.tryParse(
-                    (v ?? '').replaceAll('.', '').replaceAll(',', ''),
-                  );
-                  if (p == null || p <= 0) return 'Nominal wajib > 0';
-                  return null;
-                },
-              ),
-              const SizedBox(height: 16),
-              TextFormField(
-                controller: _catatanController,
-                decoration: const InputDecoration(
-                  labelText: 'Catatan (opsional)',
-                  border: OutlineInputBorder(),
+                const SizedBox(height: 8),
+                TextFormField(
+                  controller: _nominalController,
+                  decoration: const InputDecoration(
+                    labelText: 'Nominal (Rp) *',
+                    border: OutlineInputBorder(),
+                  ),
+                  keyboardType: TextInputType.number,
+                  validator: (v) {
+                    final p = int.tryParse(
+                      (v ?? '').replaceAll('.', '').replaceAll(',', ''),
+                    );
+                    if (p == null || p <= 0) return 'Nominal wajib > 0';
+                    return null;
+                  },
                 ),
-                maxLines: 2,
-              ),
-              const SizedBox(height: 16),
-              Text(
-                'Alokasi per Kewajiban (opsional, kosong = FIFO otomatis)',
-                style: Theme.of(context).textTheme.titleSmall,
-              ),
-              const SizedBox(height: 8),
-              for (final k in _kewajiban)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          'Periode ${k.nomorPeriode} (sisa ${formatRupiah(k.sisa)})',
-                        ),
-                      ),
-                      SizedBox(
-                        width: 120,
-                        child: TextField(
-                          controller: _alokasiControllers[k.id],
-                          keyboardType: TextInputType.number,
-                          decoration: const InputDecoration(
-                            border: OutlineInputBorder(),
-                            isDense: true,
+                const SizedBox(height: 16),
+                TextFormField(
+                  controller: _catatanController,
+                  decoration: const InputDecoration(
+                    labelText: 'Catatan (opsional)',
+                    border: OutlineInputBorder(),
+                  ),
+                  maxLines: 2,
+                ),
+                const SizedBox(height: 16),
+                Text(
+                  'Alokasi per Kewajiban (opsional, kosong = FIFO otomatis)',
+                  style: Theme.of(context).textTheme.titleSmall,
+                ),
+                const SizedBox(height: 8),
+                for (final k in _kewajiban)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            'Periode ${k.nomorPeriode} (sisa ${formatRupiah(k.sisa)})',
                           ),
                         ),
-                      ),
-                    ],
+                        SizedBox(
+                          width: 120,
+                          child: TextField(
+                            controller: _alokasiControllers[k.id],
+                            keyboardType: TextInputType.number,
+                            decoration: const InputDecoration(
+                              border: OutlineInputBorder(),
+                              isDense: true,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-              if (_error != null) ...[
-                const SizedBox(height: 8),
-                Text(
-                  _error!,
-                  style: TextStyle(color: Theme.of(context).colorScheme.error),
+                if (_error != null) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    _error!,
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.error,
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 16),
+                FilledButton(
+                  onPressed: _saving ? null : _simpan,
+                  child: _saving
+                      ? const SizedBox(
+                          height: 20,
+                          width: 20,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : Text(
+                          _isEdit ? 'Simpan Perubahan' : 'Simpan Pembayaran',
+                        ),
                 ),
               ],
-              const SizedBox(height: 16),
-              FilledButton(
-                onPressed: _saving ? null : _simpan,
-                child: _saving
-                    ? const SizedBox(
-                        height: 20,
-                        width: 20,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : Text(_isEdit ? 'Simpan Perubahan' : 'Simpan Pembayaran'),
-              ),
-            ],
+            ),
           ),
         ),
       ),

@@ -1,6 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:kassewa/app.dart';
+import 'package:kassewa/domain/models/pembayaran.dart';
 import 'package:kassewa/domain/services/kassewa_service.dart';
 
 import 'helpers/fakes.dart';
@@ -43,4 +45,93 @@ void main() {
     expect(find.textContaining('Belum Bayar'), findsOneWidget);
     expect(find.textContaining('Rp 1.200.000'), findsOneWidget);
   });
+
+  testWidgets('bottom navigation menampilkan empat tab dan berpindah layar', (
+    WidgetTester tester,
+  ) async {
+    final service = KasSewaService(
+      repository: InMemoryKasSewaRepository(),
+      clock: FakeClock(DateTime(2026, 1, 15)),
+    );
+
+    await tester.pumpWidget(KasSewaApp(service: service));
+    await tester.pumpAndSettle();
+
+    final navigationBar = find.byType(NavigationBar);
+    expect(navigationBar, findsOneWidget);
+    for (final label in ['Beranda', 'Kewajiban', 'Pembayaran', 'Pengaturan']) {
+      expect(
+        find.descendant(of: navigationBar, matching: find.text(label)),
+        findsOneWidget,
+      );
+    }
+    expect(find.widgetWithText(AppBar, 'KasSewa'), findsOneWidget);
+
+    await _ketukTab(tester, 'Kewajiban');
+    expect(find.widgetWithText(AppBar, 'Riwayat Kewajiban'), findsOneWidget);
+
+    await _ketukTab(tester, 'Pembayaran');
+    expect(find.widgetWithText(AppBar, 'Riwayat Pembayaran'), findsOneWidget);
+
+    await _ketukTab(tester, 'Pengaturan');
+    expect(find.widgetWithText(AppBar, 'Pengaturan'), findsOneWidget);
+
+    await _ketukTab(tester, 'Beranda');
+    expect(find.widgetWithText(AppBar, 'KasSewa'), findsOneWidget);
+  });
+
+  testWidgets('tab yang dipilih memuat ulang data', (
+    WidgetTester tester,
+  ) async {
+    final repo = _CountingRepository();
+    final service = KasSewaService(
+      repository: repo,
+      clock: FakeClock(DateTime(2026, 1, 15)),
+    );
+    await service.buatPerjanjianSewa(
+      tanggalMulai: DateTime(2026, 1, 1),
+      tarifPerPeriode: 600000,
+    );
+
+    await tester.pumpWidget(KasSewaApp(service: service));
+    await tester.pumpAndSettle();
+
+    final pembacaanAwal = repo.pembacaanPembayaran;
+    await _ketukTab(tester, 'Pembayaran');
+    expect(repo.pembacaanPembayaran, pembacaanAwal + 1);
+    expect(find.text('Belum ada Pembayaran'), findsOneWidget);
+
+    await _ketukTab(tester, 'Kewajiban');
+    await service.catatPembayaran(
+      tanggalBayar: DateTime(2026, 1, 10),
+      nominal: 600000,
+    );
+
+    final sebelumKembali = repo.pembacaanPembayaran;
+    await _ketukTab(tester, 'Pembayaran');
+    expect(repo.pembacaanPembayaran, sebelumKembali + 1);
+    expect(find.textContaining('Rp 600.000'), findsWidgets);
+    expect(find.text('Belum ada Pembayaran'), findsNothing);
+
+    final sebelumPilihUlang = repo.pembacaanPembayaran;
+    await _ketukTab(tester, 'Pembayaran');
+    expect(repo.pembacaanPembayaran, sebelumPilihUlang + 1);
+  });
+}
+
+Future<void> _ketukTab(WidgetTester tester, String label) async {
+  await tester.tap(
+    find.descendant(of: find.byType(NavigationBar), matching: find.text(label)),
+  );
+  await tester.pumpAndSettle();
+}
+
+class _CountingRepository extends InMemoryKasSewaRepository {
+  int pembacaanPembayaran = 0;
+
+  @override
+  Future<List<Pembayaran>> ambilPembayaranUntukPerjanjian(String perjanjianId) {
+    pembacaanPembayaran += 1;
+    return super.ambilPembayaranUntukPerjanjian(perjanjianId);
+  }
 }

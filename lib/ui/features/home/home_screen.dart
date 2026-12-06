@@ -3,18 +3,27 @@ import 'package:material_ui/material_ui.dart';
 import '../../../domain/models/dashboard_state.dart';
 import '../../../domain/models/kewajiban.dart';
 import '../../../domain/services/kassewa_service.dart';
+import '../../core/app_tab.dart';
 import '../../core/formatters.dart';
-import '../kewajiban/kewajiban_list_screen.dart';
-import '../pembayaran/pembayaran_list_screen.dart';
+import '../../core/tokens.dart';
+import '../../core/widgets/empty_state.dart';
+import '../../core/widgets/error_retry.dart';
+import '../../core/widgets/loading_view.dart';
+import '../../core/widgets/section_card.dart';
+import '../../core/widgets/status_chip.dart';
 import '../payment/payment_screen.dart';
-import '../settings/settings_screen.dart';
 import '../setup/setup_screen.dart';
 import 'home_view_model.dart';
 
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({super.key, required this.service});
+  const HomeScreen({
+    super.key,
+    required this.service,
+    required this.onPilihTab,
+  });
 
   final KasSewaService service;
+  final ValueChanged<AppTab> onPilihTab;
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -63,240 +72,163 @@ class _HomeScreenState extends State<HomeScreen> {
     await _vm.muat();
   }
 
-  Future<void> _bukaKewajiban() async {
-    await Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => KewajibanListScreen(service: widget.service),
-      ),
-    );
-    await _vm.muat();
-  }
-
-  Future<void> _bukaRiwayatPembayaran() async {
-    await Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => PembayaranListScreen(service: widget.service),
-      ),
-    );
-    await _vm.muat();
-  }
-
-  Future<void> _bukaPengaturan() async {
-    await Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => SettingsScreen(service: widget.service),
-      ),
-    );
-    await _vm.muat();
-  }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('KasSewa')),
-      body: SafeArea(child: _buildBody(context)),
+      body: SafeArea(child: _buildBody()),
     );
   }
 
-  Widget _buildBody(BuildContext context) {
+  Widget _buildBody() {
     if (_vm.loading && _vm.state == null) {
-      return const Center(child: CircularProgressIndicator());
+      return const LoadingView(message: 'Memuat data...');
     }
 
     if (_vm.error != null && _vm.state == null) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                'Gagal memuat data.\n${_vm.error}',
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 12),
-              FilledButton(onPressed: _vm.muat, child: const Text('Coba lagi')),
-            ],
-          ),
-        ),
-      );
+      return ErrorRetry(details: _vm.error, onRetry: _vm.muat);
     }
 
     final state = _vm.state;
     if (state == null || state is DashboardButuhSetup) {
-      return _buildSetupState(context);
+      return _buildSetupState();
     }
 
     final aktif = state as DashboardAktif;
     return RefreshIndicator(
       onRefresh: _vm.muat,
       child: ListView(
-        padding: const EdgeInsets.all(16),
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.all(AppSpacing.lg),
         children: [
-          _buildRingkasanPerjanjian(context, aktif),
-          const SizedBox(height: 16),
-          _buildKewajibanPeriodeBerjalan(context, aktif),
-          const SizedBox(height: 16),
+          _buildKewajibanPeriodeBerjalan(aktif),
+          const SizedBox(height: AppSpacing.lg),
           _buildTunggakan(context, aktif),
-          const SizedBox(height: 16),
-          _buildAksi(context),
+          const SizedBox(height: AppSpacing.lg),
+          _buildRingkasanPerjanjian(aktif),
+          const SizedBox(height: AppSpacing.lg),
+          _buildAksi(),
         ],
       ),
     );
   }
 
-  Widget _buildSetupState(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(Icons.assignment_outlined, size: 64),
-            const SizedBox(height: 16),
-            Text(
-              'Belum ada Perjanjian Sewa',
-              style: Theme.of(context).textTheme.titleLarge,
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 8),
-            const Text(
-              'Buat Perjanjian Sewa dulu untuk mulai mencatat kewajiban per periode sewa.',
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 20),
-            FilledButton.icon(
-              onPressed: _bukaSetup,
-              icon: const Icon(Icons.add),
-              label: const Text('Buat Perjanjian Sewa'),
-            ),
-          ],
-        ),
-      ),
+  Widget _buildSetupState() {
+    return EmptyState(
+      icon: Icons.assignment_outlined,
+      title: 'Belum ada Perjanjian Sewa',
+      description: 'Buat Perjanjian Sewa dulu untuk mulai mencatat Kewajiban per Periode Sewa.',
+      ctaLabel: 'Buat Perjanjian Sewa',
+      onCta: _bukaSetup,
     );
   }
 
-  Widget _buildRingkasanPerjanjian(BuildContext context, DashboardAktif aktif) {
+  Widget _buildRingkasanPerjanjian(DashboardAktif aktif) {
     final p = aktif.perjanjian;
-    final detail = <String>[
-      'Mulai: ${formatTanggal(p.tanggalMulai)}',
-      'Tarif: ${formatRupiah(p.tarifPerPeriode)} / periode',
-      if (p.namaPemberiSewa != null) 'Pemberi sewa: ${p.namaPemberiSewa}',
-      if (p.identitasMobil != null) 'Mobil: ${p.identitasMobil}',
-    ];
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Perjanjian Sewa Aktif',
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
-            const SizedBox(height: 8),
-            for (final line in detail) Text(line),
-          ],
-        ),
+    return SectionCard(
+      title: 'Perjanjian Sewa',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _row('Mulai', formatTanggal(p.tanggalMulai)),
+          _row(
+            'Tarif',
+            '${formatRupiah(p.tarifPerPeriode)} / Periode Sewa',
+            amount: true,
+          ),
+          if (p.namaPemberiSewa != null)
+            _row('Pemberi sewa', p.namaPemberiSewa!),
+          if (p.identitasMobil != null) _row('Mobil', p.identitasMobil!),
+        ],
       ),
     );
   }
 
-  Widget _buildKewajibanPeriodeBerjalan(
-    BuildContext context,
-    DashboardAktif aktif,
-  ) {
+  Widget _buildKewajibanPeriodeBerjalan(DashboardAktif aktif) {
     final k = aktif.kewajibanPeriodeBerjalan;
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Periode berjalan',
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
-            const SizedBox(height: 8),
-            _row(
-              'Periode',
-              'Periode ${k.nomorPeriode} (${formatTanggal(k.periodeMulai)} - ${formatTanggal(k.periodeSelesai)})',
-            ),
-            _row('Jatuh tempo', formatTanggal(k.jatuhTempo)),
-            _row('Nominal', formatRupiah(k.totalJatuhTempo)),
-            _row('Sisa', formatRupiah(k.sisa)),
-            _row('Status', _labelStatus(k.status)),
-          ],
-        ),
+    return SectionCard(
+      title: 'Periode berjalan',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _row(
+            'Periode',
+            'Periode ${k.nomorPeriode} (${formatTanggal(k.periodeMulai)} - ${formatTanggal(k.periodeSelesai)})',
+          ),
+          _row('Jatuh tempo', formatTanggal(k.jatuhTempo)),
+          _row('Nominal', formatRupiah(k.totalJatuhTempo), amount: true),
+          _row('Sisa', formatRupiah(k.sisa), amount: true),
+          _statusRow(k.status),
+        ],
       ),
     );
   }
 
   Widget _buildTunggakan(BuildContext context, DashboardAktif aktif) {
+    final theme = Theme.of(context);
     final total = aktif.totalTunggakan;
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('Tunggakan', style: Theme.of(context).textTheme.titleMedium),
-            const SizedBox(height: 8),
-            Text(
-              formatRupiah(total),
-              style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                color: total > 0 ? Theme.of(context).colorScheme.error : null,
+    return SectionCard(
+      title: 'Tunggakan',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            formatRupiah(total),
+            style: AppTypography.tabularFigures(
+              (theme.textTheme.headlineSmall ?? const TextStyle()).copyWith(
+                color: total > 0 ? theme.colorScheme.error : null,
+                fontWeight: FontWeight.w600,
               ),
             ),
-            const SizedBox(height: 4),
-            Text(
-              total > 0
-                  ? 'Total sisa kewajiban yang sudah jatuh tempo dan belum lunas.'
-                  : 'Tidak ada tunggakan jatuh tempo.',
-            ),
-          ],
-        ),
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          Text(
+            total > 0
+                ? 'Total sisa Kewajiban yang sudah jatuh tempo dan belum lunas.'
+                : 'Tidak ada tunggakan jatuh tempo.',
+          ),
+        ],
       ),
     );
   }
 
-  Widget _buildAksi(BuildContext context) {
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            FilledButton.icon(
-              onPressed: _bukaCatatPembayaran,
-              icon: const Icon(Icons.payments),
-              label: const Text('Catat Pembayaran'),
-            ),
-            OutlinedButton.icon(
-              onPressed: _bukaKewajiban,
-              icon: const Icon(Icons.list_alt),
-              label: const Text('Riwayat Kewajiban'),
-            ),
-            OutlinedButton.icon(
-              onPressed: _bukaRiwayatPembayaran,
-              icon: const Icon(Icons.history),
-              label: const Text('Riwayat Pembayaran'),
-            ),
-            OutlinedButton.icon(
-              onPressed: _bukaPengaturan,
-              icon: const Icon(Icons.settings),
-              label: const Text('Pengaturan'),
-            ),
-          ],
-        ),
+  Widget _buildAksi() {
+    return SectionCard(
+      title: 'Aksi cepat',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          FilledButton.icon(
+            onPressed: _bukaCatatPembayaran,
+            icon: const Icon(Icons.payments),
+            label: const Text('Catat Pembayaran'),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          OutlinedButton.icon(
+            onPressed: () => widget.onPilihTab(AppTab.kewajiban),
+            icon: const Icon(Icons.list_alt),
+            label: const Text('Riwayat Kewajiban'),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          OutlinedButton.icon(
+            onPressed: () => widget.onPilihTab(AppTab.pembayaran),
+            icon: const Icon(Icons.history),
+            label: const Text('Riwayat Pembayaran'),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          OutlinedButton.icon(
+            onPressed: () => widget.onPilihTab(AppTab.pengaturan),
+            icon: const Icon(Icons.settings),
+            label: const Text('Pengaturan'),
+          ),
+        ],
       ),
     );
   }
 
-  Widget _row(String label, String value) {
+  Widget _row(String label, String value, {bool amount = false}) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -307,17 +239,34 @@ class _HomeScreenState extends State<HomeScreen> {
               style: const TextStyle(fontWeight: FontWeight.w600),
             ),
           ),
-          Expanded(child: Text(value)),
+          Expanded(
+            child: Text(
+              value,
+              style: amount
+                  ? AppTypography.tabularFigures(const TextStyle())
+                  : null,
+            ),
+          ),
         ],
       ),
     );
   }
 
-  String _labelStatus(StatusKewajiban status) {
-    return switch (status) {
-      StatusKewajiban.belumBayar => 'Belum Bayar',
-      StatusKewajiban.sebagian => 'Sebagian',
-      StatusKewajiban.lunas => 'Lunas',
-    };
+  Widget _statusRow(StatusKewajiban status) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+      child: Row(
+        children: [
+          const SizedBox(
+            width: 110,
+            child: Text(
+              'Status',
+              style: TextStyle(fontWeight: FontWeight.w600),
+            ),
+          ),
+          StatusChip(status: status),
+        ],
+      ),
+    );
   }
 }
