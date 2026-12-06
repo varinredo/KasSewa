@@ -130,15 +130,15 @@ class _HomeScreenState extends State<HomeScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _row('Mulai', formatTanggal(p.tanggalMulai)),
+          if (p.identitasMobil != null) _row('Mobil', p.identitasMobil!),
+          if (p.namaPemberiSewa != null)
+            _row('Pemberi sewa', p.namaPemberiSewa!),
           _row(
             'Tarif',
             '${formatRupiah(p.tarifPerPeriode)} / Periode Sewa',
             amount: true,
           ),
-          if (p.namaPemberiSewa != null)
-            _row('Pemberi sewa', p.namaPemberiSewa!),
-          if (p.identitasMobil != null) _row('Mobil', p.identitasMobil!),
+          _row('Mulai', formatTanggal(p.tanggalMulai)),
         ],
       ),
     );
@@ -146,19 +146,42 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Widget _buildKewajibanPeriodeBerjalan(DashboardAktif aktif) {
     final k = aktif.kewajibanPeriodeBerjalan;
+    final theme = Theme.of(context);
+    final total = k.totalJatuhTempo;
+    final dialokasikan = (total - k.sisa).clamp(0, total);
+    final progress = total <= 0 ? 0.0 : dialokasikan / total;
     return SectionCard(
       title: 'Periode berjalan',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          _statusRow(k.status),
+          const SizedBox(height: AppSpacing.sm),
+          Text(
+            formatRupiah(total),
+            style: AppTypography.tabularFigures(
+              (theme.textTheme.headlineMedium ?? const TextStyle()).copyWith(
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          Text(
+            'Sisa ${formatRupiah(k.sisa)}',
+            style: AppTypography.tabularFigures(
+              theme.textTheme.bodyMedium ?? const TextStyle(),
+            ),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          LinearProgressIndicator(value: progress),
+          const SizedBox(height: AppSpacing.sm),
           _row(
             'Periode',
             'Periode ${k.nomorPeriode} (${formatTanggal(k.periodeMulai)} - ${formatTanggal(k.periodeSelesai)})',
           ),
           _row('Jatuh tempo', formatTanggal(k.jatuhTempo)),
-          _row('Nominal', formatRupiah(k.totalJatuhTempo), amount: true),
+          _row('Nominal', formatRupiah(total), amount: true),
           _row('Sisa', formatRupiah(k.sisa), amount: true),
-          _statusRow(k.status),
         ],
       ),
     );
