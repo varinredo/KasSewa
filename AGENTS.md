@@ -12,9 +12,17 @@ Uses the default triage role labels (`needs-triage`, `needs-info`, `ready-for-ag
 
 Single-context domain docs (`GLOSSARY.md` + `docs/adr/` at repo root). See `docs/agents/domain.md`.
 
+### UI/UX
+
+Arah desain: `docs/ui-ux-design.md` (token, komponen, state layar). UI memakai `package:material_ui/material_ui.dart`, bukan `package:flutter/material.dart`.
+
+### Flutter
+
+Pinned-version gotchas: `docs/flutter-gotchas.md`.
+
 ### Coding standards
 
-Judgement-call rules: `CODING_STANDARDS.md`. Domain seam: `lib/domain/` (pure Dart; port `KasSewaRepository` + `Clock`). Guardrail: pre-commit/CI run `scripts/check_no_speculative_aliases.sh`, `dart format`, `flutter analyze`, `flutter test` — run `dart format .` before committing.
+Judgement-call rules: `CODING_STANDARDS.md`. Domain seam: `lib/domain/` (pure Dart; port `KasSewaRepository` + `Clock`). Guardrail: `sh scripts/check.sh` (dijalankan pre-commit dan CI) — run `dart format .` before committing. Aktifkan hook lokal sekali per clone: `git config core.hooksPath .githooks`.
 
 ### Canonical API
 
@@ -22,4 +30,4 @@ Nama API kanonik domain: `docs/canonical-api.md`.
 
 ### Notifikasi lokal
 
-Paket tersedia: `flutter_local_notifications` + `timezone`. Seam domain: `lib/domain/services/pengingat_scheduler.dart`; adapter platform: `lib/data/notifications/local_pengingat_scheduler.dart`. Pre-commit menjalankan full test suite; CI tetap menjadi gate utama.
+Paket tersedia: `flutter_local_notifications` + `timezone`. Seam domain: `lib/domain/services/pengingat_scheduler.dart`; adapter platform: `lib/data/notifications/local_pengingat_scheduler.dart`. CI tetap menjadi gate utama.

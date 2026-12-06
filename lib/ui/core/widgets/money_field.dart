@@ -26,7 +26,7 @@ class MoneyField extends StatelessWidget {
     return TextFormField(
       controller: controller,
       style: AppTypography.tabularFigures(
-        theme.textTheme.bodyLarge ?? const TextStyle(),
+        theme.textTheme.bodyMedium ?? const TextStyle(),
       ),
       keyboardType: TextInputType.number,
       inputFormatters: const [RibuanInputFormatter()],
@@ -34,9 +34,6 @@ class MoneyField extends StatelessWidget {
         labelText: label,
         helperText: helperText,
         prefixText: 'Rp ',
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(AppRadius.input),
-        ),
       ),
       validator: validator ?? _validasiWajib,
       onChanged: (text) => onChanged?.call(parseRupiah(text)),

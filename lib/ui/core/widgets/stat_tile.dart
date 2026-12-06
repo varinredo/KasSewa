@@ -17,8 +17,7 @@ class StatTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final valueStyle =
-        theme.textTheme.titleLarge ?? const TextStyle(fontSize: 22);
+    final valueStyle = theme.textTheme.headlineMedium ?? const TextStyle();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
@@ -41,7 +40,7 @@ class StatTile extends StatelessWidget {
           const SizedBox(height: AppSpacing.xs),
           Text(
             caption!,
-            style: theme.textTheme.bodySmall?.copyWith(
+            style: theme.textTheme.labelSmall?.copyWith(
               color: theme.colorScheme.onSurfaceVariant,
             ),
           ),

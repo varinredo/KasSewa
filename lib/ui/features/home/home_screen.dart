@@ -175,7 +175,7 @@ class _HomeScreenState extends State<HomeScreen> {
           Text(
             formatRupiah(total),
             style: AppTypography.tabularFigures(
-              (theme.textTheme.headlineSmall ?? const TextStyle()).copyWith(
+              (theme.textTheme.headlineMedium ?? const TextStyle()).copyWith(
                 color: total > 0 ? theme.colorScheme.error : null,
                 fontWeight: FontWeight.w600,
               ),

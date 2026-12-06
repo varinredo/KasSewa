@@ -23,4 +23,48 @@ void main() {
 
     semantics.dispose();
   });
+
+  testWidgets('StatusChip memakai warna token sesuai status', (
+    WidgetTester tester,
+  ) async {
+    final theme = KasSewaTheme.light;
+    final scheme = theme.colorScheme;
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: theme,
+        home: const Scaffold(body: StatusChip(status: StatusKewajiban.lunas)),
+      ),
+    );
+    expect(
+      tester.widget<Text>(find.text('Lunas')).style?.color,
+      scheme.primary,
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: theme,
+        home: const Scaffold(
+          body: StatusChip(status: StatusKewajiban.sebagian),
+        ),
+      ),
+    );
+    expect(
+      tester.widget<Text>(find.text('Sebagian')).style?.color,
+      scheme.tertiary,
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: theme,
+        home: const Scaffold(
+          body: StatusChip(status: StatusKewajiban.belumBayar),
+        ),
+      ),
+    );
+    expect(
+      tester.widget<Text>(find.text('Belum Bayar')).style?.color,
+      scheme.error,
+    );
+  });
 }

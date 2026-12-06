@@ -44,7 +44,7 @@ class ErrorRetry extends StatelessWidget {
               Text(
                 details!,
                 textAlign: TextAlign.center,
-                style: theme.textTheme.bodySmall?.copyWith(
+                style: theme.textTheme.bodyMedium?.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
                 ),
               ),

@@ -181,7 +181,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
                 const SizedBox(height: AppSpacing.lg),
                 Text(
                   'Alokasi per Kewajiban (opsional, kosong = FIFO otomatis)',
-                  style: Theme.of(context).textTheme.titleSmall,
+                  style: Theme.of(context).textTheme.titleMedium,
                 ),
                 const SizedBox(height: AppSpacing.sm),
                 for (final k in _kewajiban)

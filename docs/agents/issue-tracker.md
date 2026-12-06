@@ -7,8 +7,13 @@ Issues and specs for this repo live as markdown files in `.scratch/`.
 - One feature per directory: `.scratch/<feature-slug>/`
 - The spec is `.scratch/<feature-slug>/spec.md`
 - Implementation issues are one file per ticket at `.scratch/<feature-slug>/issues/<NN>-<slug>.md`, numbered from `01`, never a single combined tickets file
-- Triage state is recorded as a `Status:` line near the top of each issue file (see `triage-labels.md` for the role strings)
+- Triage state is recorded as a `Status:` line near the top of each issue file (see `triage-labels.md` for the role strings). Guardrail menerima `Status: ready-for-agent` maupun `**Status:** ready-for-agent`.
 - Comments and conversation history append to the bottom of the file under a `## Comments` heading
+
+## Bahasa
+
+- Judul, heading, dan user story spec/ticket mengikuti template Inggris yang sudah ada.
+- Copy UI dan komunikasi agent tetap Bahasa Indonesia.
 
 ## When a skill says "publish to the issue tracker"
 
@@ -30,9 +35,17 @@ Used by `/wayfinder`. The **map** is a file with one **child** file per ticket.
 - **Resolve**: append the answer under an `## Answer` heading, set `Status: resolved`, then append a context pointer (gist + link) to the map's Decisions-so-far in `map.md`.
 
 
+## Completion
+
+Setelah implementasi dan `sh scripts/check.sh` lulus:
+
+- Set `Status: done` pada issue.
+- Ubah semua `- [ ]` acceptance criteria menjadi `- [x]`.
+- Append `## Comments` berisi commit SHA dan ringkasan satu baris.
+
 ## Template issue (wajib sebelum implementasi)
 
-Setiap issue file wajib memuat bagian **Canonical API** sebelum implementasi:
+Setiap issue file wajib memuat bagian **Canonical API** sebelum implementasi, termasuk ticket yang dibuat lewat skill seperti `to-tickets` (template skill eksternal tidak memuatnya):
 
 ```
 ## Canonical API
@@ -42,3 +55,10 @@ Setiap issue file wajib memuat bagian **Canonical API** sebelum implementasi:
 ```
 
 Alias tidak boleh ditambahkan kecuali tercantum di bagian ini dan di `docs/canonical-api.md`.
+
+Setiap issue juga wajib memuat bagian **Out of scope** agar batas ticket jelas dan review tidak menandai pekerjaan ticket lain sebagai scope creep:
+
+```
+## Out of scope
+- ...
+```
