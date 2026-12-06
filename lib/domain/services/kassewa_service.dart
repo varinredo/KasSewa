@@ -108,8 +108,9 @@ class KasSewaService {
   ) async {
     var batas = _dateOnly(hariIni);
     if (!perjanjian.aktif && perjanjian.tanggalBerakhir != null) {
-      final end = _dateOnly(perjanjian.tanggalBerakhir!);
-      if (end.isBefore(batas)) batas = end;
+      // Perjanjian nonaktif: bentuk periode sampai tanggal berakhir,
+      // tidak dibatasi oleh hari ini.
+      batas = _dateOnly(perjanjian.tanggalBerakhir!);
     }
 
     // Determine the last period number that must exist up to "today".

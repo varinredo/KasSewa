@@ -155,6 +155,30 @@ void main() {
     expect(await service.ambilRiwayatPembayaran(), isEmpty);
     expect(find.text('Belum ada Pembayaran'), findsOneWidget);
   });
+
+  testWidgets('menampilkan Beranda nonaktif tanpa CTA setup', (
+    WidgetTester tester,
+  ) async {
+    final service = KasSewaService(
+      repository: InMemoryKasSewaRepository(),
+      clock: FakeClock(DateTime(2026, 1, 15)),
+    );
+    await service.buatPerjanjianSewa(
+      tanggalMulai: DateTime(2026, 1, 1),
+      tarifPerPeriode: 600000,
+    );
+    await service.nonaktifkanPerjanjianSewa(
+      tanggalBerakhir: DateTime(2026, 1, 10),
+    );
+
+    await tester.pumpWidget(KasSewaApp(service: service));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Perjanjian Sewa Nonaktif'), findsOneWidget);
+    expect(find.text('Riwayat Kewajiban'), findsOneWidget);
+    expect(find.text('Riwayat Pembayaran'), findsOneWidget);
+    expect(find.text('Buat Perjanjian Sewa'), findsNothing);
+  });
 }
 
 Future<void> _ketukTab(WidgetTester tester, String label) async {
