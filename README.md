@@ -7,7 +7,7 @@ Aplikasi Flutter offline untuk mencatat **Perjanjian Sewa**, **Kewajiban**, **Pe
 - `AGENTS.md` — aturan kerja agent, seam domain, dan guardrail.
 - `GLOSSARY.md` — kosakata domain kanonik.
 - `docs/canonical-api.md` — nama API/model/repository/service yang boleh dipakai.
-- `docs/ui-ux-design.md` — arah UI/UX, token, komponen, dan state layar.
+- `DESIGN.md` — design system target: prinsip, token, komponen, navigasi, state layar, dan aksesibilitas.
 - `docs/agents/issue-tracker.md` — format spec/ticket di `.scratch/`.
 - `docs/adr/` — keputusan arsitektur.
 

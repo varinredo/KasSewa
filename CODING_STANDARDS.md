@@ -2,7 +2,7 @@
 
 Aturan di sini untuk judgement call yang tidak tertangkap analyzer/formatter/test.
 
-- **Kosakata domain:** string UI, nama tipe, dan nama test pakai istilah `GLOSSARY.md`. Jangan pakai sinonim yang ditandai "Hindari" di glossary (contoh: "mingguan/minggu kalender" untuk Periode Sewa).
+- **Kosakata domain:** string UI, nama tipe, dan nama test pakai istilah `GLOSSARY.md`. Jangan pakai sinonim yang ditandai "Hindari" di glossary (contoh: "mingguan/minggu kalender" untuk Periode Sewa). Pengecualian: alias UI resmi di `DESIGN.md` §7.4 (`Tagihan`, `Rincian`, `Servis`, dst.) boleh dipakai di string UI; kode domain tetap memakai istilah kanonik.
 - **Seam domain:** logika bisnis di `lib/domain/` tetap pure Dart; akses waktu lewat `Clock`, akses data lewat `KasSewaRepository`. UI/platform sebagai adapter tipis.
 - **Import Material:** UI memakai `package:material_ui/material_ui.dart`; `package:flutter/material.dart` ditolak oleh `scripts/check_ui_imports.sh`.
 - **Navigasi service:** `lib/domain/services/kassewa_service.dart` dibagi dengan marker `// ---------- ... ----------`; cari marker sebelum edit. Seksi: Perjanjian Sewa lifecycle, Perubahan tarif, Pembayaran, Penyesuaian, Kewajiban.
@@ -16,8 +16,8 @@ Aturan di sini untuk judgement call yang tidak tertangkap analyzer/formatter/tes
 - **TDD form:** Untuk layar form, tulis widget test (validasi + alur simpan) sebelum implementasi bila memungkinkan.
 
 ## UI feedback (review)
-- State loading/empty/error mengikuti `docs/ui-ux-design.md` §6: error memakai `ErrorRetry` dengan pesan ramah; detail teknis hanya debug.
-- SnackBar sukses: ikon centang + durasi `AppMotion.snackBar` (3 detik) sesuai `docs/ui-ux-design.md` §2. Contoh: `SnackBar(content: Row(children: [Icon(Icons.check_circle_outline), SizedBox(width: AppSpacing.sm), Text('...')]), duration: AppMotion.snackBar)`.
-- Ikon dekoratif di SnackBar, `EmptyState`, `ErrorRetry`, dan `LoadingView` memakai `ExcludeSemantics` (lihat `docs/ui-ux-design.md` §7).
+- State loading/empty/error mengikuti `DESIGN.md` §6 (SCR-54, SCR-55): error memakai `ErrorRetry` dengan pesan ramah; detail teknis hanya debug.
+- SnackBar sukses: ikon centang + durasi `AppMotion.snackBar` (3 detik) sesuai `DESIGN.md` MOT-05 dan CMP-13. Contoh: `SnackBar(content: Row(children: [Icon(Icons.check_circle_outline), SizedBox(width: AppSpacing.sm), Text('...')]), duration: AppMotion.snackBar)`.
+- Ikon dekoratif di SnackBar, `EmptyState`, `ErrorRetry`, dan `LoadingView` memakai `ExcludeSemantics` (lihat `DESIGN.md` A11Y-04).
 - Kontrol interaktif kustom (mis. `InkWell`) wajib punya target sentuh minimal 48×48 via `ConstrainedBox(minHeight: 48)` atau setara.
 - FAB yang labelnya berpotensi duplikat dengan CTA empty-state gunakan icon-only + tooltip.

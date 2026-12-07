@@ -197,7 +197,7 @@ No golden tests are required in this scope. Existing tests must keep passing; up
 
 ## Further Notes
 
-- Design reference: `docs/ui-ux-design.md`.
+- Design reference: `DESIGN.md`.
 - Domain reference: `GLOSSARY.md` and `docs/adr/0001-satu-perjanjian-sewa-per-data.md`.
 - New dependencies: platform file picker and device timezone lookup.
 - Implementation order: foundation (theme, shell, shared components) → dashboard state → screens → backup → reminders → tests.
