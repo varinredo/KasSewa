@@ -442,6 +442,27 @@ void main() {
     expect(find.widgetWithText(StatusChip, 'Sebagian'), findsOneWidget);
   });
 
+  testWidgets('Penyesuaian dari Servis tidak bisa diedit/dihapus di Tagihan', (
+    tester,
+  ) async {
+    final service = await setupService();
+    final ks = await service.ambilKewajiban();
+    await service.tambahCatatanServis(
+      tanggalServis: DateTime(2026, 1, 10),
+      jenis: 'Ganti oli',
+      biaya: 100000,
+      kewajiban: ks.first,
+    );
+
+    await pumpScreen(tester, service);
+    await tester.tap(find.text('Detail').first);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Servis: Ganti oli'), findsOneWidget);
+    expect(find.byTooltip('Edit Penyesuaian'), findsNothing);
+    expect(find.byTooltip('Hapus Penyesuaian'), findsNothing);
+  });
+
   testWidgets('aksi Penyesuaian disembunyikan saat Sewa Nonaktif', (
     tester,
   ) async {

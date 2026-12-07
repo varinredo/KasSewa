@@ -1,9 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../domain/models/catatan_servis.dart';
 import '../../../domain/models/kewajiban.dart';
+import '../../../domain/models/penyesuaian.dart';
 import '../../../domain/services/kassewa_service.dart';
 import '../../core/content_width.dart';
 import '../../core/formatters.dart';
+import '../../core/foto_bukti_gateway.dart';
 import '../../core/tokens.dart';
 import '../../core/widgets/confirm_dialog.dart';
 import '../../core/widgets/date_field.dart';
@@ -15,14 +18,22 @@ import '../../core/widgets/money_field.dart';
 import '../../core/widgets/status_chip.dart';
 import '../../core/widgets/success_snack_bar.dart';
 
-/// Form Catat Servis (DESIGN.md §6.6, SCR-34–SCR-37).
+/// Form Catat/Edit Servis (DESIGN.md §6.6, SCR-34–SCR-38).
 ///
 /// Wajib jenis/tanggal/biaya; keterangan dan foto opsional. Bila ditautkan ke
 /// Tagihan, satu Servis menghasilkan tepat satu Penyesuaian `Biaya tambahan`.
+/// Saat mengedit [servis], tautan Penyesuaian ikut diperbarui oleh service.
 class ServisFormScreen extends StatefulWidget {
-  const ServisFormScreen({super.key, required this.service});
+  const ServisFormScreen({
+    super.key,
+    required this.service,
+    this.servis,
+    this.fotoGateway,
+  });
 
   final KasSewaService service;
+  final CatatanServis? servis;
+  final FotoBuktiGateway? fotoGateway;
 
   @override
   State<ServisFormScreen> createState() => _ServisFormScreenState();
@@ -36,6 +47,8 @@ class _ServisFormScreenState extends State<ServisFormScreen> {
   late DateTime _tanggal;
   List<String> _foto = const [];
   List<Kewajiban> _kewajiban = const [];
+  Penyesuaian? _penyesuaianTertaut;
+  Kewajiban? _tagihanTertaut;
   bool _loading = true;
   bool _saving = false;
   bool _tautkan = false;
@@ -43,11 +56,22 @@ class _ServisFormScreenState extends State<ServisFormScreen> {
   String? _loadError;
   String? _error;
 
+  bool get _isEdit => widget.servis != null;
+
   @override
   void initState() {
     super.initState();
-    final now = DateTime.now();
-    _tanggal = DateTime(now.year, now.month, now.day);
+    final servis = widget.servis;
+    if (servis != null) {
+      _tanggal = servis.tanggalServis;
+      _jenisController.text = servis.jenis;
+      _biayaController.text = formatRibuan(servis.biaya);
+      _keteranganController.text = servis.keterangan ?? '';
+      _foto = List.of(servis.buktiFoto);
+    } else {
+      final now = DateTime.now();
+      _tanggal = DateTime(now.year, now.month, now.day);
+    }
     _muatKewajiban();
   }
 
@@ -66,10 +90,32 @@ class _ServisFormScreenState extends State<ServisFormScreen> {
     });
     try {
       final list = await widget.service.ambilKewajiban();
+      Penyesuaian? penyesuaianTertaut;
+      Kewajiban? tagihanTertaut;
+      final servis = widget.servis;
+      if (servis != null) {
+        final semua = await widget.service.ambilPenyesuaian();
+        for (final p in semua) {
+          if (p.servisId == servis.id) {
+            penyesuaianTertaut = p;
+            break;
+          }
+        }
+        if (penyesuaianTertaut != null) {
+          for (final k in list) {
+            if (k.id == penyesuaianTertaut.kewajibanId) {
+              tagihanTertaut = k;
+              break;
+            }
+          }
+        }
+      }
       if (!mounted) return;
       setState(() {
         _kewajiban = [...list]
           ..sort((a, b) => a.nomorPeriode.compareTo(b.nomorPeriode));
+        _penyesuaianTertaut = penyesuaianTertaut;
+        _tagihanTertaut = tagihanTertaut;
         _loading = false;
       });
     } catch (e) {
@@ -162,17 +208,29 @@ class _ServisFormScreenState extends State<ServisFormScreen> {
       _error = null;
     });
     try {
-      await widget.service.tambahCatatanServis(
-        tanggalServis: _tanggal,
-        jenis: _jenisController.text.trim(),
-        biaya: biaya,
-        keterangan: _keteranganController.text,
-        buktiFoto: _foto,
-        kewajiban: _tautkan ? _kewajibanTertaut : null,
-      );
+      final servis = widget.servis;
+      if (servis != null) {
+        await widget.service.editCatatanServis(
+          first: servis,
+          tanggalServis: _tanggal,
+          jenis: _jenisController.text.trim(),
+          biaya: biaya,
+          keterangan: _keteranganController.text,
+          buktiFoto: _foto,
+        );
+      } else {
+        await widget.service.tambahCatatanServis(
+          tanggalServis: _tanggal,
+          jenis: _jenisController.text.trim(),
+          biaya: biaya,
+          keterangan: _keteranganController.text,
+          buktiFoto: _foto,
+          kewajiban: _tautkan ? _kewajibanTertaut : null,
+        );
+      }
       if (!mounted) return;
       SuccessSnackBar.show(context, 'Servis tersimpan');
-      Navigator.of(context).pop();
+      Navigator.of(context).pop(true);
     } catch (_) {
       if (!mounted) return;
       setState(() {
@@ -185,7 +243,7 @@ class _ServisFormScreenState extends State<ServisFormScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Catat Servis')),
+      appBar: AppBar(title: Text(_isEdit ? 'Edit Servis' : 'Catat Servis')),
       body: SafeArea(
         child: ContentWidth(
           child: _loading
@@ -250,35 +308,51 @@ class _ServisFormScreenState extends State<ServisFormScreen> {
               fotos: _foto,
               maxFotos: 3,
               enabled: !_saving,
+              gateway: widget.fotoGateway,
               onChanged: (fotos) => setState(() => _foto = fotos),
             ),
             const SizedBox(height: AppSpacing.lg),
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              title: const Text('Tambahkan ke Tagihan'),
-              value: _tautkan,
-              onChanged: (_kewajiban.isEmpty || _saving)
-                  ? null
-                  : (value) => setState(() {
-                      _tautkan = value;
-                      if (!value) _kewajibanTertaut = null;
-                    }),
-            ),
-            if (_tautkan)
-              ListTile(
+            if (_isEdit) ...[
+              if (_tagihanTertaut != null && _penyesuaianTertaut != null)
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Tagihan terkait'),
+                  subtitle: Text(
+                    'Periode ${_tagihanTertaut!.nomorPeriode}'
+                    ' · ${formatRupiah(_penyesuaianTertaut!.nominal)}',
+                  ),
+                  trailing: StatusChip(status: _tagihanTertaut!.status),
+                )
+              else
+                const Text('Servis ini tidak tertaut ke Tagihan.'),
+            ] else ...[
+              SwitchListTile(
                 contentPadding: EdgeInsets.zero,
-                title: const Text('Pilih Periode'),
-                subtitle: Text(
-                  _kewajibanTertaut == null
-                      ? 'Belum dipilih'
-                      : 'Periode ${_kewajibanTertaut!.nomorPeriode}'
-                            ' · ${formatRupiah(_kewajibanTertaut!.totalJatuhTempo)}',
-                ),
-                trailing: const ExcludeSemantics(
-                  child: Icon(Icons.chevron_right),
-                ),
-                onTap: _saving ? null : _pilihPeriode,
+                title: const Text('Tambahkan ke Tagihan'),
+                value: _tautkan,
+                onChanged: (_kewajiban.isEmpty || _saving)
+                    ? null
+                    : (value) => setState(() {
+                        _tautkan = value;
+                        if (!value) _kewajibanTertaut = null;
+                      }),
               ),
+              if (_tautkan)
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Pilih Periode'),
+                  subtitle: Text(
+                    _kewajibanTertaut == null
+                        ? 'Belum dipilih'
+                        : 'Periode ${_kewajibanTertaut!.nomorPeriode}'
+                              ' · ${formatRupiah(_kewajibanTertaut!.totalJatuhTempo)}',
+                  ),
+                  trailing: const ExcludeSemantics(
+                    child: Icon(Icons.chevron_right),
+                  ),
+                  onTap: _saving ? null : _pilihPeriode,
+                ),
+            ],
             if (_error != null) ...[
               const SizedBox(height: AppSpacing.sm),
               InlineError(_error!),

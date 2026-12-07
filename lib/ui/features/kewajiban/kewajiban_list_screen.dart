@@ -380,7 +380,9 @@ class _KewajibanListScreenState extends State<KewajibanListScreen> {
                       crossAxisAlignment: CrossAxisAlignment.end,
                       children: [
                         MoneyText(p.nominal),
-                        if (_sewaAktif)
+                        // SCR-38: Penyesuaian dari Servis hanya bisa
+                        // diubah lewat form Servis.
+                        if (_sewaAktif && p.servisId == null)
                           Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [

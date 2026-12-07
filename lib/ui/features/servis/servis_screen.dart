@@ -1,22 +1,28 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../domain/models/catatan_servis.dart';
+import '../../../domain/models/dashboard_state.dart';
 import '../../../domain/services/kassewa_service.dart';
 import '../../core/formatters.dart';
+import '../../core/foto_bukti_gateway.dart';
 import '../../core/tokens.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/error_retry.dart';
 import '../../core/widgets/loading_view.dart';
 import '../../core/widgets/money_text.dart';
 import '../../core/widgets/section_card.dart';
+import '../../core/widgets/success_snack_bar.dart';
+import 'servis_detail_screen.dart';
 import 'servis_form_screen.dart';
 
 /// Tab Servis: total biaya, daftar Catatan Servis, dan FAB `Catat Servis`
-/// (DESIGN.md §6.6, SCR-33, NAV-03).
+/// (DESIGN.md §6.6, SCR-33, NAV-03). Saat Sewa nonaktif hanya bisa dilihat
+/// (SCR-41).
 class ServisScreen extends StatefulWidget {
-  const ServisScreen({super.key, required this.service});
+  const ServisScreen({super.key, required this.service, this.fotoGateway});
 
   final KasSewaService service;
+  final FotoBuktiGateway? fotoGateway;
 
   @override
   State<ServisScreen> createState() => _ServisScreenState();
@@ -25,6 +31,7 @@ class ServisScreen extends StatefulWidget {
 class _ServisScreenState extends State<ServisScreen> {
   List<CatatanServis> _items = [];
   Map<String, int> _periodeByServisId = {};
+  bool _readOnly = false;
   bool _loading = true;
   String? _error;
 
@@ -45,6 +52,7 @@ class _ServisScreenState extends State<ServisScreen> {
       final servis = await widget.service.ambilRiwayatServis();
       final kewajiban = await widget.service.ambilKewajiban();
       final penyesuaian = await widget.service.ambilPenyesuaian();
+      final dashboard = await widget.service.lihatDashboard();
       final nomorByKewajibanId = {
         for (final k in kewajiban) k.id: k.nomorPeriode,
       };
@@ -59,6 +67,7 @@ class _ServisScreenState extends State<ServisScreen> {
       setState(() {
         _items = servis;
         _periodeByServisId = periodeByServisId;
+        _readOnly = dashboard is DashboardNonaktif;
         _error = null;
       });
       return true;
@@ -79,17 +88,30 @@ class _ServisScreenState extends State<ServisScreen> {
   Future<void> _bukaForm() async {
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => ServisFormScreen(service: widget.service),
+        builder: (_) => ServisFormScreen(
+          service: widget.service,
+          fotoGateway: widget.fotoGateway,
+        ),
       ),
     );
     if (mounted) await _muat();
   }
 
-  void _bukaDetail() {
-    // Detail Servis menyusul di ticket 11.
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Detail Servis belum tersedia.')),
+  Future<void> _bukaDetail(CatatanServis servis) async {
+    final dihapus = await Navigator.of(context).push<bool>(
+      MaterialPageRoute<bool>(
+        builder: (_) => ServisDetailScreen(
+          service: widget.service,
+          servis: servis,
+          fotoGateway: widget.fotoGateway,
+        ),
+      ),
     );
+    if (!mounted) return;
+    await _muat();
+    if (dihapus == true && mounted) {
+      SuccessSnackBar.show(context, 'Servis dihapus.');
+    }
   }
 
   @override
@@ -97,11 +119,13 @@ class _ServisScreenState extends State<ServisScreen> {
     return Scaffold(
       appBar: AppBar(title: const Text('Servis')),
       body: SafeArea(child: _buildBody()),
-      floatingActionButton: FloatingActionButton(
-        tooltip: 'Catat Servis',
-        onPressed: _bukaForm,
-        child: const Icon(Icons.add),
-      ),
+      floatingActionButton: _readOnly
+          ? null
+          : FloatingActionButton(
+              tooltip: 'Catat Servis',
+              onPressed: _bukaForm,
+              child: const Icon(Icons.add),
+            ),
     );
   }
 
@@ -122,8 +146,9 @@ class _ServisScreenState extends State<ServisScreen> {
         title: 'Belum ada Servis',
         description:
             'Catat perawatan mobil untuk mulai mencatat riwayat Servis.',
-        ctaLabel: 'Catat Servis',
-        onCta: _bukaForm,
+        // SCR-41: saat Sewa nonaktif tidak ada aksi membuat Servis.
+        ctaLabel: _readOnly ? null : 'Catat Servis',
+        onCta: _readOnly ? null : _bukaForm,
       );
     }
     return RefreshIndicator(
@@ -196,7 +221,7 @@ class _ServisScreenState extends State<ServisScreen> {
             Align(
               alignment: Alignment.centerLeft,
               child: TextButton(
-                onPressed: _bukaDetail,
+                onPressed: () => _bukaDetail(servis),
                 child: const Text('Detail'),
               ),
             ),
