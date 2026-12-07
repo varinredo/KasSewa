@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import '../../domain/models/backup_data.dart';
+import '../../domain/models/catatan_servis.dart';
 import '../../domain/models/kewajiban.dart';
 import '../../domain/models/pembayaran.dart';
 import '../../domain/models/penyesuaian.dart';
@@ -174,6 +175,51 @@ class FileKasSewaRepository extends KasSewaRepository {
         : <Map<String, dynamic>>[];
     list.removeWhere((e) => e['id'] == penyesuaianId);
     data['penyesuaian'] = list;
+    await _write(data);
+  }
+
+  @override
+  Future<List<CatatanServis>> ambilCatatanServis() async {
+    final data = await _read();
+    final list = data['catatanServis'];
+    if (list is! List) return [];
+    return list
+        .whereType<Map<String, dynamic>>()
+        .map(_catatanServisFromJson)
+        .toList();
+  }
+
+  @override
+  Future<void> simpanCatatanServis(CatatanServis catatanServis) async {
+    final data = await _read();
+    final list = (data['catatanServis'] is List)
+        ? (data['catatanServis'] as List)
+              .whereType<Map<String, dynamic>>()
+              .toList()
+        : <Map<String, dynamic>>[];
+
+    final json = _catatanServisToJson(catatanServis);
+    final index = list.indexWhere((e) => e['id'] == catatanServis.id);
+    if (index >= 0) {
+      list[index] = json;
+    } else {
+      list.add(json);
+    }
+
+    data['catatanServis'] = list;
+    await _write(data);
+  }
+
+  @override
+  Future<void> hapusCatatanServis(String catatanServisId) async {
+    final data = await _read();
+    final list = (data['catatanServis'] is List)
+        ? (data['catatanServis'] as List)
+              .whereType<Map<String, dynamic>>()
+              .toList()
+        : <Map<String, dynamic>>[];
+    list.removeWhere((e) => e['id'] == catatanServisId);
+    data['catatanServis'] = list;
     await _write(data);
   }
 
@@ -359,6 +405,7 @@ class FileKasSewaRepository extends KasSewaRepository {
     'id': p.id,
     'kewajibanId': p.kewajibanId,
     'perjanjianId': p.perjanjianId,
+    'servisId': p.servisId,
     'tipe': p.tipe.name,
     'nominal': p.nominal,
     'alasan': p.alasan,
@@ -372,11 +419,34 @@ class FileKasSewaRepository extends KasSewaRepository {
       id: json['id'] as String,
       kewajibanId: json['kewajibanId'] as String,
       perjanjianId: json['perjanjianId'] as String?,
+      servisId: json['servisId'] as String?,
       tipe: TipePenyesuaian.values.byName(json['tipe'] as String),
       nominal: (json['nominal'] as num).toInt(),
       alasan: (json['alasan'] as String?) ?? '',
       tanggalPenyesuaian: _dateFromString(json['tanggalPenyesuaian'] as String),
       catatan: json['catatan'] as String?,
+      buktiFoto: (json['buktiFoto'] is List)
+          ? (json['buktiFoto'] as List).whereType<String>().toList()
+          : const <String>[],
+    );
+  }
+
+  Map<String, dynamic> _catatanServisToJson(CatatanServis c) => {
+    'id': c.id,
+    'tanggalServis': _dateToString(c.tanggalServis),
+    'jenis': c.jenis,
+    'biaya': c.biaya,
+    'keterangan': c.keterangan,
+    'buktiFoto': c.buktiFoto,
+  };
+
+  CatatanServis _catatanServisFromJson(Map<String, dynamic> json) {
+    return CatatanServis(
+      id: json['id'] as String,
+      tanggalServis: _dateFromString(json['tanggalServis'] as String),
+      jenis: (json['jenis'] as String?) ?? '',
+      biaya: (json['biaya'] as num).toInt(),
+      keterangan: json['keterangan'] as String?,
       buktiFoto: (json['buktiFoto'] is List)
           ? (json['buktiFoto'] as List).whereType<String>().toList()
           : const <String>[],

@@ -5,6 +5,7 @@ class Penyesuaian {
     required this.id,
     required this.kewajibanId,
     this.perjanjianId,
+    this.servisId,
     required this.tipe,
     required this.nominal,
     required this.alasan,
@@ -16,6 +17,7 @@ class Penyesuaian {
   final String id;
   final String kewajibanId;
   final String? perjanjianId;
+  final String? servisId;
   final TipePenyesuaian tipe;
   final int nominal;
   final String alasan;

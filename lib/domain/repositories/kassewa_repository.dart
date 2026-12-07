@@ -1,4 +1,5 @@
 import '../models/backup_data.dart';
+import '../models/catatan_servis.dart';
 import '../models/kewajiban.dart';
 import '../models/pembayaran.dart';
 import '../models/penyesuaian.dart';
@@ -20,6 +21,10 @@ abstract class KasSewaRepository {
   );
   Future<void> simpanPenyesuaian(Penyesuaian penyesuaian);
   Future<void> hapusPenyesuaian(String penyesuaianId);
+
+  Future<List<CatatanServis>> ambilCatatanServis();
+  Future<void> simpanCatatanServis(CatatanServis catatanServis);
+  Future<void> hapusCatatanServis(String catatanServisId);
 
   // ---------- Backup / restore (replace-all) ----------
   Future<BackupData> ambilBackup();

@@ -9,8 +9,9 @@ if grep -RInE "$PATTERN" lib/ test/ ; then
   exit 1
 fi
 
-# Standalone alias params as named arguments / parameters: `tanggal:` / `jumlah:` / `jenis:` / `reason:` / `note:`
-if grep -RInE '\b(tanggal|jumlah|jenis|reason|note|berlaku):' lib/ test/ ; then
+# Standalone alias params as named arguments / parameters: `tanggal:` / `jumlah:` / `reason:` / `note:` / `berlaku:`.
+# `jenis` is not listed: it is a canonical field of `CatatanServis` (docs/canonical-api.md).
+if grep -RInE '\b(tanggal|jumlah|reason|note|berlaku):' lib/ test/ ; then
   echo "Speculative alias named argument found."
   exit 1
 fi
