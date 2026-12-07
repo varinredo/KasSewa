@@ -93,7 +93,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       const SnackBar(
         content: Row(
           children: [
-            Icon(Icons.check_circle_outline),
+            ExcludeSemantics(child: Icon(Icons.check_circle_outline)),
             SizedBox(width: AppSpacing.sm),
             Text('Perjanjian Sewa dinonaktifkan.'),
           ],
@@ -119,7 +119,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       const SnackBar(
         content: Row(
           children: [
-            Icon(Icons.check_circle_outline),
+            ExcludeSemantics(child: Icon(Icons.check_circle_outline)),
             SizedBox(width: AppSpacing.sm),
             Text('Tarif berhasil diubah.'),
           ],
@@ -207,7 +207,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         const SnackBar(
           content: Row(
             children: [
-              Icon(Icons.check_circle_outline),
+              ExcludeSemantics(child: Icon(Icons.check_circle_outline)),
               SizedBox(width: AppSpacing.sm),
               Text('Waktu pengingat diperbarui'),
             ],

@@ -16,10 +16,6 @@ for f in .scratch/*/issues/*.md; do
       echo "Canonical API section lacks concrete entries: $f"
       MISSING=1
     fi
-    if sed -n '/^## Canonical API/,$p' "$f" | grep -q 'Lihat `docs/canonical-api.md` dan sesuaikan'; then
-      # Allow only if concrete entries also present (already checked above).
-      :
-    fi
   fi
 done
 

@@ -49,4 +49,10 @@ if grep -RPzo --exclude=app_theme.dart --exclude=tokens.dart 'TextStyle\(\s*\n?\
   exit 1
 fi
 
+# Ikon sukses (centang) di SnackBar wajib dibungkus ExcludeSemantics (docs/ui-ux-design.md §7).
+if grep -RIn 'Icon(Icons.check_circle_outline)' lib/ui | grep -v 'ExcludeSemantics'; then
+  echo "Unwrapped success icon found; wrap with ExcludeSemantics (docs/ui-ux-design.md §7)."
+  exit 1
+fi
+
 echo "UI design tokens are used consistently."
