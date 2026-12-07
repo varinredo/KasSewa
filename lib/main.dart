@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
 
 import 'app.dart';
+import 'data/files/local_backup_file_gateway.dart';
 import 'data/repositories/file_kassewa_repository.dart';
 import 'domain/services/clock.dart';
 import 'domain/services/kassewa_service.dart';
@@ -17,5 +18,5 @@ Future<void> main() async {
     clock: const SystemClock(),
   );
 
-  runApp(KasSewaApp(service: service));
+  runApp(KasSewaApp(service: service, gateway: const LocalBackupFileGateway()));
 }

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../domain/services/backup_file_gateway.dart';
 import '../domain/services/kassewa_service.dart';
 import 'core/app_tab.dart';
 import 'core/content_width.dart';
@@ -9,9 +10,20 @@ import 'features/pembayaran/pembayaran_list_screen.dart';
 import 'features/settings/settings_screen.dart';
 
 class AppShell extends StatefulWidget {
-  const AppShell({super.key, required this.service});
+  const AppShell({
+    super.key,
+    required this.service,
+    this.gateway,
+    this.backupGateway,
+    this.backupFileGateway,
+    this.fileGateway,
+  });
 
   final KasSewaService service;
+  final BackupFileGateway? gateway;
+  final BackupFileGateway? backupGateway;
+  final BackupFileGateway? backupFileGateway;
+  final BackupFileGateway? fileGateway;
 
   @override
   State<AppShell> createState() => _AppShellState();
@@ -36,7 +48,13 @@ class _AppShellState extends State<AppShell> {
       ),
       AppTab.kewajiban => KewajibanListScreen(service: widget.service),
       AppTab.pembayaran => PembayaranListScreen(service: widget.service),
-      AppTab.pengaturan => SettingsScreen(service: widget.service),
+      AppTab.pengaturan => SettingsScreen(
+        service: widget.service,
+        gateway: widget.gateway,
+        backupGateway: widget.backupGateway,
+        backupFileGateway: widget.backupFileGateway,
+        fileGateway: widget.fileGateway,
+      ),
     };
   }
 

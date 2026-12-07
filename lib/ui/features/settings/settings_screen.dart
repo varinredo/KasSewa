@@ -1,6 +1,10 @@
+import 'dart:io';
+
 import 'package:material_ui/material_ui.dart';
 
+import '../../../domain/models/backup_data.dart';
 import '../../../domain/models/perjanjian_sewa.dart';
+import '../../../domain/services/backup_file_gateway.dart';
 import '../../../domain/services/kassewa_service.dart';
 import '../../core/formatters.dart';
 import '../../core/tokens.dart';
@@ -12,9 +16,27 @@ import 'settings_view_model.dart';
 import 'ubah_tarif_dialog.dart';
 
 class SettingsScreen extends StatefulWidget {
-  const SettingsScreen({super.key, required this.service});
+  const SettingsScreen({
+    super.key,
+    required this.service,
+    this.gateway,
+    this.backupGateway,
+    this.backupFileGateway,
+    this.fileGateway,
+  });
 
   final KasSewaService service;
+  final BackupFileGateway? gateway;
+  final BackupFileGateway? backupGateway;
+  final BackupFileGateway? backupFileGateway;
+  final BackupFileGateway? fileGateway;
+
+  BackupFileGateway get _gateway =>
+      gateway ??
+      backupGateway ??
+      backupFileGateway ??
+      fileGateway ??
+      const _NoopBackupFileGateway();
 
   @override
   State<SettingsScreen> createState() => _SettingsScreenState();
@@ -171,20 +193,97 @@ class _SettingsScreenState extends State<SettingsScreen> {
     }
   }
 
-  Future<void> _backup() async {
+  Future<void> _eksporBackup() async {
     try {
       final backup = await widget.service.eksporBackup();
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Backup diekspor: ${backup.versi}')),
-        );
-      }
+      await widget._gateway.simpanBackup(backup);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Backup diekspor: ${backup.versi}')),
+      );
     } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(e.toString())));
-      }
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(_pesanRamah(e))));
     }
+  }
+
+  Future<void> _imporBackup() async {
+    try {
+      final picked = await widget._gateway.pilihFileBackup();
+      if (picked == null) return;
+      final trimmed = picked.trim();
+      String content;
+      if (trimmed.startsWith('{') || trimmed.startsWith('[')) {
+        content = picked;
+      } else {
+        content = await File(picked).readAsString();
+      }
+      BackupData backup;
+      try {
+        backup = BackupData.fromJsonString(content);
+      } catch (_) {
+        throw const FormatException('File backup tidak valid.');
+      }
+      if (!mounted) return;
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('Impor Backup'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Versi: ${backup.versi}'),
+              Text('Kewajiban: ${backup.kewajiban.length}'),
+              Text('Pembayaran: ${backup.pembayaran.length}'),
+              Text('Penyesuaian: ${backup.penyesuaian.length}'),
+              Text('Bukti foto: ${backup.buktiFoto.length}'),
+              const SizedBox(height: AppSpacing.sm),
+              const Text('Seluruh data saat ini akan diganti.'),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(false),
+              child: const Text('Batal'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(ctx).pop(true),
+              child: const Text('Impor'),
+            ),
+          ],
+        ),
+      );
+      if (confirmed != true || !mounted) return;
+      await widget.service.imporBackup(backup);
+      await _vm.muat(tampilkanLoading: false);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Backup berhasil diimpor: ${backup.versi}')),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(_pesanRamah(e))));
+    }
+  }
+
+  static String _pesanRamah(Object error) {
+    if (error is ArgumentError) {
+      final message = error.message;
+      if (message != null && message.toString().trim().isNotEmpty) {
+        return message.toString();
+      }
+      return 'Data tidak valid.';
+    }
+    if (error is StateError) {
+      return error.message;
+    }
+    if (error is FormatException) {
+      return 'File backup tidak valid.';
+    }
+    return 'Terjadi kesalahan. Coba lagi.';
   }
 
   @override
@@ -326,9 +425,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           OutlinedButton.icon(
-            onPressed: _backup,
+            onPressed: _eksporBackup,
             icon: const Icon(Icons.upload_file_outlined),
             label: const Text('Ekspor Backup'),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          OutlinedButton.icon(
+            onPressed: _imporBackup,
+            icon: const Icon(Icons.download_outlined),
+            label: const Text('Impor Backup'),
           ),
         ],
       ),
@@ -359,6 +464,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
       ),
     );
   }
+}
+
+class _NoopBackupFileGateway implements BackupFileGateway {
+  const _NoopBackupFileGateway();
+
+  @override
+  Future<String?> pilihFileBackup() async => null;
+
+  @override
+  Future<void> simpanBackup(BackupData backup) async {}
 }
 
 class _StatusPerjanjian extends StatelessWidget {
