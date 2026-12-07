@@ -66,7 +66,13 @@ void main() {
     await tester.pumpWidget(KasSewaApp(service: service));
     await tester.pumpAndSettle();
 
-    for (final tab in ['Kewajiban', 'Pembayaran', 'Pengaturan', 'Beranda']) {
+    for (final tab in [
+      'Tagihan',
+      'Pembayaran',
+      'Servis',
+      'Pengaturan',
+      'Beranda',
+    ]) {
       await tester.tap(
         find.descendant(
           of: find.byType(NavigationBar),

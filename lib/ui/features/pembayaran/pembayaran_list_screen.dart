@@ -188,7 +188,7 @@ class _PembayaranListScreenState extends State<PembayaranListScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Riwayat Pembayaran')),
+      appBar: AppBar(title: const Text('Pembayaran')),
       body: SafeArea(child: _buildBody()),
       floatingActionButton: FloatingActionButton(
         tooltip: 'Catat Pembayaran',

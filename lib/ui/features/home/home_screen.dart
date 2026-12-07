@@ -175,7 +175,7 @@ class _HomeScreenState extends State<HomeScreen> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 OutlinedButton.icon(
-                  onPressed: () => widget.onPilihTab(AppTab.kewajiban),
+                  onPressed: () => widget.onPilihTab(AppTab.tagihan),
                   icon: const Icon(Icons.list_alt),
                   label: const Text('Riwayat Kewajiban'),
                 ),
@@ -308,7 +308,7 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
           const SizedBox(height: AppSpacing.sm),
           OutlinedButton.icon(
-            onPressed: () => widget.onPilihTab(AppTab.kewajiban),
+            onPressed: () => widget.onPilihTab(AppTab.tagihan),
             icon: const Icon(Icons.list_alt),
             label: const Text('Riwayat Kewajiban'),
           ),

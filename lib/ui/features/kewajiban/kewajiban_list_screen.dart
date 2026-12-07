@@ -95,7 +95,7 @@ class _KewajibanListScreenState extends State<KewajibanListScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Riwayat Kewajiban')),
+      appBar: AppBar(title: const Text('Tagihan')),
       body: SafeArea(child: _buildBody()),
     );
   }
