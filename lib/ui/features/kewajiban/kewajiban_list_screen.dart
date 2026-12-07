@@ -184,16 +184,20 @@ class _KewajibanListScreenState extends State<KewajibanListScreen> {
           children: [
             InkWell(
               onTap: () => _toggleExpanded(k.id),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      'Periode ${k.nomorPeriode}',
-                      style: theme.textTheme.titleMedium,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 48),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'Periode ${k.nomorPeriode}',
+                        style: theme.textTheme.titleMedium,
+                      ),
                     ),
-                  ),
-                  StatusChip(status: k.status),
-                ],
+                    StatusChip(status: k.status),
+                  ],
+                ),
               ),
             ),
             const SizedBox(height: AppSpacing.xs),
@@ -386,7 +390,7 @@ class _KewajibanListScreenState extends State<KewajibanListScreen> {
       SnackBar(
         content: Row(
           children: [
-            const Icon(Icons.check_circle_outline),
+            const ExcludeSemantics(child: Icon(Icons.check_circle_outline)),
             const SizedBox(width: AppSpacing.sm),
             Text(message),
           ],

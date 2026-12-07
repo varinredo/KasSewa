@@ -227,7 +227,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         SnackBar(
           content: Row(
             children: [
-              const Icon(Icons.check_circle_outline),
+              const ExcludeSemantics(child: Icon(Icons.check_circle_outline)),
               const SizedBox(width: AppSpacing.sm),
               Text('Backup diekspor: ${backup.versi}'),
             ],
@@ -301,7 +301,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         SnackBar(
           content: Row(
             children: [
-              const Icon(Icons.check_circle_outline),
+              const ExcludeSemantics(child: Icon(Icons.check_circle_outline)),
               const SizedBox(width: AppSpacing.sm),
               Text('Backup berhasil diimpor: ${backup.versi}'),
             ],

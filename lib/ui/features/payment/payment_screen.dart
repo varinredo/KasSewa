@@ -227,7 +227,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
           const SnackBar(
             content: Row(
               children: [
-                Icon(Icons.check_circle_outline),
+                ExcludeSemantics(child: Icon(Icons.check_circle_outline)),
                 SizedBox(width: AppSpacing.sm),
                 Text('Pembayaran tersimpan'),
               ],
