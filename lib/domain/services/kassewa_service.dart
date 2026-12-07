@@ -664,42 +664,8 @@ class KasSewaService {
       sisa -= alloc;
     }
 
-    // If still sisa, create next periods and allocate, capped by each period's due.
-    if (sisa > 0 && perjanjian != null) {
-      var lastNomor = kewajibanList.isEmpty
-          ? 0
-          : kewajibanList
-                .map((k) => k.nomorPeriode)
-                .reduce((a, b) => a > b ? a : b);
-      var attempts = 0;
-      while (sisa > 0 && attempts < 10) {
-        attempts += 1;
-        lastNomor += 1;
-        await _buatKewajibanSampai(perjanjian, lastNomor);
-        final refreshed = await _repository.ambilKewajibanUntukPerjanjian(
-          perjanjianId,
-        );
-        final next = refreshed
-            .where((k) => k.nomorPeriode == lastNomor)
-            .toList();
-        if (next.isEmpty) break;
-        final k = next.first;
-        final alloc = k.sisa > 0 && k.sisa < sisa ? k.sisa : sisa;
-        if (alloc <= 0) break;
-        newAlokasi.add(
-          Alokasi(
-            id: '${base.id}_a${k.nomorPeriode}_${newAlokasi.length}',
-            pembayaranId: base.id,
-            kewajibanId: k.id,
-            nominal: alloc,
-          ),
-        );
-        sisa -= alloc;
-      }
-    }
-
-    await _pastikanPeriodeUntukAlokasi(perjanjianId, newAlokasi);
-
+    // Sisa hanya dibagikan ke Kewajiban yang sudah ada (SCR-22). Sisa yang
+    // tidak muat tetap tersimpan di Pembayaran; tidak ada Periode baru dibuat.
     final updated = Pembayaran(
       id: base.id,
       perjanjianId: base.perjanjianId,
