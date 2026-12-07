@@ -10,74 +10,109 @@ import 'package:kassewa/ui/core/tokens.dart';
 
 import '../helpers/fakes.dart';
 
-const _warnaTerang = <String, Color>{
-  'primary': Color(0xFF006A60),
-  'onPrimary': Color(0xFFFFFFFF),
-  'primaryContainer': Color(0xFF9FF2E4),
-  'onPrimaryContainer': Color(0xFF00201C),
-  'tertiary': Color(0xFF456179),
-  'tertiaryContainer': Color(0xFFC8E6FF),
-  'error': Color(0xFFBA1A1A),
-  'errorContainer': Color(0xFFFFDAD6),
-  'surface': Color(0xFFF5FAF7),
-  'surfaceContainerLowest': Color(0xFFFFFFFF),
-  'surfaceContainerLow': Color(0xFFFFFFFF),
-  'surfaceContainer': Color(0xFFEFF5F1),
-  'surfaceContainerHigh': Color(0xFFE9EFEB),
-  'surfaceContainerHighest': Color(0xFFDEE4E0),
-  'onSurface': Color(0xFF171D1B),
-  'onSurfaceVariant': Color(0xFF3F4946),
-  'outline': Color(0xFF6F7975),
-  'outlineVariant': Color(0xFFBEC9C5),
-  'inverseSurface': Color(0xFF2B3230),
-  'onInverseSurface': Color(0xFFECF2EE),
-};
-
-const _warnaGelap = <String, Color>{
-  'primary': Color(0xFF4FD8C4),
-  'onPrimary': Color(0xFF003731),
-  'primaryContainer': Color(0xFF005048),
-  'onPrimaryContainer': Color(0xFF9FF2E4),
-  'tertiary': Color(0xFFADCAE6),
-  'tertiaryContainer': Color(0xFF294B61),
-  'error': Color(0xFFFFB4AB),
-  'errorContainer': Color(0xFF93000A),
-  'surface': Color(0xFF0E1513),
-  'surfaceContainerLowest': Color(0xFF090F0D),
-  'surfaceContainerLow': Color(0xFF171D1B),
-  'surfaceContainer': Color(0xFF1A211F),
-  'surfaceContainerHigh': Color(0xFF252B29),
-  'surfaceContainerHighest': Color(0xFF303734),
-  'onSurface': Color(0xFFDEE4E0),
-  'onSurfaceVariant': Color(0xFFBEC9C5),
-  'outline': Color(0xFF89938F),
-  'outlineVariant': Color(0xFF3F4946),
-  'inverseSurface': Color(0xFFDEE4E0),
-  'onInverseSurface': Color(0xFF2B3230),
-};
-
-const _peranWarnaTabel = <String>{
-  'primary',
-  'onPrimary',
-  'primaryContainer',
-  'onPrimaryContainer',
-  'tertiary',
-  'tertiaryContainer',
-  'error',
-  'errorContainer',
-  'surface',
-  'surfaceContainerLowest',
-  'surfaceContainerLow',
-  'surfaceContainer',
-  'surfaceContainerHigh',
-  'surfaceContainerHighest',
-  'onSurface',
-  'onSurfaceVariant',
-  'outline',
-  'outlineVariant',
-  'inverseSurface',
-  'onInverseSurface',
-};
+final _peranWarna =
+    <String, ({Color terang, Color gelap, Color Function(ColorScheme) ambil})>{
+      'primary': (
+        terang: const Color(0xFF006A60),
+        gelap: const Color(0xFF4FD8C4),
+        ambil: (s) => s.primary,
+      ),
+      'onPrimary': (
+        terang: const Color(0xFFFFFFFF),
+        gelap: const Color(0xFF003731),
+        ambil: (s) => s.onPrimary,
+      ),
+      'primaryContainer': (
+        terang: const Color(0xFF9FF2E4),
+        gelap: const Color(0xFF005048),
+        ambil: (s) => s.primaryContainer,
+      ),
+      'onPrimaryContainer': (
+        terang: const Color(0xFF00201C),
+        gelap: const Color(0xFF9FF2E4),
+        ambil: (s) => s.onPrimaryContainer,
+      ),
+      'tertiary': (
+        terang: const Color(0xFF456179),
+        gelap: const Color(0xFFADCAE6),
+        ambil: (s) => s.tertiary,
+      ),
+      'tertiaryContainer': (
+        terang: const Color(0xFFC8E6FF),
+        gelap: const Color(0xFF294B61),
+        ambil: (s) => s.tertiaryContainer,
+      ),
+      'error': (
+        terang: const Color(0xFFBA1A1A),
+        gelap: const Color(0xFFFFB4AB),
+        ambil: (s) => s.error,
+      ),
+      'errorContainer': (
+        terang: const Color(0xFFFFDAD6),
+        gelap: const Color(0xFF93000A),
+        ambil: (s) => s.errorContainer,
+      ),
+      'surface': (
+        terang: const Color(0xFFF5FAF7),
+        gelap: const Color(0xFF0E1513),
+        ambil: (s) => s.surface,
+      ),
+      'surfaceContainerLowest': (
+        terang: const Color(0xFFFFFFFF),
+        gelap: const Color(0xFF090F0D),
+        ambil: (s) => s.surfaceContainerLowest,
+      ),
+      'surfaceContainerLow': (
+        terang: const Color(0xFFFFFFFF),
+        gelap: const Color(0xFF171D1B),
+        ambil: (s) => s.surfaceContainerLow,
+      ),
+      'surfaceContainer': (
+        terang: const Color(0xFFEFF5F1),
+        gelap: const Color(0xFF1A211F),
+        ambil: (s) => s.surfaceContainer,
+      ),
+      'surfaceContainerHigh': (
+        terang: const Color(0xFFE9EFEB),
+        gelap: const Color(0xFF252B29),
+        ambil: (s) => s.surfaceContainerHigh,
+      ),
+      'surfaceContainerHighest': (
+        terang: const Color(0xFFDEE4E0),
+        gelap: const Color(0xFF303734),
+        ambil: (s) => s.surfaceContainerHighest,
+      ),
+      'onSurface': (
+        terang: const Color(0xFF171D1B),
+        gelap: const Color(0xFFDEE4E0),
+        ambil: (s) => s.onSurface,
+      ),
+      'onSurfaceVariant': (
+        terang: const Color(0xFF3F4946),
+        gelap: const Color(0xFFBEC9C5),
+        ambil: (s) => s.onSurfaceVariant,
+      ),
+      'outline': (
+        terang: const Color(0xFF6F7975),
+        gelap: const Color(0xFF89938F),
+        ambil: (s) => s.outline,
+      ),
+      'outlineVariant': (
+        terang: const Color(0xFFBEC9C5),
+        gelap: const Color(0xFF3F4946),
+        ambil: (s) => s.outlineVariant,
+      ),
+      'inverseSurface': (
+        terang: const Color(0xFF2B3230),
+        gelap: const Color(0xFFDEE4E0),
+        ambil: (s) => s.inverseSurface,
+      ),
+      'onInverseSurface': (
+        terang: const Color(0xFFECF2EE),
+        gelap: const Color(0xFF2B3230),
+        ambil: (s) => s.onInverseSurface,
+      ),
+    };
 
 void main() {
   group('skema warna §3.1', () {
@@ -89,9 +124,9 @@ void main() {
       );
 
       expect(scheme.brightness, Brightness.light);
-      _warnaTerang.forEach((nama, warna) {
-        expect(_peranWarna(scheme, nama), warna);
-      });
+      for (final peran in _peranWarna.values) {
+        expect(peran.ambil(scheme), peran.terang);
+      }
       expect(scheme.secondary, generated.secondary);
       expect(KasSewaTheme.light.scaffoldBackgroundColor, scheme.surface);
     });
@@ -104,9 +139,9 @@ void main() {
       );
 
       expect(scheme.brightness, Brightness.dark);
-      _warnaGelap.forEach((nama, warna) {
-        expect(_peranWarna(scheme, nama), warna);
-      });
+      for (final peran in _peranWarna.values) {
+        expect(peran.ambil(scheme), peran.gelap);
+      }
       expect(scheme.secondary, generated.secondary);
       expect(KasSewaTheme.dark.scaffoldBackgroundColor, scheme.surface);
     });
@@ -158,7 +193,6 @@ void main() {
     test('tombol memakai bodyMedium w600', () {
       for (final style in [
         theme.filledButtonTheme.style,
-        theme.elevatedButtonTheme.style,
         theme.outlinedButtonTheme.style,
         theme.textButtonTheme.style,
       ]) {
@@ -226,13 +260,15 @@ void main() {
       expect(_radius(theme.dialogTheme.shape), AppRadius.dialog);
       expect(_radius(theme.bottomSheetTheme.shape), AppRadius.dialog);
       expect(_radius(theme.datePickerTheme.shape), AppRadius.dialog);
+      expect(_radius(theme.timePickerTheme.shape), AppRadius.dialog);
     });
 
     test('tombol 12 elevasi 0', () {
       for (final style in [
         theme.filledButtonTheme.style,
-        theme.elevatedButtonTheme.style,
         theme.outlinedButtonTheme.style,
+        theme.textButtonTheme.style,
+        theme.iconButtonTheme.style,
       ]) {
         expect(
           _radius(style!.shape!.resolve(<WidgetState>{})),
@@ -296,8 +332,8 @@ void main() {
         ];
         for (final (depan, belakang) in pasangan) {
           final rasio = _kontras(
-            _peranWarna(theme.colorScheme, depan),
-            _peranWarna(theme.colorScheme, belakang),
+            _peranWarna[depan]!.ambil(theme.colorScheme),
+            _peranWarna[belakang]!.ambil(theme.colorScheme),
           );
           expect(rasio, greaterThanOrEqualTo(4.5));
         }
@@ -355,15 +391,23 @@ void main() {
 
     test('COL-10: hanya peran warna tabel §3.1', () {
       final pelanggaran = <String>[];
+      final polaAlias = RegExp(r'\b(\w+)\s*=\s*[^;\n]*\bcolorScheme\b');
       for (final file in _fileUi()) {
         if (file.path.endsWith('app_theme.dart')) continue;
         final isi = file.readAsStringSync();
-        for (final match in RegExp(
-          r'\b(?:colorScheme|scheme)\.([a-zA-Z][a-zA-Z0-9]*)',
-        ).allMatches(isi)) {
+        final penerima = {'colorScheme', 'scheme'};
+        for (final match in polaAlias.allMatches(isi)) {
+          penerima.add(match.group(1)!);
+        }
+        final pola = RegExp(
+          r'\b(?:' +
+              penerima.map(RegExp.escape).join('|') +
+              r')\.([a-zA-Z][a-zA-Z0-9]*)',
+        );
+        for (final match in pola.allMatches(isi)) {
           final peran = match.group(1)!;
-          if (!_peranWarnaTabel.contains(peran)) {
-            pelanggaran.add('${file.path}:$peran');
+          if (!_peranWarna.containsKey(peran)) {
+            pelanggaran.add('${file.path}: ${match.group(0)}');
           }
         }
       }
@@ -416,30 +460,6 @@ void main() {
   });
 }
 
-Color _peranWarna(ColorScheme scheme, String nama) => switch (nama) {
-  'primary' => scheme.primary,
-  'onPrimary' => scheme.onPrimary,
-  'primaryContainer' => scheme.primaryContainer,
-  'onPrimaryContainer' => scheme.onPrimaryContainer,
-  'tertiary' => scheme.tertiary,
-  'tertiaryContainer' => scheme.tertiaryContainer,
-  'error' => scheme.error,
-  'errorContainer' => scheme.errorContainer,
-  'surface' => scheme.surface,
-  'surfaceContainerLowest' => scheme.surfaceContainerLowest,
-  'surfaceContainerLow' => scheme.surfaceContainerLow,
-  'surfaceContainer' => scheme.surfaceContainer,
-  'surfaceContainerHigh' => scheme.surfaceContainerHigh,
-  'surfaceContainerHighest' => scheme.surfaceContainerHighest,
-  'onSurface' => scheme.onSurface,
-  'onSurfaceVariant' => scheme.onSurfaceVariant,
-  'outline' => scheme.outline,
-  'outlineVariant' => scheme.outlineVariant,
-  'inverseSurface' => scheme.inverseSurface,
-  'onInverseSurface' => scheme.onInverseSurface,
-  _ => throw ArgumentError('Peran warna tidak dikenal: $nama'),
-};
-
 Iterable<TextStyle> _semuaStyle(TextTheme text) sync* {
   final semua = <TextStyle?>[
     text.displayLarge,
@@ -483,6 +503,11 @@ double _kontras(Color a, Color b) {
 List<File> _fileUi() {
   final files = <File>[];
   final root = Directory('lib/ui');
+  if (!root.existsSync()) {
+    throw StateError(
+      'Direktori ${root.path} tidak ditemukan; jalankan test dari root package.',
+    );
+  }
   for (final entity in root.listSync(recursive: true)) {
     if (entity is File && entity.path.endsWith('.dart')) {
       files.add(entity);

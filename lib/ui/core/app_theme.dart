@@ -21,6 +21,8 @@ abstract final class KasSewaTheme {
       useMaterial3: true,
       fontFamily: _fontFamily,
     );
+    // Geometri Material 3 (28/16/14/11) digabung di atas tema warna bawaan:
+    // ukuran dari geometri, family dan color dari base.
     final text = _textTheme(
       base.typography
           .geometryThemeFor(ScriptCategory.englishLike)
@@ -96,16 +98,6 @@ abstract final class KasSewaTheme {
           textStyle: buttonTextStyle,
         ),
       ),
-      elevatedButtonTheme: ElevatedButtonThemeData(
-        style: ElevatedButton.styleFrom(
-          minimumSize: const Size(48, 48),
-          elevation: 0,
-          shape: buttonShape,
-          textStyle: buttonTextStyle,
-          backgroundColor: scheme.primaryContainer,
-          foregroundColor: scheme.onPrimaryContainer,
-        ),
-      ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           minimumSize: const Size(48, 48),
@@ -122,11 +114,15 @@ abstract final class KasSewaTheme {
         ),
       ),
       iconButtonTheme: IconButtonThemeData(
-        style: IconButton.styleFrom(minimumSize: const Size(48, 48)),
+        style: IconButton.styleFrom(
+          minimumSize: const Size(48, 48),
+          elevation: 0,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppRadius.button),
+          ),
+        ),
       ),
       floatingActionButtonTheme: FloatingActionButtonThemeData(
-        backgroundColor: scheme.primaryContainer,
-        foregroundColor: scheme.onPrimaryContainer,
         elevation: 2,
         focusElevation: 2,
         hoverElevation: 2,
@@ -234,22 +230,11 @@ abstract final class KasSewaTheme {
           return scheme.outline;
         }),
       ),
-      dividerTheme: DividerThemeData(
-        color: scheme.outlineVariant,
-        thickness: 1,
-        space: 1,
-      ),
-      tooltipTheme: TooltipThemeData(
-        decoration: BoxDecoration(
-          color: scheme.inverseSurface,
-          borderRadius: BorderRadius.circular(AppRadius.control),
+      timePickerTheme: TimePickerThemeData(
+        backgroundColor: scheme.surfaceContainerHigh,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.dialog),
         ),
-        textStyle: text.labelSmall?.copyWith(color: scheme.onInverseSurface),
-      ),
-      textSelectionTheme: TextSelectionThemeData(
-        cursorColor: scheme.primary,
-        selectionColor: scheme.primary.withValues(alpha: 0.2),
-        selectionHandleColor: scheme.primary,
       ),
     );
   }
