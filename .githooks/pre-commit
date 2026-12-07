@@ -1,10 +1,5 @@
 #!/usr/bin/env sh
 set -e
-# Fast local guardrail: formatting + static checks + analyze.
-# Full test suite runs in CI via scripts/check.sh.
-sh scripts/check_no_speculative_aliases.sh
-sh scripts/check_issue_canonical_api.sh
-sh scripts/check_ui_imports.sh
-sh scripts/check_ui_tokens.sh
-dart format --output=none --set-exit-if-changed .
-flutter analyze
+# Fast local guardrail: the same checks as CI minus the test suite.
+# The full test suite runs in CI via scripts/check.sh.
+sh scripts/check.sh --fast

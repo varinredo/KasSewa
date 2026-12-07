@@ -4,7 +4,7 @@ import 'package:kassewa/domain/services/kassewa_service.dart';
 import '../helpers/fakes.dart';
 
 void main() {
-  group('Issue 07 - siklus hidup perjanjian & perubahan tarif', () {
+  group('siklus hidup Perjanjian Sewa & perubahan tarif', () {
     test(
       'nonaktif menghentikan generate periode setelah tanggal berakhir',
       () async {

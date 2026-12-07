@@ -8,12 +8,12 @@
 
 ## Acceptance criteria
 
-- [ ] Pengguna bisa mengaktifkan/menonaktifkan pengingat dari pengaturan aplikasi.
-- [ ] Waktu pengingat default 08:00 waktu perangkat dan bisa diubah pengguna.
-- [ ] Pengingat terjadwal untuk hari jatuh tempo Kewajiban periode berjalan/terkait.
-- [ ] Kewajiban yang sudah Lunas tidak memicu notifikasi pengingat.
-- [ ] Perilaku reminder tetap lokal/offline (tanpa backend).
-- [ ] Tes domain/aplikasi mencakup eligibility pengingat (due day, belum lunas, setting aktif/nonaktif); adapter scheduler notifikasi diuji tipis sesuai seam.
+- [x] Pengguna bisa mengaktifkan/menonaktifkan pengingat dari pengaturan aplikasi.
+- [x] Waktu pengingat default 08:00 waktu perangkat dan bisa diubah pengguna.
+- [x] Pengingat terjadwal untuk hari jatuh tempo Kewajiban periode berjalan/terkait.
+- [x] Kewajiban yang sudah Lunas tidak memicu notifikasi pengingat.
+- [x] Perilaku reminder tetap lokal/offline (tanpa backend).
+- [x] Tes domain/aplikasi mencakup eligibility pengingat (due day, belum lunas, setting aktif/nonaktif); adapter scheduler notifikasi diuji tipis sesuai seam.
 
 ## Canonical API
 - Model: `PengaturanPengingat` (`aktif`, `jam`, `menit`) — pengaturan lokal pengingat.

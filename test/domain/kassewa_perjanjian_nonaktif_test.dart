@@ -5,7 +5,7 @@ import 'package:kassewa/domain/services/kassewa_service.dart';
 import '../helpers/fakes.dart';
 
 void main() {
-  group('Issue 03 - Perjanjian Sewa Nonaktif', () {
+  group('Perjanjian Sewa Nonaktif', () {
     test('transisi setup -> aktif -> nonaktif dan perhitungan total', () async {
       final repo = InMemoryKasSewaRepository();
       final clock = FakeClock(DateTime(2026, 1, 15));

@@ -8,12 +8,12 @@
 
 ## Acceptance criteria
 
-- [ ] Pengguna bisa menambah Bukti Foto dari kamera atau galeri pada Pembayaran (0..n).
-- [ ] Pengguna bisa menambah Bukti Foto dari kamera atau galeri pada Penyesuaian (0..n).
-- [ ] Bukti Foto tersimpan lokal dan tetap bisa dibuka setelah app ditutup/dibuka ulang.
-- [ ] Pengguna bisa melihat dan menghapus Bukti Foto yang terlampir.
-- [ ] Edit/hapus Pembayaran atau Penyesuaian tidak meninggalkan referensi Bukti Foto yang rusak.
-- [ ] Tes aplikasi/domain mencakup metadata lampiran dan perilaku hapus/edit record berlampiran (adapter kamera/galeri diuji tipis sesuai seam).
+- [x] Pengguna bisa menambah Bukti Foto dari kamera atau galeri pada Pembayaran (0..n).
+- [x] Pengguna bisa menambah Bukti Foto dari kamera atau galeri pada Penyesuaian (0..n).
+- [x] Bukti Foto tersimpan lokal dan tetap bisa dibuka setelah app ditutup/dibuka ulang.
+- [x] Pengguna bisa melihat dan menghapus Bukti Foto yang terlampir.
+- [x] Edit/hapus Pembayaran atau Penyesuaian tidak meninggalkan referensi Bukti Foto yang rusak.
+- [x] Tes aplikasi/domain mencakup metadata lampiran dan perilaku hapus/edit record berlampiran (adapter kamera/galeri diuji tipis sesuai seam).
 
 ## Canonical API (untuk implementasi/test)
 - Model: `Pembayaran` (`buktiFoto`), `Penyesuaian` (`buktiFoto`) (`lib/domain/models/pembayaran.dart`, `lib/domain/models/penyesuaian.dart`).
