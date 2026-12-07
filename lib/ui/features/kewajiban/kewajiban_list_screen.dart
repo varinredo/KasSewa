@@ -5,10 +5,12 @@ import '../../../domain/models/penyesuaian.dart';
 import '../../../domain/services/kassewa_service.dart';
 import '../../core/formatters.dart';
 import '../../core/tokens.dart';
+import '../../core/widgets/confirm_dialog.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/error_retry.dart';
 import '../../core/widgets/loading_view.dart';
 import '../../core/widgets/status_chip.dart';
+import 'penyesuaian_dialog.dart';
 
 enum _FilterKewajiban { semua, belumLunas, lunas }
 
@@ -35,25 +37,34 @@ class _KewajibanListScreenState extends State<KewajibanListScreen> {
     _muat();
   }
 
-  Future<void> _muat() async {
-    setState(() {
-      _loading = true;
-      _error = null;
-    });
+  Future<void> _muat() => _reload(tampilkanLoading: true);
+
+  Future<void> _reload({bool tampilkanLoading = false}) async {
+    if (tampilkanLoading) {
+      setState(() {
+        _loading = true;
+        _error = null;
+      });
+    }
     try {
       final list = await widget.service.ambilKewajiban();
       final map = <String, List<Penyesuaian>>{};
       for (final k in list) {
         map[k.id] = await widget.service.ambilPenyesuaian(kewajibanId: k.id);
       }
+      if (!mounted) return;
       setState(() {
         _items = list;
         _penyesuaian = map;
+        _error = null;
       });
     } catch (e) {
+      if (!mounted) return;
       setState(() => _error = e.toString());
     } finally {
-      setState(() => _loading = false);
+      if (tampilkanLoading && mounted) {
+        setState(() => _loading = false);
+      }
     }
   }
 
@@ -259,11 +270,33 @@ class _KewajibanListScreenState extends State<KewajibanListScreen> {
                         ],
                       ),
                     ),
-                    Text(
-                      formatRupiah(p.nominal),
-                      style: AppTypography.tabularFigures(
-                        theme.textTheme.bodyMedium ?? const TextStyle(),
-                      ),
+                    const SizedBox(width: AppSpacing.sm),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        Text(
+                          formatRupiah(p.nominal),
+                          style: AppTypography.tabularFigures(
+                            theme.textTheme.bodyMedium ?? const TextStyle(),
+                          ),
+                        ),
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            IconButton(
+                              tooltip: 'Edit Penyesuaian',
+                              icon: const Icon(Icons.edit_outlined),
+                              onPressed: () => _editPenyesuaian(k, p),
+                            ),
+                            IconButton(
+                              tooltip: 'Hapus Penyesuaian',
+                              color: theme.colorScheme.error,
+                              icon: const Icon(Icons.delete_outline),
+                              onPressed: () => _hapusPenyesuaian(k, p),
+                            ),
+                          ],
+                        ),
+                      ],
                     ),
                   ],
                 ),
@@ -274,111 +307,89 @@ class _KewajibanListScreenState extends State<KewajibanListScreen> {
   }
 
   Future<void> _tambahPenyesuaian(Kewajiban k) async {
-    final nominalCtrl = TextEditingController();
-    final alasanCtrl = TextEditingController();
-    final catatanCtrl = TextEditingController();
-    TipePenyesuaian tipe = TipePenyesuaian.potongan;
-    final ok = await showDialog<bool>(
+    final tersimpan = await showDialog<bool>(
       context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setLocal) => AlertDialog(
-          title: const Text('Tambah Penyesuaian'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              SegmentedButton<TipePenyesuaian>(
-                segments: const [
-                  ButtonSegment(
-                    value: TipePenyesuaian.potongan,
-                    label: Text('Potongan'),
-                  ),
-                  ButtonSegment(
-                    value: TipePenyesuaian.biayaTambahan,
-                    label: Text('Biaya Tambahan'),
-                  ),
-                ],
-                selected: {tipe},
-                onSelectionChanged: (v) => setLocal(() => tipe = v.first),
-              ),
-              TextField(
-                controller: nominalCtrl,
-                decoration: const InputDecoration(labelText: 'Nominal'),
-                keyboardType: TextInputType.number,
-              ),
-              TextField(
-                controller: alasanCtrl,
-                decoration: const InputDecoration(labelText: 'Alasan'),
-              ),
-              TextField(
-                controller: catatanCtrl,
-                decoration: const InputDecoration(labelText: 'Catatan'),
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Batal'),
-            ),
-            TextButton(
-              onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Simpan'),
-            ),
-          ],
-        ),
+      barrierDismissible: false,
+      builder: (_) => PenyesuaianDialog(
+        onSimpan: (draft) async {
+          await widget.service.tambahPenyesuaian(
+            kewajiban: k,
+            tipe: draft.tipe,
+            nominal: draft.nominal,
+            alasan: draft.alasan,
+            tanggalPenyesuaian: draft.tanggalPenyesuaian,
+            catatan: draft.catatan,
+          );
+        },
       ),
     );
-    if (ok != true) return;
-    final nominal = int.tryParse(nominalCtrl.text.trim());
-    final alasan = alasanCtrl.text.trim();
-    if (nominal == null || nominal <= 0) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Nominal penyesuaian tidak valid')),
-        );
-      }
-      return;
-    }
-    if (alasan.isEmpty) {
-      if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(const SnackBar(content: Text('Alasan wajib diisi')));
-      }
-      return;
-    }
+    if (tersimpan != true || !mounted) return;
+    _expanded.add(k.id);
+    await _reload();
+    _snackBarSukses('Penyesuaian tersimpan');
+  }
+
+  Future<void> _editPenyesuaian(Kewajiban k, Penyesuaian p) async {
+    final tersimpan = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => PenyesuaianDialog(
+        penyesuaian: p,
+        onSimpan: (draft) async {
+          await widget.service.editPenyesuaian(
+            id: p.id,
+            tipe: draft.tipe,
+            nominal: draft.nominal,
+            alasan: draft.alasan,
+            tanggalPenyesuaian: draft.tanggalPenyesuaian,
+            catatan: draft.catatan,
+          );
+        },
+      ),
+    );
+    if (tersimpan != true || !mounted) return;
+    _expanded.add(k.id);
+    await _reload();
+    _snackBarSukses('Penyesuaian tersimpan');
+  }
+
+  Future<void> _hapusPenyesuaian(Kewajiban k, Penyesuaian p) async {
+    final yakin = await ConfirmDialog.show(
+      context,
+      title: 'Hapus Penyesuaian?',
+      message:
+          '${_labelTipe(p.tipe)} "${p.alasan}" sebesar ${formatRupiah(p.nominal)} akan dihapus.',
+      confirmLabel: 'Hapus',
+      destructive: true,
+    );
+    if (!yakin || !mounted) return;
     try {
-      await widget.service.tambahPenyesuaian(
-        kewajiban: k,
-        tipe: tipe,
-        nominal: nominal,
-        alasan: alasan,
-        catatan: catatanCtrl.text.trim().isEmpty
-            ? null
-            : catatanCtrl.text.trim(),
-      );
-      await _muat();
-      if (mounted) {
-        _expanded.add(k.id);
-        setState(() {});
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Row(
-              children: [
-                Icon(Icons.check_circle_outline),
-                SizedBox(width: AppSpacing.sm),
-                Text('Penyesuaian tersimpan'),
-              ],
-            ),
-            duration: AppMotion.snackBar,
-          ),
-        );
-      }
-    } catch (e) {
+      await widget.service.hapusPenyesuaian(p.id);
+      _expanded.add(k.id);
+      await _reload();
+      _snackBarSukses('Penyesuaian dihapus');
+    } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Gagal menyimpan Penyesuaian.')),
+          const SnackBar(content: Text('Gagal menghapus Penyesuaian.')),
         );
       }
     }
+  }
+
+  void _snackBarSukses(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Row(
+          children: [
+            const Icon(Icons.check_circle_outline),
+            const SizedBox(width: AppSpacing.sm),
+            Text(message),
+          ],
+        ),
+        duration: AppMotion.snackBar,
+      ),
+    );
   }
 }
