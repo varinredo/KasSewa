@@ -9,6 +9,9 @@ import 'penyesuaian.dart';
 import 'perjanjian_sewa.dart';
 
 class BackupData extends MapBase<String, dynamic> {
+  /// Versi skema payload yang didukung aplikasi ini.
+  static const int versiTerbaru = 1;
+
   BackupData({
     Object? versi,
     Object? dieksporPada,
@@ -81,13 +84,59 @@ class BackupData extends MapBase<String, dynamic> {
 
   late final Map<String, dynamic> _data;
 
-  factory BackupData.fromJson(Map<String, dynamic> json) =>
-      BackupData(raw: json);
+  factory BackupData.fromJson(Map<String, dynamic> json) {
+    final versi = json['versi'];
+    if (versi != null && versi is! num) {
+      throw const FormatException('Versi backup tidak dikenal.');
+    }
+    return BackupData(raw: json);
+  }
 
-  factory BackupData.fromJsonString(String source) =>
-      BackupData(raw: _decodeJson(source) as Map<String, dynamic>?);
+  factory BackupData.fromJsonString(String source) {
+    final decoded = _decodeJson(source);
+    if (decoded is! Map<String, dynamic>) {
+      throw const FormatException('File backup tidak valid.');
+    }
+    return BackupData.fromJson(decoded);
+  }
 
   Map<String, dynamic> toJson() => Map<String, dynamic>.from(_data);
+
+  // ---------- versi ----------
+  bool get versiLebihBaru => versi > versiTerbaru;
+
+  /// Menaikkan payload versi lama ke [versiTerbaru] lewat migrasi bertahap.
+  ///
+  /// Melempar [ArgumentError] bila versi lebih baru dari yang didukung.
+  BackupData migrasikan() {
+    if (versiLebihBaru) {
+      throw ArgumentError('Backup versi $versi lebih baru dari aplikasi.');
+    }
+    var data = toJson();
+    var saatIni = versi;
+    while (saatIni < versiTerbaru) {
+      data = _migrasiDari(data, saatIni);
+      saatIni += 1;
+      data['versi'] = saatIni;
+    }
+    return BackupData(raw: data);
+  }
+
+  /// Migrasi satu langkah dari [dariVersi] ke versi berikutnya.
+  static Map<String, dynamic> _migrasiDari(
+    Map<String, dynamic> data,
+    int dariVersi,
+  ) {
+    if (dariVersi < 1) {
+      // Versi 0: payload lama tanpa penanda koleksi opsional.
+      return <String, dynamic>{
+        ...data,
+        'catatanServis': data['catatanServis'] ?? <Object?>[],
+        'buktiFoto': data['buktiFoto'] ?? <Object?>[],
+      };
+    }
+    return data;
+  }
 
   // ---------- typed accessors ----------
   int get versi => (_data['versi'] as num?)?.toInt() ?? 1;

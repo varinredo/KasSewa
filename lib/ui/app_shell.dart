@@ -67,6 +67,11 @@ class _AppShellState extends State<AppShell> {
     _muatTunggakan();
   }
 
+  void _muatUlangSemuaTab() {
+    setState(() => _reloadEpoch += 1);
+    _muatTunggakan();
+  }
+
   Widget _buildTab() {
     return switch (_tab) {
       AppTab.beranda => HomeScreen(
@@ -81,6 +86,7 @@ class _AppShellState extends State<AppShell> {
         service: widget.service,
         gateway: widget.gateway,
         izinNotifikasi: widget.izinNotifikasi,
+        onDataImported: _muatUlangSemuaTab,
       ),
     };
   }
