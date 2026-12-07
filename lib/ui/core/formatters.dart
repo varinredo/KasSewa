@@ -36,6 +36,9 @@ int? parseRupiah(String input) {
 DateTime tanggalSaja(DateTime date) =>
     DateTime(date.year, date.month, date.day);
 
+String formatJam(int jam, int menit) =>
+    '${jam.toString().padLeft(2, '0')}:${menit.toString().padLeft(2, '0')}';
+
 String formatTanggal(DateTime date) {
   const bulan = [
     'Jan',

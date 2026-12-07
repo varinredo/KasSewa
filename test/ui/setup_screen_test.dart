@@ -33,7 +33,7 @@ void main() {
       find.widgetWithText(FilledButton, 'Simpan Perjanjian Sewa'),
     );
     await tester.pump();
-    expect(find.text('Nominal wajib diisi dan lebih dari 0'), findsOneWidget);
+    expect(find.text('Nominal harus lebih dari 0.'), findsOneWidget);
   });
 
   testWidgets('form perjanjian sewa mengisi field opsional dan menyimpan', (

@@ -3,7 +3,10 @@ import 'package:flutter/services.dart';
 import 'formatters.dart';
 
 class RibuanInputFormatter extends TextInputFormatter {
-  const RibuanInputFormatter();
+  const RibuanInputFormatter({this.maxDigits});
+
+  /// Batas jumlah digit; null berarti tanpa batas.
+  final int? maxDigits;
 
   @override
   TextEditingValue formatEditUpdate(
@@ -14,7 +17,11 @@ class RibuanInputFormatter extends TextInputFormatter {
     final digits = raw.replaceAll(RegExp(r'[^0-9]'), '');
     if (digits.isEmpty) return const TextEditingValue();
 
-    final normalized = digits.replaceFirst(RegExp(r'^0+(?=\d)'), '');
+    final batas = maxDigits;
+    final limited = batas != null && digits.length > batas
+        ? digits.substring(0, batas)
+        : digits;
+    final normalized = limited.replaceFirst(RegExp(r'^0+(?=\d)'), '');
     final value = int.tryParse(normalized);
     if (value == null) return oldValue;
     final formatted = formatRibuan(value);
@@ -26,7 +33,7 @@ class RibuanInputFormatter extends TextInputFormatter {
         .substring(0, rawCursor)
         .replaceAll(RegExp(r'[^0-9]'), '')
         .length;
-    final droppedLeadingZeros = digits.length - normalized.length;
+    final droppedLeadingZeros = limited.length - normalized.length;
     final targetDigits = (digitsBeforeCursor - droppedLeadingZeros)
         .clamp(0, normalized.length)
         .toInt();

@@ -134,7 +134,7 @@ void main() {
     await tester.tap(find.widgetWithText(FilledButton, 'Simpan'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Nominal wajib diisi dan lebih dari 0'), findsOneWidget);
+    expect(find.text('Nominal harus lebih dari 0.'), findsOneWidget);
     expect(find.text('Alasan wajib diisi'), findsOneWidget);
     expect(
       find.descendant(

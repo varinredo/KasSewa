@@ -17,7 +17,7 @@ class StatTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final valueStyle = theme.textTheme.headlineMedium ?? const TextStyle();
+    final valueStyle = theme.textTheme.titleMedium ?? const TextStyle();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
