@@ -207,7 +207,11 @@ class _KewajibanListScreenState extends State<KewajibanListScreen> {
             ),
             Text('Sisa: ${formatRupiah(k.sisa)}', style: nominalStyle),
             const SizedBox(height: AppSpacing.xs),
-            Row(
+            Wrap(
+              spacing: AppSpacing.sm,
+              runSpacing: AppSpacing.xs,
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 TextButton(
                   onPressed: () => _toggleExpanded(k.id),
@@ -218,7 +222,6 @@ class _KewajibanListScreenState extends State<KewajibanListScreen> {
                   icon: Icon(expanded ? Icons.expand_less : Icons.expand_more),
                   onPressed: () => _toggleExpanded(k.id),
                 ),
-                const Spacer(),
                 TextButton(
                   onPressed: () => _tambahPenyesuaian(k),
                   child: const Text('Tambah Penyesuaian'),

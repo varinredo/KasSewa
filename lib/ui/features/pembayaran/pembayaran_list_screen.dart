@@ -261,7 +261,13 @@ class _PembayaranListScreenState extends State<PembayaranListScreen> {
                       ),
                     ),
                     const SizedBox(width: AppSpacing.sm),
-                    Text(formatRupiah(p.nominal), style: nominalStyle),
+                    Flexible(
+                      child: Text(
+                        formatRupiah(p.nominal),
+                        style: nominalStyle,
+                        textAlign: TextAlign.end,
+                      ),
+                    ),
                   ],
                 ),
               ),

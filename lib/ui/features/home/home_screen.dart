@@ -364,7 +364,9 @@ class _HomeScreenState extends State<HomeScreen> {
     final theme = Theme.of(context);
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
-      child: Row(
+      child: Wrap(
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: AppSpacing.sm,
         children: [
           SizedBox(
             width: AppSpacing.lg * 7,

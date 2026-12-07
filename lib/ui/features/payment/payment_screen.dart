@@ -223,9 +223,18 @@ class _PaymentScreenState extends State<PaymentScreen> {
       }
 
       if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(const SnackBar(content: Text('Pembayaran tersimpan')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Row(
+              children: [
+                Icon(Icons.check_circle_outline),
+                SizedBox(width: AppSpacing.sm),
+                Text('Pembayaran tersimpan'),
+              ],
+            ),
+            duration: AppMotion.snackBar,
+          ),
+        );
         Navigator.of(context).pop();
       }
     } catch (e) {
@@ -281,8 +290,11 @@ class _PaymentScreenState extends State<PaymentScreen> {
                           maxLines: 2,
                         ),
                         const SizedBox(height: AppSpacing.lg),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        Wrap(
+                          alignment: WrapAlignment.spaceBetween,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          spacing: AppSpacing.sm,
+                          runSpacing: AppSpacing.xs,
                           children: [
                             Text('Alokasi', style: theme.textTheme.titleMedium),
                             TextButton(
@@ -330,8 +342,10 @@ class _PaymentScreenState extends State<PaymentScreen> {
                             ),
                           ),
                         const SizedBox(height: AppSpacing.sm),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        Wrap(
+                          alignment: WrapAlignment.spaceBetween,
+                          spacing: AppSpacing.sm,
+                          runSpacing: AppSpacing.xs,
                           children: [
                             const Text('Total dialokasikan'),
                             Text(
@@ -342,8 +356,10 @@ class _PaymentScreenState extends State<PaymentScreen> {
                             ),
                           ],
                         ),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        Wrap(
+                          alignment: WrapAlignment.spaceBetween,
+                          spacing: AppSpacing.sm,
+                          runSpacing: AppSpacing.xs,
                           children: [
                             const Text('Sisa belum dialokasikan'),
                             Text(
