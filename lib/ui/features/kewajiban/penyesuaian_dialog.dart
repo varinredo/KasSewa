@@ -1,8 +1,14 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../domain/models/kewajiban.dart';
 import '../../../domain/models/penyesuaian.dart';
 import '../../core/formatters.dart';
+import '../../core/foto_bukti_gateway.dart';
 import '../../core/tokens.dart';
+import '../../core/widgets/confirm_dialog.dart';
+import '../../core/widgets/date_field.dart';
+import '../../core/widgets/foto_bukti_field.dart';
+import '../../core/widgets/inline_error.dart';
 import '../../core/widgets/money_field.dart';
 import 'penyesuaian_labels.dart';
 
@@ -13,6 +19,7 @@ class PenyesuaianDraft {
     required this.alasan,
     required this.tanggalPenyesuaian,
     this.catatan,
+    this.buktiFoto = const <String>[],
   });
 
   final TipePenyesuaian tipe;
@@ -20,17 +27,22 @@ class PenyesuaianDraft {
   final String alasan;
   final DateTime tanggalPenyesuaian;
   final String? catatan;
+  final List<String> buktiFoto;
 }
 
 class PenyesuaianDialog extends StatefulWidget {
   const PenyesuaianDialog({
     super.key,
+    required this.kewajiban,
     required this.onSimpan,
     this.penyesuaian,
+    this.fotoGateway,
   });
 
+  final Kewajiban kewajiban;
   final Penyesuaian? penyesuaian;
   final Future<void> Function(PenyesuaianDraft draft) onSimpan;
+  final FotoBuktiGateway? fotoGateway;
 
   @override
   State<PenyesuaianDialog> createState() => _PenyesuaianDialogState();
@@ -43,10 +55,24 @@ class _PenyesuaianDialogState extends State<PenyesuaianDialog> {
   late final TextEditingController _catatanController;
   late TipePenyesuaian _tipe;
   late DateTime _tanggal;
+  late List<String> _fotos;
   bool _saving = false;
   String? _error;
 
   bool get _isEdit => widget.penyesuaian != null;
+
+  /// Total Tagihan tanpa Penyesuaian yang sedang diedit, sehingga potongan
+  /// baru tidak boleh melebihi nilai ini (SCR-49).
+  int get _maksPotongan {
+    var total = widget.kewajiban.totalJatuhTempo;
+    final awal = widget.penyesuaian;
+    if (awal != null) {
+      total -= awal.tipe == TipePenyesuaian.potongan
+          ? -awal.nominal
+          : awal.nominal;
+    }
+    return total < 0 ? 0 : total;
+  }
 
   @override
   void initState() {
@@ -54,6 +80,7 @@ class _PenyesuaianDialogState extends State<PenyesuaianDialog> {
     final awal = widget.penyesuaian;
     _tipe = awal?.tipe ?? TipePenyesuaian.potongan;
     _tanggal = awal?.tanggalPenyesuaian ?? _hariIni();
+    _fotos = List.of(awal?.buktiFoto ?? const <String>[]);
     _nominalController = TextEditingController(
       text: awal == null ? '' : formatRibuan(awal.nominal),
     );
@@ -74,25 +101,27 @@ class _PenyesuaianDialogState extends State<PenyesuaianDialog> {
     super.dispose();
   }
 
-  Future<void> _pilihTanggal() async {
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: _tanggal,
-      firstDate: DateTime(2000),
-      lastDate: DateTime(2100),
-      helpText: 'Pilih tanggal Penyesuaian',
+  Future<bool> _konfirmasiBilaLunas() async {
+    if (widget.kewajiban.status != StatusKewajiban.lunas) return true;
+    return ConfirmDialog.show(
+      context,
+      title: 'Tagihan sudah Lunas?',
+      message:
+          'Periode ${widget.kewajiban.nomorPeriode} sudah Lunas. Menyimpan Penyesuaian ini akan menghitung ulang status Tagihan dan dapat membukanya kembali.',
+      confirmLabel: 'Simpan',
     );
-    if (picked != null) {
-      setState(() {
-        _tanggal = DateTime(picked.year, picked.month, picked.day);
-      });
-    }
   }
 
   Future<void> _simpan() async {
     if (!_formKey.currentState!.validate()) return;
     final nominal = parseRupiah(_nominalController.text);
     if (nominal == null || nominal <= 0) return;
+    if (_tipe == TipePenyesuaian.potongan && nominal > _maksPotongan) {
+      setState(() => _error = 'Potongan melebihi total Tagihan.');
+      return;
+    }
+    if (!await _konfirmasiBilaLunas() || !mounted) return;
+
     final catatan = _catatanController.text.trim();
     setState(() {
       _saving = true;
@@ -106,6 +135,7 @@ class _PenyesuaianDialogState extends State<PenyesuaianDialog> {
           alasan: _alasanController.text.trim(),
           tanggalPenyesuaian: _tanggal,
           catatan: catatan.isEmpty ? null : catatan,
+          buktiFoto: List.unmodifiable(_fotos),
         ),
       );
       if (mounted) Navigator.of(context).pop(true);
@@ -121,7 +151,6 @@ class _PenyesuaianDialogState extends State<PenyesuaianDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     return AlertDialog(
       title: Text(_isEdit ? 'Edit Penyesuaian' : 'Tambah Penyesuaian'),
       content: Form(
@@ -146,10 +175,22 @@ class _PenyesuaianDialogState extends State<PenyesuaianDialog> {
                 selected: {_tipe},
                 onSelectionChanged: _saving
                     ? null
-                    : (value) => setState(() => _tipe = value.first),
+                    : (value) => setState(() {
+                        _tipe = value.first;
+                        _error = null;
+                      }),
               ),
               const SizedBox(height: AppSpacing.md),
-              MoneyField(controller: _nominalController, label: 'Nominal'),
+              MoneyField(
+                controller: _nominalController,
+                label: 'Nominal',
+                helperText: _tipe == TipePenyesuaian.potongan
+                    ? 'Maksimal ${formatRupiah(_maksPotongan)}'
+                    : null,
+                onChanged: (_) {
+                  if (_error != null) setState(() => _error = null);
+                },
+              ),
               const SizedBox(height: AppSpacing.md),
               TextFormField(
                 controller: _alasanController,
@@ -157,7 +198,7 @@ class _PenyesuaianDialogState extends State<PenyesuaianDialog> {
                 textCapitalization: TextCapitalization.sentences,
                 validator: (value) {
                   if ((value ?? '').trim().isEmpty) {
-                    return 'Alasan wajib diisi';
+                    return 'Alasan wajib diisi.';
                   }
                   return null;
                 },
@@ -171,22 +212,35 @@ class _PenyesuaianDialogState extends State<PenyesuaianDialog> {
                 textCapitalization: TextCapitalization.sentences,
                 maxLines: 2,
               ),
+              const SizedBox(height: AppSpacing.sm),
+              DateField(
+                label: 'Tanggal',
+                value: _tanggal,
+                onChanged: _saving
+                    ? null
+                    : (picked) => setState(
+                        () => _tanggal = DateTime(
+                          picked.year,
+                          picked.month,
+                          picked.day,
+                        ),
+                      ),
+              ),
               const SizedBox(height: AppSpacing.md),
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                title: const Text('Tanggal Penyesuaian'),
-                subtitle: Text(formatTanggal(_tanggal)),
-                trailing: const Icon(Icons.calendar_today),
-                onTap: _saving ? null : _pilihTanggal,
+              Text(
+                'Foto bukti (opsional)',
+                style: Theme.of(context).textTheme.bodyMedium,
+              ),
+              const SizedBox(height: AppSpacing.xs),
+              FotoBuktiField(
+                fotos: _fotos,
+                gateway: widget.fotoGateway,
+                enabled: !_saving,
+                onChanged: (fotos) => setState(() => _fotos = fotos),
               ),
               if (_error != null) ...[
                 const SizedBox(height: AppSpacing.sm),
-                Text(
-                  _error!,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: theme.colorScheme.error,
-                  ),
-                ),
+                InlineError(_error!),
               ],
             ],
           ),
@@ -200,9 +254,8 @@ class _PenyesuaianDialogState extends State<PenyesuaianDialog> {
         FilledButton(
           onPressed: _saving ? null : _simpan,
           child: _saving
-              ? const SizedBox(
-                  height: 20,
-                  width: 20,
+              ? const SizedBox.square(
+                  dimension: AppSpacing.lg,
                   child: CircularProgressIndicator(strokeWidth: 2),
                 )
               : const Text('Simpan'),

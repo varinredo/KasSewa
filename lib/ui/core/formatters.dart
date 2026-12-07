@@ -39,21 +39,33 @@ DateTime tanggalSaja(DateTime date) =>
 String formatJam(int jam, int menit) =>
     '${jam.toString().padLeft(2, '0')}:${menit.toString().padLeft(2, '0')}';
 
+const List<String> _bulan = [
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'Mei',
+  'Jun',
+  'Jul',
+  'Agu',
+  'Sep',
+  'Okt',
+  'Nov',
+  'Des',
+];
+
 String formatTanggal(DateTime date) {
-  const bulan = [
-    'Jan',
-    'Feb',
-    'Mar',
-    'Apr',
-    'Mei',
-    'Jun',
-    'Jul',
-    'Agu',
-    'Sep',
-    'Okt',
-    'Nov',
-    'Des',
-  ];
   final d = DateTime(date.year, date.month, date.day);
-  return '${d.day} ${bulan[d.month - 1]} ${d.year}';
+  return '${d.day} ${_bulan[d.month - 1]} ${d.year}';
+}
+
+/// Rentang tanggal sesuai CPY-07: `7–13 Des 2026`, atau
+/// `28 Des 2026 – 3 Jan 2027` bila beda bulan/tahun.
+String formatRentangTanggal(DateTime mulai, DateTime selesai) {
+  final a = DateTime(mulai.year, mulai.month, mulai.day);
+  final b = DateTime(selesai.year, selesai.month, selesai.day);
+  if (a.year == b.year && a.month == b.month) {
+    return '${a.day}–${b.day} ${_bulan[a.month - 1]} ${a.year}';
+  }
+  return '${formatTanggal(a)} – ${formatTanggal(b)}';
 }
