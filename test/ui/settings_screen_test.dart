@@ -1,10 +1,15 @@
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:kassewa/app.dart';
+import 'package:kassewa/domain/models/backup_data.dart';
 import 'package:kassewa/domain/models/dashboard_state.dart';
 import 'package:kassewa/domain/models/kewajiban.dart';
 import 'package:kassewa/domain/models/pembayaran.dart';
+import 'package:kassewa/domain/models/perjanjian_sewa.dart';
+import 'package:kassewa/domain/services/backup_file_gateway.dart';
 import 'package:kassewa/domain/services/izin_notifikasi.dart';
 import 'package:kassewa/domain/services/kassewa_service.dart';
 import 'package:kassewa/ui/core/widgets/confirm_dialog.dart';
@@ -401,6 +406,112 @@ void main() {
     expect(find.byType(LicensePage), findsOneWidget);
     expect(find.textContaining('1.0.0'), findsWidgets);
   });
+
+  testWidgets('Ekspor Backup menyimpan arsip dan menampilkan SnackBar', (
+    tester,
+  ) async {
+    final service = await setupService();
+    final gateway = _FakeBackupGateway();
+
+    await tester.pumpWidget(KasSewaApp(service: service, gateway: gateway));
+    await tester.pumpAndSettle();
+    await bukaPengaturan(tester);
+
+    await tester.scrollUntilVisible(find.text('Ekspor Backup'), 300);
+    await tester.tap(find.text('Ekspor Backup'));
+    await tester.pumpAndSettle();
+
+    expect(gateway.disimpan?.versi, BackupData.versiTerbaru);
+    expect(find.text('Backup tersimpan.'), findsOneWidget);
+  });
+
+  testWidgets('Impor Backup memulihkan data dan me-refresh semua tab', (
+    tester,
+  ) async {
+    final service = await setupService();
+    final gateway = _FakeBackupGateway()
+      ..isi = jsonEncode(
+        BackupData(
+          versi: 1,
+          perjanjianAktif: PerjanjianSewa(
+            id: 'p-baru',
+            tanggalMulai: DateTime(2026, 1, 1),
+            tarifPerPeriode: 900000,
+          ),
+        ).toJson(),
+      );
+
+    await tester.pumpWidget(KasSewaApp(service: service, gateway: gateway));
+    await tester.pumpAndSettle();
+    await bukaPengaturan(tester);
+
+    await tester.scrollUntilVisible(find.text('Impor Backup'), 300);
+    await tester.tap(find.text('Impor Backup'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Versi 1'), findsOneWidget);
+    expect(find.text('Seluruh data saat ini akan diganti.'), findsOneWidget);
+
+    await tester.tap(find.widgetWithText(FilledButton, 'Impor'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Backup versi 1 dipulihkan.'), findsOneWidget);
+    expect(find.text('Rp 900.000 / Periode Sewa'), findsOneWidget);
+
+    await _ketukTab(tester, 'Beranda');
+    await tester.scrollUntilVisible(
+      find.text('Rp 900.000 / Periode Sewa'),
+      300,
+    );
+    expect(find.text('Rp 900.000 / Periode Sewa'), findsOneWidget);
+  });
+
+  testWidgets('Impor Backup versi lebih baru ditolak dengan pesan versinya', (
+    tester,
+  ) async {
+    final service = await setupService();
+    final gateway = _FakeBackupGateway()
+      ..isi = jsonEncode(BackupData(versi: 2).toJson());
+
+    await tester.pumpWidget(KasSewaApp(service: service, gateway: gateway));
+    await tester.pumpAndSettle();
+    await bukaPengaturan(tester);
+
+    await tester.scrollUntilVisible(find.text('Impor Backup'), 300);
+    await tester.tap(find.text('Impor Backup'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Backup versi 2 lebih baru dari aplikasi.'),
+      findsOneWidget,
+    );
+    expect(
+      tester
+          .widget<FilledButton>(find.widgetWithText(FilledButton, 'Impor'))
+          .onPressed,
+      isNull,
+    );
+
+    await tester.tap(find.widgetWithText(TextButton, 'Batal'));
+    await tester.pumpAndSettle();
+
+    // Data lama tidak tersentuh.
+    final dashboard = await service.lihatDashboard() as DashboardAktif;
+    expect(dashboard.perjanjian.tarifPerPeriode, 600000);
+  });
+}
+
+class _FakeBackupGateway implements BackupFileGateway {
+  String? isi;
+  BackupData? disimpan;
+
+  @override
+  Future<String?> pilihFileBackup() async => isi;
+
+  @override
+  Future<void> simpanBackup(BackupData backup) async {
+    disimpan = backup;
+  }
 }
 
 class _FakeIzinNotifikasi implements IzinNotifikasiGateway {
