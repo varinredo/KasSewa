@@ -16,27 +16,12 @@ import 'settings_view_model.dart';
 import 'ubah_tarif_dialog.dart';
 
 class SettingsScreen extends StatefulWidget {
-  const SettingsScreen({
-    super.key,
-    required this.service,
-    this.gateway,
-    this.backupGateway,
-    this.backupFileGateway,
-    this.fileGateway,
-  });
+  const SettingsScreen({super.key, required this.service, this.gateway});
 
   final KasSewaService service;
   final BackupFileGateway? gateway;
-  final BackupFileGateway? backupGateway;
-  final BackupFileGateway? backupFileGateway;
-  final BackupFileGateway? fileGateway;
 
-  BackupFileGateway get _gateway =>
-      gateway ??
-      backupGateway ??
-      backupFileGateway ??
-      fileGateway ??
-      const _NoopBackupFileGateway();
+  BackupFileGateway get _gateway => gateway ?? const _NoopBackupFileGateway();
 
   @override
   State<SettingsScreen> createState() => _SettingsScreenState();

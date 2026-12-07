@@ -56,6 +56,7 @@ Hanya `tanggalBayar`, `nominal`, `alokasi`, `catatan`, `buktiFoto`. Alias `tangg
 
 ## Gateway (`lib/domain/services/backup_file_gateway.dart`)
 - `BackupFileGateway`: `pilihFileBackup()`, `simpanBackup(BackupData)`.
+- UI injection param (kanonik): `gateway` (`BackupFileGateway?`). Alias tambahan dilarang.
 
 ## Model (`lib/domain/models/pengaturan_pengingat.dart`)
 - `PengaturanPengingat`: `aktif`, `jam`, `menit`.
