@@ -456,11 +456,8 @@ void main() {
     expect(find.text('Rp 900.000 / Periode Sewa'), findsOneWidget);
 
     await _ketukTab(tester, 'Beranda');
-    await tester.scrollUntilVisible(
-      find.text('Rp 900.000 / Periode Sewa'),
-      300,
-    );
-    expect(find.text('Rp 900.000 / Periode Sewa'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Rp 900.000 / Periode'), 300);
+    expect(find.text('Rp 900.000 / Periode'), findsOneWidget);
   });
 
   testWidgets('Impor Backup versi lebih baru ditolak dengan pesan versinya', (
