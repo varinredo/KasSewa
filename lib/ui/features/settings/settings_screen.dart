@@ -142,7 +142,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           >();
       if (android == null) return true;
       final granted = await android.requestNotificationsPermission();
-      return granted ?? false;
+      return granted ?? true;
     } catch (_) {
       return false;
     } finally {
@@ -204,7 +204,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
           .showSnackBar(SnackBar(content: Text(error)));
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Waktu pengingat diperbarui')),
+        const SnackBar(
+          content: Row(
+            children: [
+              Icon(Icons.check_circle_outline),
+              SizedBox(width: AppSpacing.sm),
+              Text('Waktu pengingat diperbarui'),
+            ],
+          ),
+          duration: AppMotion.snackBar,
+        ),
       );
     }
   }

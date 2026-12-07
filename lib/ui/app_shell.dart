@@ -26,7 +26,7 @@ class _AppShellState extends State<AppShell> {
   @override
   void initState() {
     super.initState();
-    widget.service.sinkronkanPengingat();
+    widget.service.sinkronkanPengingat().catchError((_) {});
   }
 
   void _pilihTab(AppTab tab) {
