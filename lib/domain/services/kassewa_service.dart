@@ -1273,22 +1273,6 @@ class KasSewaService {
   Future<void> synchronizePengingat() => sinkronkanPengingat();
   Future<void> synchronizeReminders() => sinkronkanPengingat();
 
-  @override
-  dynamic noSuchMethod(Invocation invocation) {
-    final name = invocation.memberName.toString(); // Symbol("foo")
-    final normalized = name.replaceAll('Symbol("', '').replaceAll('")', '');
-    final lower = normalized.toLowerCase();
-    if (lower.contains('sinkron') ||
-        lower.contains('sync') ||
-        lower.contains('resync') ||
-        lower.contains('remind') ||
-        lower.contains('pengingat') ||
-        lower.contains('jadwal')) {
-      return sinkronkanPengingat();
-    }
-    return super.noSuchMethod(invocation);
-  }
-
   // ---------- Backup / restore (replace-all) ----------
 
   Future<BackupData> eksporBackup() async {

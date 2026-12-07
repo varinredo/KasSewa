@@ -15,6 +15,12 @@ if grep -RInE '\b(tanggal|jumlah|jenis|reason|note|berlaku):' lib/ test/ ; then
   exit 1
 fi
 
+# Domain services must not override noSuchMethod (canonical API, no catch-all).
+if grep -RIn 'noSuchMethod' lib/domain/services/ ; then
+  echo "noSuchMethod override found in domain services (see CODING_STANDARDS.md)."
+  exit 1
+fi
+
 # Repository boundary must stay typed (no dynamic).
 if grep -RInE 'dynamic' lib/domain/repositories/ ; then
   echo "Untyped repository boundary found."
