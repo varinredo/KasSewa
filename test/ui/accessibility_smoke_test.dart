@@ -1,0 +1,61 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'package:kassewa/app.dart';
+import 'package:kassewa/domain/services/kassewa_service.dart';
+import 'package:kassewa/domain/models/kewajiban.dart';
+import 'package:kassewa/ui/core/app_theme.dart';
+import 'package:kassewa/ui/core/widgets/status_chip.dart';
+
+import '../helpers/fakes.dart';
+
+void main() {
+  testWidgets('StatusChip mengekspos label semantik', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: KasSewaTheme.light,
+        home: const Scaffold(body: StatusChip(status: StatusKewajiban.lunas)),
+      ),
+    );
+    expect(find.bySemanticsLabel('Status: Lunas'), findsOneWidget);
+    semantics.dispose();
+  });
+
+  testWidgets('aksi utama memiliki target sentuh minimal 48x48', (
+    tester,
+  ) async {
+    final service = KasSewaService(
+      repository: InMemoryKasSewaRepository(),
+      clock: FakeClock(DateTime(2026, 1, 15)),
+    );
+    await tester.pumpWidget(KasSewaApp(service: service));
+    await tester.pumpAndSettle();
+
+    final button = tester.getSize(
+      find.widgetWithText(FilledButton, 'Buat Perjanjian Sewa'),
+    );
+    expect(button.width, greaterThanOrEqualTo(48));
+    expect(button.height, greaterThanOrEqualTo(48));
+  });
+
+  testWidgets('text scaling 2.0 tidak overflow pada Beranda', (tester) async {
+    tester.view.physicalSize = const Size(360, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    tester.platformDispatcher.textScaleFactorTestValue = 2.0;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+    final service = KasSewaService(
+      repository: InMemoryKasSewaRepository(),
+      clock: FakeClock(DateTime(2026, 1, 15)),
+    );
+    await service.buatPerjanjianSewa(
+      tanggalMulai: DateTime(2026, 1, 1),
+      tarifPerPeriode: 600000,
+    );
+    await tester.pumpWidget(KasSewaApp(service: service));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
+}
