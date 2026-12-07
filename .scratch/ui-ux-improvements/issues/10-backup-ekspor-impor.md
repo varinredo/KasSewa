@@ -25,3 +25,4 @@
 ## Comments
 
 - 2026-12-07: Implementasi selesai di `0857483`. SettingsScreen memakai BackupFileGateway (injeksi multi-alias), ekspor memanggil simpanBackup, impor parse+ringkasan+konfirmasi replace-all, adapter platform LocalBackupFileGateway memakai file_picker. `sh scripts/check.sh` lulus (format, analyze, full test).
+- 2026-12-07: Perbaikan review di `7d294e7` (SnackBar sukses ikon+AppMotion, konfirmasi impor error-styled).
