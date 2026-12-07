@@ -33,3 +33,4 @@
 ## Comments
 
 - Commit `d3032bd`: riwayat **Pembayaran** dengan kartu nominal, rincian **Alokasi** expandable, edit/hapus terkonfirmasi, aksi `Alokasikan sisa`, dan widget test layar.
+- 2026-12-07: Perbaikan review di `678adc6` (pakai `SectionCard`, target sentuh 48, umpan balik `Alokasikan sisa` akurat, retry pemuatan nama **Kewajiban**, aksi responsif). `sh scripts/check.sh` lulus.
