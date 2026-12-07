@@ -68,7 +68,7 @@ class _AppShellState extends State<AppShell> {
       ),
       AppTab.tagihan => KewajibanListScreen(service: widget.service),
       AppTab.pembayaran => PembayaranListScreen(service: widget.service),
-      AppTab.servis => const ServisScreen(),
+      AppTab.servis => ServisScreen(service: widget.service),
       AppTab.pengaturan => SettingsScreen(
         service: widget.service,
         gateway: widget.gateway,
