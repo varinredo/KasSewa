@@ -24,3 +24,5 @@
 ## Comments
 
 - 2026-12-07: Implementasi selesai di `5c54da4`. `sh scripts/check.sh` lulus (format, analyze, full test). SettingsViewModel + UbahTarifDialog; section Perjanjian/Pengingat/Data; state nonaktif disabled; date picker + konfirmasi.
+
+- 2026-12-07: Perbaikan review di `6271ad5` (error inline reload, token spacing, validasi tarif dialog, hapus getter spekulatif, pesan load ramah).
