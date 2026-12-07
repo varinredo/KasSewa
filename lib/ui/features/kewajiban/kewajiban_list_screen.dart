@@ -145,11 +145,10 @@ class _KewajibanListScreenState extends State<KewajibanListScreen> {
             ),
           ),
           if (_filtered.isEmpty)
-            const Padding(
-              padding: EdgeInsets.all(AppSpacing.xl),
-              child: Center(
-                child: Text('Tidak ada Kewajiban untuk filter ini.'),
-              ),
+            const EmptyState(
+              icon: Icons.filter_list_off,
+              title: 'Tidak ada Kewajiban',
+              description: 'Tidak ada Kewajiban untuk filter ini.',
             )
           else
             for (final k in _filtered) _buildCard(k),
@@ -218,8 +217,8 @@ class _KewajibanListScreenState extends State<KewajibanListScreen> {
               ],
             ),
             AnimatedSize(
-              duration: const Duration(milliseconds: 220),
-              curve: Curves.easeOutCubic,
+              duration: AppMotion.expand,
+              curve: AppMotion.expandCurve,
               child: expanded
                   ? _buildDetail(k)
                   : const SizedBox(width: double.infinity, height: 0),
@@ -330,23 +329,55 @@ class _KewajibanListScreenState extends State<KewajibanListScreen> {
       ),
     );
     if (ok != true) return;
+    final nominal = int.tryParse(nominalCtrl.text.trim());
+    final alasan = alasanCtrl.text.trim();
+    if (nominal == null || nominal <= 0) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Nominal penyesuaian tidak valid')),
+        );
+      }
+      return;
+    }
+    if (alasan.isEmpty) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(const SnackBar(content: Text('Alasan wajib diisi')));
+      }
+      return;
+    }
     try {
       await widget.service.tambahPenyesuaian(
         kewajiban: k,
         tipe: tipe,
-        nominal: int.parse(nominalCtrl.text),
-        alasan: alasanCtrl.text,
-        catatan: catatanCtrl.text,
+        nominal: nominal,
+        alasan: alasan,
+        catatan: catatanCtrl.text.trim().isEmpty
+            ? null
+            : catatanCtrl.text.trim(),
       );
       await _muat();
       if (mounted) {
         _expanded.add(k.id);
         setState(() {});
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Row(
+              children: [
+                Icon(Icons.check_circle_outline),
+                SizedBox(width: AppSpacing.sm),
+                Text('Penyesuaian tersimpan'),
+              ],
+            ),
+            duration: AppMotion.snackBar,
+          ),
+        );
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(e.toString())));
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Gagal menyimpan Penyesuaian.')),
+        );
       }
     }
   }
