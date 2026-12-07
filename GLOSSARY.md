@@ -39,3 +39,7 @@ _Hindari_: Utang (terlalu umum)
 **Penyesuaian**:
 Perubahan nominal pada **Kewajiban** (potongan atau biaya tambahan) beserta alasannya, yang memengaruhi total tagihan periode.
 _Hindari_: Diskon (hanya satu arah), koreksi (terlalu generik)
+
+**Catatan Servis**:
+Satu kejadian perawatan mobil (perbaikan, servis rutin, ganti suku cadang) yang dicatat pemilik aplikasi, dengan biaya dan bukti opsional; dapat dikaitkan ke **Kewajiban** melalui **Penyesuaian**.
+_Hindari_: Perbaikan, maintenance
