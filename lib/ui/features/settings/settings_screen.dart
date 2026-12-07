@@ -1,11 +1,15 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../../domain/models/dashboard_state.dart';
 import '../../../domain/models/perjanjian_sewa.dart';
 import '../../../domain/services/kassewa_service.dart';
 import '../../core/formatters.dart';
 import '../../core/tokens.dart';
+import '../../core/widgets/confirm_dialog.dart';
+import '../../core/widgets/error_retry.dart';
 import '../../core/widgets/loading_view.dart';
+import '../../core/widgets/section_card.dart';
+import 'settings_view_model.dart';
+import 'ubah_tarif_dialog.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key, required this.service});
@@ -17,120 +21,104 @@ class SettingsScreen extends StatefulWidget {
 }
 
 class _SettingsScreenState extends State<SettingsScreen> {
-  PerjanjianSewa? _perjanjian;
-  bool _loading = true;
-  String? _error;
+  late final SettingsViewModel _vm;
 
   @override
   void initState() {
     super.initState();
-    _muat();
+    _vm = SettingsViewModel(service: widget.service);
+    _vm.addListener(_onChange);
+    _vm.muat();
   }
 
-  Future<void> _muat() async {
-    setState(() {
-      _loading = true;
-      _error = null;
-    });
-    try {
-      // access via dashboard? use service internal not exposed for active perjanjian.
-      // Use lihatDashboard to get perjanjian if active.
-      final d = await widget.service.lihatDashboard();
-      if (d is DashboardAktif) {
-        _perjanjian = d.perjanjian;
-      } else if (d is DashboardNonaktif) {
-        _perjanjian = d.perjanjian;
-      } else {
-        _perjanjian = null;
-      }
-    } catch (e) {
-      _error = e.toString();
-    } finally {
-      setState(() => _loading = false);
-    }
+  void _onChange() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void dispose() {
+    _vm.removeListener(_onChange);
+    _vm.dispose();
+    super.dispose();
   }
 
   Future<void> _nonaktifkan() async {
+    final perjanjian = _vm.perjanjian;
+    if (perjanjian == null || !perjanjian.aktif) return;
+    final mulai = DateTime(
+      perjanjian.tanggalMulai.year,
+      perjanjian.tanggalMulai.month,
+      perjanjian.tanggalMulai.day,
+    );
+    final hariIni = DateTime.now();
+    final today = DateTime(hariIni.year, hariIni.month, hariIni.day);
+    final initial = today.isBefore(mulai) ? mulai : today;
+
     final picked = await showDatePicker(
       context: context,
-      initialDate: DateTime.now(),
-      firstDate: DateTime(2000),
+      initialDate: initial,
+      firstDate: mulai,
       lastDate: DateTime(2100),
       helpText: 'Tanggal berakhir',
     );
-    if (picked == null) return;
-    try {
-      await widget.service.nonaktifkanPerjanjianSewa(tanggalBerakhir: picked);
-      await _muat();
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Perjanjian dinonaktifkan')),
-        );
-      }
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(e.toString())));
-      }
+    if (picked == null || !mounted) return;
+
+    final ok = await ConfirmDialog.show(
+      context,
+      title: 'Nonaktifkan Perjanjian?',
+      message:
+          'Perjanjian Sewa akan ditandai nonaktif per ${formatTanggal(picked)}. '
+          'Setelah itu tarif dan status tidak bisa diubah.',
+      confirmLabel: 'Nonaktifkan',
+      destructive: true,
+    );
+    if (!ok || !mounted) return;
+
+    final error = await _vm.nonaktifkanPerjanjianSewa(tanggalBerakhir: picked);
+    if (!mounted) return;
+    if (error != null) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(error)));
+      return;
     }
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Row(
+          children: [
+            Icon(Icons.check_circle_outline),
+            SizedBox(width: AppSpacing.sm),
+            Text('Perjanjian Sewa dinonaktifkan.'),
+          ],
+        ),
+        duration: AppMotion.snackBar,
+      ),
+    );
   }
 
   Future<void> _ubahTarif() async {
-    final tarifCtrl = TextEditingController();
-    final tanggalCtrl = TextEditingController();
-    final ok = await showDialog<bool>(
+    final perjanjian = _vm.perjanjian;
+    if (perjanjian == null || !perjanjian.aktif) return;
+    final berhasil = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Ubah Tarif'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              controller: tarifCtrl,
-              decoration: const InputDecoration(labelText: 'Tarif baru'),
-              keyboardType: TextInputType.number,
-            ),
-            TextField(
-              controller: tanggalCtrl,
-              decoration: const InputDecoration(
-                labelText: 'Tanggal berlaku (YYYY-MM-DD)',
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Batal'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Simpan'),
-          ),
-        ],
+      builder: (_) => UbahTarifDialog(
+        perjanjian: perjanjian,
+        onSimpan: (tarifBaru, tanggalBerlaku) =>
+            _vm.ubahTarif(tarifBaru: tarifBaru, tanggalBerlaku: tanggalBerlaku),
       ),
     );
-    if (ok != true) return;
-    try {
-      final tarif = int.parse(tarifCtrl.text);
-      final parts = tanggalCtrl.text.split('-');
-      final tanggal = DateTime(
-        int.parse(parts[0]),
-        int.parse(parts[1]),
-        int.parse(parts[2]),
-      );
-      await widget.service.ubahTarif(tarifBaru: tarif, tanggalBerlaku: tanggal);
-      await _muat();
-      if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(const SnackBar(content: Text('Tarif diubah')));
-      }
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(e.toString())));
-      }
-    }
+    if (berhasil != true || !mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Row(
+          children: [
+            Icon(Icons.check_circle_outline),
+            SizedBox(width: AppSpacing.sm),
+            Text('Tarif berhasil diubah.'),
+          ],
+        ),
+        duration: AppMotion.snackBar,
+      ),
+    );
   }
 
   Future<void> _aturPengingat() async {
@@ -205,51 +193,180 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    if (_loading) {
-      return const Scaffold(body: LoadingView(message: 'Memuat Pengaturan...'));
-    }
     return Scaffold(
       appBar: AppBar(title: const Text('Pengaturan')),
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.all(AppSpacing.lg),
+      body: SafeArea(child: _buildBody()),
+    );
+  }
+
+  Widget _buildBody() {
+    if (_vm.loading && _vm.perjanjian == null) {
+      return const LoadingView(message: 'Memuat Pengaturan...');
+    }
+    if (_vm.loadError != null && _vm.perjanjian == null) {
+      return ErrorRetry(details: _vm.loadError, onRetry: _vm.muat);
+    }
+    return ListView(
+      padding: const EdgeInsets.all(AppSpacing.lg),
+      children: [
+        _buildPerjanjianSection(),
+        const SizedBox(height: AppSpacing.lg),
+        _buildPengingatSection(),
+        const SizedBox(height: AppSpacing.lg),
+        _buildDataSection(),
+      ],
+    );
+  }
+
+  Widget _buildPerjanjianSection() {
+    final perjanjian = _vm.perjanjian;
+    return SectionCard(
+      title: 'Perjanjian',
+      child: perjanjian == null
+          ? const Text('Belum ada Perjanjian Sewa.')
+          : _buildIsiPerjanjian(perjanjian),
+    );
+  }
+
+  Widget _buildIsiPerjanjian(PerjanjianSewa perjanjian) {
+    final theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
           children: [
-            if (_perjanjian != null) ...[
-              Text(
-                'Perjanjian aktif',
-                style: Theme.of(context).textTheme.titleMedium,
+            Text(
+              'Status',
+              style: theme.textTheme.bodyMedium?.copyWith(
+                fontWeight: FontWeight.w600,
               ),
-              Text('Mulai: ${formatTanggal(_perjanjian!.tanggalMulai)}'),
-              Text('Tarif: ${formatRupiah(_perjanjian!.tarifPerPeriode)}'),
-              const SizedBox(height: AppSpacing.lg),
-              FilledButton(
-                onPressed: _perjanjian!.aktif ? _nonaktifkan : null,
-                child: const Text('Nonaktifkan Perjanjian'),
-              ),
-              const SizedBox(height: AppSpacing.sm),
-              FilledButton(
-                onPressed: _ubahTarif,
-                child: const Text('Ubah Tarif'),
-              ),
-              const SizedBox(height: AppSpacing.sm),
-            ],
-            FilledButton(
-              onPressed: _aturPengingat,
-              child: const Text('Pengaturan Pengingat'),
             ),
-            const SizedBox(height: AppSpacing.sm),
-            FilledButton(
-              onPressed: _backup,
-              child: const Text('Ekspor Backup'),
-            ),
-            if (_error != null) ...[
-              const SizedBox(height: AppSpacing.sm),
-              Text(
-                _error!,
-                style: TextStyle(color: Theme.of(context).colorScheme.error),
-              ),
-            ],
+            const Spacer(),
+            _StatusPerjanjian(aktif: perjanjian.aktif),
           ],
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        _baris('Mulai', formatTanggal(perjanjian.tanggalMulai)),
+        if (perjanjian.tanggalBerakhir != null)
+          _baris('Berakhir', formatTanggal(perjanjian.tanggalBerakhir!)),
+        _baris(
+          'Tarif',
+          '${formatRupiah(perjanjian.tarifPerPeriode)} / Periode Sewa',
+          amount: true,
+        ),
+        const SizedBox(height: AppSpacing.lg),
+        OutlinedButton.icon(
+          onPressed: perjanjian.aktif ? _ubahTarif : null,
+          icon: const Icon(Icons.edit_outlined),
+          label: const Text('Ubah Tarif'),
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        OutlinedButton.icon(
+          onPressed: perjanjian.aktif ? _nonaktifkan : null,
+          style: OutlinedButton.styleFrom(
+            foregroundColor: theme.colorScheme.error,
+          ),
+          icon: const Icon(Icons.event_busy_outlined),
+          label: const Text('Nonaktifkan Perjanjian'),
+        ),
+        if (!perjanjian.aktif) ...[
+          const SizedBox(height: AppSpacing.sm),
+          Text(
+            'Perjanjian Sewa sudah nonaktif. Perubahan tarif dan status tidak tersedia.',
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _buildPengingatSection() {
+    return SectionCard(
+      title: 'Pengingat',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Text('Atur jam pengingat harian untuk Kewajiban.'),
+          const SizedBox(height: AppSpacing.sm),
+          OutlinedButton.icon(
+            onPressed: _aturPengingat,
+            icon: const Icon(Icons.notifications_outlined),
+            label: const Text('Pengaturan Pengingat'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildDataSection() {
+    return SectionCard(
+      title: 'Data',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          OutlinedButton.icon(
+            onPressed: _backup,
+            icon: const Icon(Icons.upload_file_outlined),
+            label: const Text('Ekspor Backup'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _baris(String label, String value, {bool amount = false}) {
+    final style = amount
+        ? AppTypography.tabularFigures(const TextStyle())
+        : null;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: 110,
+            child: Text(
+              label,
+              style: const TextStyle(fontWeight: FontWeight.w600),
+            ),
+          ),
+          Expanded(child: Text(value, style: style)),
+        ],
+      ),
+    );
+  }
+}
+
+class _StatusPerjanjian extends StatelessWidget {
+  const _StatusPerjanjian({required this.aktif});
+
+  final bool aktif;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return Semantics(
+      label: 'Status Perjanjian: ${aktif ? 'Aktif' : 'Nonaktif'}',
+      child: Container(
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.md,
+          vertical: AppSpacing.xs,
+        ),
+        decoration: BoxDecoration(
+          color: aktif
+              ? scheme.primaryContainer
+              : scheme.surfaceContainerHighest,
+          borderRadius: BorderRadius.circular(AppRadius.chip),
+        ),
+        child: Text(
+          aktif ? 'Aktif' : 'Nonaktif',
+          style: theme.textTheme.labelSmall?.copyWith(
+            color: aktif ? scheme.onPrimaryContainer : scheme.onSurfaceVariant,
+            fontWeight: FontWeight.w600,
+          ),
         ),
       ),
     );
