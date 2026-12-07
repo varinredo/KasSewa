@@ -34,7 +34,7 @@ class SettingsViewModel extends ChangeNotifier {
         DashboardButuhSetup() => null,
       };
     } catch (e) {
-      _loadError = e.toString();
+      _loadError = _pesanRamah(e);
     } finally {
       _loading = false;
       notifyListeners();

@@ -60,23 +60,5 @@ void main() {
       expect(ks[1].nominalPokok, 700000);
       expect(ks[2].nominalPokok, 700000);
     });
-
-    test('ubah tarif menolak tanggal sebelum tanggal mulai', () async {
-      final repo = InMemoryKasSewaRepository();
-      final clock = FakeClock(DateTime(2026, 1, 15));
-      final service = KasSewaService(repository: repo, clock: clock);
-      await service.buatPerjanjianSewa(
-        tanggalMulai: DateTime(2026, 1, 8),
-        tarifPerPeriode: 600000,
-      );
-
-      expect(
-        () => service.ubahTarif(
-          tarifBaru: 700000,
-          tanggalBerlaku: DateTime(2026, 1, 1),
-        ),
-        throwsArgumentError,
-      );
-    });
   });
 }

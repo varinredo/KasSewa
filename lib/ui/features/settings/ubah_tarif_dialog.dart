@@ -66,7 +66,10 @@ class _UbahTarifDialogState extends State<UbahTarifDialog> {
   Future<void> _simpan() async {
     if (!(_formKey.currentState?.validate() ?? false)) return;
     final tarif = parseRupiah(_tarifController.text);
-    if (tarif == null || tarif <= 0) return;
+    if (tarif == null || tarif <= 0) {
+      setState(() => _error = 'Tarif wajib diisi dan lebih dari 0.');
+      return;
+    }
     if (_tanggalBerlaku.isBefore(_tanggalMulai)) {
       setState(
         () => _error = 'Tanggal berlaku tidak boleh sebelum tanggal mulai.',
@@ -144,11 +147,7 @@ class _UbahTarifDialogState extends State<UbahTarifDialog> {
         FilledButton(
           onPressed: _menyimpan ? null : _simpan,
           child: _menyimpan
-              ? const SizedBox(
-                  height: 20,
-                  width: 20,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                )
+              ? const CircularProgressIndicator(strokeWidth: 2)
               : const Text('Simpan'),
         ),
       ],

@@ -200,6 +200,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   Widget _buildBody() {
+    final theme = Theme.of(context);
     if (_vm.loading && _vm.perjanjian == null) {
       return const LoadingView(message: 'Memuat Pengaturan...');
     }
@@ -209,6 +210,28 @@ class _SettingsScreenState extends State<SettingsScreen> {
     return ListView(
       padding: const EdgeInsets.all(AppSpacing.lg),
       children: [
+        if (_vm.loadError != null) ...[
+          SectionCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  _vm.loadError!,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: theme.colorScheme.error,
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                OutlinedButton.icon(
+                  onPressed: _vm.muat,
+                  icon: const Icon(Icons.refresh),
+                  label: const Text('Coba lagi'),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: AppSpacing.lg),
+        ],
         _buildPerjanjianSection(),
         const SizedBox(height: AppSpacing.lg),
         _buildPengingatSection(),
@@ -317,22 +340,22 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   Widget _baris(String label, String value, {bool amount = false}) {
-    final style = amount
-        ? AppTypography.tabularFigures(const TextStyle())
-        : null;
+    final theme = Theme.of(context);
+    final labelStyle = theme.textTheme.bodyMedium?.copyWith(
+      fontWeight: FontWeight.w600,
+    );
+    final valueStyle = amount
+        ? AppTypography.tabularFigures(
+            theme.textTheme.bodyMedium ?? const TextStyle(),
+          )
+        : theme.textTheme.bodyMedium;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SizedBox(
-            width: 110,
-            child: Text(
-              label,
-              style: const TextStyle(fontWeight: FontWeight.w600),
-            ),
-          ),
-          Expanded(child: Text(value, style: style)),
+          SizedBox(width: 108, child: Text(label, style: labelStyle)),
+          Expanded(child: Text(value, style: valueStyle)),
         ],
       ),
     );
