@@ -4,7 +4,7 @@
 
 **Blocked by:** 06 — Riwayat Kewajiban filter & detail
 
-**Status:** ready-for-agent
+**Status:** done
 
 ## Canonical API
 - Model: `Penyesuaian`, `TipePenyesuaian` (yang sudah ada).
@@ -13,11 +13,15 @@
 
 ## Acceptance criteria
 
-- [ ] Dialog tambah mendukung tipe `Potongan` dan `Biaya Tambahan`.
-- [ ] Nominal memakai `MoneyField`; alasan wajib; catatan opsional.
-- [ ] **Penyesuaian** yang sudah ada bisa diedit dengan nilai terisi.
-- [ ] Hapus **Penyesuaian** memakai dialog konfirmasi.
-- [ ] Setelah tambah/edit/hapus, total, sisa, dan status **Kewajiban** langsung diperbarui.
-- [ ] Error validasi tampil inline di dialog.
-- [ ] Widget test mencakup tambah, edit, dan hapus dengan konfirmasi.
-- [ ] Tes domain memverifikasi recalculation setelah perubahan **Penyesuaian**.
+- [x] Dialog tambah mendukung tipe `Potongan` dan `Biaya Tambahan`.
+- [x] Nominal memakai `MoneyField`; alasan wajib; catatan opsional.
+- [x] **Penyesuaian** yang sudah ada bisa diedit dengan nilai terisi.
+- [x] Hapus **Penyesuaian** memakai dialog konfirmasi.
+- [x] Setelah tambah/edit/hapus, total, sisa, dan status **Kewajiban** langsung diperbarui.
+- [x] Error validasi tampil inline di dialog.
+- [x] Widget test mencakup tambah, edit, dan hapus dengan konfirmasi.
+- [x] Tes domain memverifikasi recalculation setelah perubahan **Penyesuaian**.
+
+## Comments
+
+- 2026-12-07: Implementasi selesai. Dialog `Penyesuaian` dengan `MoneyField`, validasi inline, tanggal, prefill edit, aksi edit/hapus per baris, `ConfirmDialog` destruktif, dan reload total/sisa/status. `sh scripts/check.sh` lulus. Commit `f318cd8`.
