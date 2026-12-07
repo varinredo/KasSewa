@@ -25,3 +25,5 @@
 ## Comments
 
 - 0f55367: quality gate aksesibilitas & state polish — perbaikan overflow text scaling, touch target 48, snackbar konsisten, iconButtonTheme.
+- dad13b8: review fixes — touch target kewajiban, snackbar a11y konsisten.
+- 83dc1dc: test(ui): accessibility smoke.
