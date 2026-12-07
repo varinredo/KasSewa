@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:kassewa/app.dart';
+import 'package:kassewa/domain/services/izin_notifikasi.dart';
 import 'package:kassewa/domain/services/kassewa_service.dart';
 import 'package:kassewa/ui/core/widgets/date_field.dart';
 import 'package:kassewa/ui/core/widgets/money_field.dart';
@@ -20,7 +21,7 @@ Future<void> _bukaSetup(
   WidgetTester tester,
   KasSewaService service, {
   VoidCallback? onSelesai,
-  Future<bool> Function()? mintaIzinNotifikasi,
+  IzinNotifikasiGateway? izinNotifikasi,
 }) async {
   await tester.pumpWidget(
     MaterialApp(
@@ -34,7 +35,7 @@ Future<void> _bukaSetup(
                     service: service,
                     onSelesai: onSelesai ?? () {},
                     clock: FakeClock(_tetap),
-                    mintaIzinNotifikasi: mintaIzinNotifikasi,
+                    izinNotifikasi: izinNotifikasi,
                   ),
                 ),
               ),
@@ -176,7 +177,7 @@ void main() {
         tester,
         _service(repo),
         onSelesai: () => selesai = true,
-        mintaIzinNotifikasi: () async => false,
+        izinNotifikasi: _FakeIzinNotifikasi(StatusIzinNotifikasi.ditolak),
       );
       await _keLangkahTarif(tester);
       await tester.tap(find.widgetWithText(FilledButton, 'Lanjut'));
@@ -214,7 +215,7 @@ void main() {
       tester,
       _service(repo),
       onSelesai: () => selesai = true,
-      mintaIzinNotifikasi: () async => true,
+      izinNotifikasi: _FakeIzinNotifikasi(StatusIzinNotifikasi.diizinkan),
     );
     await _keLangkahTarif(tester);
     await tester.tap(find.widgetWithText(FilledButton, 'Lanjut'));
@@ -277,4 +278,16 @@ void main() {
     expect(find.text('Sewa dibuat'), findsOneWidget);
     expect(find.text('Belum ada Perjanjian Sewa'), findsNothing);
   });
+}
+
+class _FakeIzinNotifikasi implements IzinNotifikasiGateway {
+  _FakeIzinNotifikasi(this.status);
+
+  final StatusIzinNotifikasi status;
+
+  @override
+  Future<StatusIzinNotifikasi> minta() async => status;
+
+  @override
+  Future<void> bukaPengaturanSistem() async {}
 }

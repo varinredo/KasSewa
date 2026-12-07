@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../domain/models/dashboard_state.dart';
 import '../../../domain/models/kewajiban.dart';
+import '../../../domain/services/izin_notifikasi.dart';
 import '../../../domain/services/kassewa_service.dart';
 import '../../core/app_tab.dart';
 import '../../core/formatters.dart';
@@ -21,10 +22,12 @@ class HomeScreen extends StatefulWidget {
     super.key,
     required this.service,
     required this.onPilihTab,
+    this.izinNotifikasi,
   });
 
   final KasSewaService service;
   final ValueChanged<AppTab> onPilihTab;
+  final IzinNotifikasiGateway? izinNotifikasi;
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -58,6 +61,7 @@ class _HomeScreenState extends State<HomeScreen> {
         builder: (_) => SetupScreen(
           service: widget.service,
           onSelesai: () => Navigator.of(context).pop(),
+          izinNotifikasi: widget.izinNotifikasi,
         ),
       ),
     );

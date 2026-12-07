@@ -1,7 +1,7 @@
-import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../domain/services/clock.dart';
+import '../../../domain/services/izin_notifikasi.dart';
 import '../../../domain/services/kassewa_service.dart';
 import '../../core/content_width.dart';
 import '../../core/formatters.dart';
@@ -21,16 +21,16 @@ class SetupScreen extends StatefulWidget {
     required this.service,
     required this.onSelesai,
     this.clock,
-    this.mintaIzinNotifikasi,
+    this.izinNotifikasi,
   });
 
   final KasSewaService service;
   final VoidCallback onSelesai;
   final Clock? clock;
 
-  /// Seam izin notifikasi; default memakai platform. Test menyuntikkan hasil
-  /// palsu untuk mensimulasikan izin ditolak (SCR-03).
-  final Future<bool> Function()? mintaIzinNotifikasi;
+  /// Seam izin notifikasi. Test menyuntikkan gateway palsu untuk
+  /// mensimulasikan izin ditolak (SCR-03).
+  final IzinNotifikasiGateway? izinNotifikasi;
 
   @override
   State<SetupScreen> createState() => _SetupScreenState();
@@ -41,7 +41,9 @@ class _SetupScreenState extends State<SetupScreen> {
   final _tarifController = TextEditingController();
   final _mobilController = TextEditingController();
   final _pemberiSewaController = TextEditingController();
-  final _plugin = FlutterLocalNotificationsPlugin();
+
+  IzinNotifikasiGateway get _izin =>
+      widget.izinNotifikasi ?? const IzinNotifikasiDiizinkan();
 
   @override
   void initState() {
@@ -72,28 +74,12 @@ class _SetupScreenState extends State<SetupScreen> {
     _vm.lanjut();
   }
 
-  Future<bool> _mintaIzin() async {
-    final custom = widget.mintaIzinNotifikasi;
-    if (custom != null) return custom();
-    try {
-      final android = _plugin
-          .resolvePlatformSpecificImplementation<
-            AndroidFlutterLocalNotificationsPlugin
-          >();
-      if (android == null) return true;
-      return await android.requestNotificationsPermission() ?? true;
-    } catch (_) {
-      // Platform tidak tersedia: jangan menghalangi alur inti.
-      return true;
-    }
-  }
-
   Future<void> _mulai() async {
     if (_vm.saving) return;
     if (_vm.pengingatAktif) {
-      final granted = await _mintaIzin();
+      final status = await _izin.minta();
       if (!mounted) return;
-      if (!granted) {
+      if (status != StatusIzinNotifikasi.diizinkan) {
         _vm.catatIzinDitolak();
         return;
       }

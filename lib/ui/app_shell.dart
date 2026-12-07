@@ -72,6 +72,7 @@ class _AppShellState extends State<AppShell> {
       AppTab.beranda => HomeScreen(
         service: widget.service,
         onPilihTab: _pilihTab,
+        izinNotifikasi: widget.izinNotifikasi,
       ),
       AppTab.tagihan => KewajibanListScreen(service: widget.service),
       AppTab.pembayaran => PembayaranListScreen(service: widget.service),
