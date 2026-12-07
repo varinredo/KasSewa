@@ -25,3 +25,4 @@
 ## Comments
 
 - 2026-12-07: Implementasi selesai. Dialog `Penyesuaian` dengan `MoneyField`, validasi inline, tanggal, prefill edit, aksi edit/hapus per baris, `ConfirmDialog` destruktif, dan reload total/sisa/status. `sh scripts/check.sh` lulus. Commit `f318cd8`.
+- 2026-12-07: Perbaikan review di `176ca4f` (snackbar sukses hanya setelah refresh berhasil, label tipe terpusat, duplikasi dialog dihapus, catatan nullable, urutan field sesuai desain). `sh scripts/check.sh` lulus.
