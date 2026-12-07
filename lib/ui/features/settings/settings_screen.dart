@@ -199,7 +199,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
       await widget._gateway.simpanBackup(backup);
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Backup diekspor: ${backup.versi}')),
+        SnackBar(
+          content: Row(
+            children: [
+              const Icon(Icons.check_circle_outline),
+              const SizedBox(width: AppSpacing.sm),
+              Text('Backup diekspor: ${backup.versi}'),
+            ],
+          ),
+          duration: AppMotion.snackBar,
+        ),
       );
     } catch (e) {
       if (!mounted) return;
@@ -249,6 +258,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
               child: const Text('Batal'),
             ),
             FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor: Theme.of(context).colorScheme.error,
+                foregroundColor: Theme.of(context).colorScheme.onError,
+              ),
               onPressed: () => Navigator.of(ctx).pop(true),
               child: const Text('Impor'),
             ),
@@ -260,7 +273,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
       await _vm.muat(tampilkanLoading: false);
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Backup berhasil diimpor: ${backup.versi}')),
+        SnackBar(
+          content: Row(
+            children: [
+              const Icon(Icons.check_circle_outline),
+              const SizedBox(width: AppSpacing.sm),
+              Text('Backup berhasil diimpor: ${backup.versi}'),
+            ],
+          ),
+          duration: AppMotion.snackBar,
+        ),
       );
     } catch (e) {
       if (!mounted) return;
