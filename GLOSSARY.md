@@ -24,12 +24,17 @@ Tagihan untuk 1 **Periode Sewa** pada **Perjanjian Sewa**, dengan nominal yang h
 _Hindari_: Invoice
 _UI_: Tagihan
 
+**Jatuh Tempo**:
+Hari terakhir **Periode Sewa** tempat **Kewajiban** berada; setelah tanggal itu lewat, sisa **Kewajiban** yang belum lunas menjadi **Tunggakan**.
+_Hindari_: Due date, deadline
+_UI_: Jatuh tempo
+
 **Pembayaran**:
 Catatan uang yang benar-benar dibayarkan pemilik aplikasi pada tanggal tertentu untuk memenuhi satu atau lebih **Kewajiban**.
 _Hindari_: Transaksi (terlalu generik), cicilan (mengunci makna)
 
 **Bukti Foto**:
-Foto yang dilampirkan pada **Pembayaran** atau **Penyesuaian** sebagai bukti pencatatan.
+Foto yang dilampirkan pada **Pembayaran**, **Penyesuaian**, atau **Catatan Servis** sebagai bukti pencatatan.
 _Hindari_: Struk, receipt (belum tentu ada)
 _UI_: Foto Bukti
 
@@ -43,7 +48,7 @@ Sisa nominal **Kewajiban** yang sudah jatuh tempo tetapi belum lunas.
 _Hindari_: Utang (terlalu umum)
 
 **Penyesuaian**:
-Perubahan nominal pada **Kewajiban** (potongan atau biaya tambahan) beserta alasannya, yang memengaruhi total tagihan periode.
+Perubahan nominal pada **Kewajiban** (potongan atau biaya tambahan) beserta alasannya, yang memengaruhi total tagihan periode. Bila berasal dari **Catatan Servis**, penyesuaian tetap terikat pada catatan itu.
 _Hindari_: Diskon (hanya satu arah), koreksi (terlalu generik)
 
 **Catatan Servis**:

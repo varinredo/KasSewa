@@ -4,7 +4,8 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** wontfix
+Superseded by: `.scratch/design-system-conformance` (DESIGN.md). Jangan diimplementasikan.
 
 ## Acceptance criteria
 

@@ -1,6 +1,8 @@
 # Catatan Servis — Riwayat Perawatan Mobil + Tautan ke Kewajiban
 
-Status: ready-for-agent
+Status: wontfix
+
+> Superseded by `.scratch/design-system-conformance` (DESIGN.md). Arah 1:N tanpa sinkronisasi diganti 1:1 dengan sinkronisasi.
 
 ## Problem Statement
 

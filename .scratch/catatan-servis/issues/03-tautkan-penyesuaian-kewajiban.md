@@ -4,7 +4,8 @@
 
 **Blocked by:** 01 - Catatan Servis tercatat & tampil di riwayat
 
-**Status:** ready-for-agent
+**Status:** wontfix
+Superseded by: `.scratch/design-system-conformance` (DESIGN.md). Jangan diimplementasikan.
 
 ## Acceptance criteria
 
