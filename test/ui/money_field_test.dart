@@ -103,6 +103,30 @@ void main() {
     controller.dispose();
   });
 
+  testWidgets('menolak nilai terisi yang melebihi 9 digit', (
+    WidgetTester tester,
+  ) async {
+    final controller = TextEditingController(text: '1.000.000.000');
+    final formKey = GlobalKey<FormState>();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Form(
+            key: formKey,
+            child: MoneyField(controller: controller),
+          ),
+        ),
+      ),
+    );
+
+    expect(formKey.currentState!.validate(), isFalse);
+    await tester.pump();
+
+    expect(find.text('Nominal maksimal 9 digit.'), findsOneWidget);
+
+    controller.dispose();
+  });
+
   testWidgets('disabled tidak bisa diisi', (WidgetTester tester) async {
     final controller = TextEditingController();
     await tester.pumpWidget(

@@ -57,6 +57,9 @@ class MoneyField extends StatelessWidget {
     if (nominal == null || nominal <= 0) {
       return 'Nominal harus lebih dari 0.';
     }
+    if (nominal > 999999999) {
+      return 'Nominal maksimal 9 digit.';
+    }
     return null;
   }
 }
