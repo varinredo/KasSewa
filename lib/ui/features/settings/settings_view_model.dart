@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../../../domain/models/dashboard_state.dart';
+import '../../../domain/models/pengaturan_pengingat.dart';
 import '../../../domain/models/perjanjian_sewa.dart';
 import '../../../domain/services/kassewa_service.dart';
 
@@ -11,6 +12,9 @@ class SettingsViewModel extends ChangeNotifier {
 
   PerjanjianSewa? _perjanjian;
   PerjanjianSewa? get perjanjian => _perjanjian;
+
+  PengaturanPengingat? _pengaturan;
+  PengaturanPengingat? get pengaturan => _pengaturan;
 
   bool _loading = true;
   bool get loading => _loading;
@@ -33,6 +37,7 @@ class SettingsViewModel extends ChangeNotifier {
         DashboardNonaktif(:final perjanjian) => perjanjian,
         DashboardButuhSetup() => null,
       };
+      _pengaturan = await _service.ambilPengaturanPengingat();
     } catch (e) {
       _loadError = _pesanRamah(e);
     } finally {
@@ -65,6 +70,21 @@ class SettingsViewModel extends ChangeNotifier {
         tanggalBerakhir: tanggalBerakhir,
       );
       await muat(tampilkanLoading: false);
+      return null;
+    } catch (e) {
+      return _pesanRamah(e);
+    }
+  }
+
+  Future<String?> aturPengingat({bool? aktif, int? jam, int? menit}) async {
+    try {
+      final p = await _service.aturPengingat(
+        aktif: aktif,
+        jam: jam,
+        menit: menit,
+      );
+      _pengaturan = p;
+      notifyListeners();
       return null;
     } catch (e) {
       return _pesanRamah(e);

@@ -23,6 +23,12 @@ class _AppShellState extends State<AppShell> {
   AppTab _tab = AppTab.beranda;
   int _reloadEpoch = 0;
 
+  @override
+  void initState() {
+    super.initState();
+    widget.service.sinkronkanPengingat();
+  }
+
   void _pilihTab(AppTab tab) {
     setState(() {
       _tab = tab;

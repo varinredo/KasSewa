@@ -66,3 +66,5 @@ Hanya `tanggalBayar`, `nominal`, `alokasi`, `catatan`, `buktiFoto`. Alias `tangg
 
 ## Service (`KasSewaService`)
 - `aturPengingat({aktif, jam, menit})`, `eligibilitasPengingat(Kewajiban, DateTime)`.
+- `sinkronkanPengingat()` (idempotent) menyinkronkan jadwal pengingat untuk semua **Kewajiban**.
+- Constructor menerima `scheduler`/`pengingatScheduler`/`reminderScheduler` opsional (`PengingatScheduler?`).

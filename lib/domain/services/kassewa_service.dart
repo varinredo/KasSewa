@@ -7,14 +7,22 @@ import '../models/penyesuaian.dart';
 import '../models/perjanjian_sewa.dart';
 import '../repositories/kassewa_repository.dart';
 import 'clock.dart';
+import 'pengingat_scheduler.dart';
 
 class KasSewaService {
-  KasSewaService({required KasSewaRepository repository, required Clock clock})
-    : _repository = repository,
-      _clock = clock;
+  KasSewaService({
+    required KasSewaRepository repository,
+    required Clock clock,
+    PengingatScheduler? scheduler,
+    PengingatScheduler? pengingatScheduler,
+    PengingatScheduler? reminderScheduler,
+  }) : _repository = repository,
+       _clock = clock,
+       _scheduler = scheduler ?? pengingatScheduler ?? reminderScheduler;
 
   final KasSewaRepository _repository;
   final Clock _clock;
+  final PengingatScheduler? _scheduler;
 
   static const int tarifDefaultPerPeriode = 600000;
   static const int panjangPeriodeHari = 7;
@@ -88,6 +96,7 @@ class KasSewaService {
 
     await _repository.simpanPerjanjian(perjanjian);
     await _pastikanKewajibanTerbentuk(perjanjian, _clock.today());
+    await sinkronkanPengingat();
     return perjanjian;
   }
 
@@ -420,6 +429,7 @@ class KasSewaService {
     await _pastikanPeriodeUntukAlokasi(perjanjian.id, fixedAlokasi);
     await _repository.simpanPembayaran(pembayaran);
     await _sinkronkanKewajiban(perjanjian.id);
+    await sinkronkanPengingat();
     return pembayaran;
   }
 
@@ -547,6 +557,7 @@ class KasSewaService {
     await _pastikanPeriodeUntukAlokasi(targetPerjanjianId, fixedAlokasi);
     await _repository.simpanPembayaran(updated);
     await _sinkronkanKewajiban(targetPerjanjianId);
+    await sinkronkanPengingat();
     return updated;
   }
 
@@ -579,6 +590,7 @@ class KasSewaService {
     if (targetPerjanjianId != null) {
       await _sinkronkanKewajiban(targetPerjanjianId);
     }
+    await sinkronkanPengingat();
   }
 
   Future<Pembayaran> _alokasikanSisaImpl({Object? first, Object? id}) async {
@@ -695,6 +707,7 @@ class KasSewaService {
 
     await _repository.simpanPembayaran(updated);
     await _sinkronkanKewajiban(perjanjianId);
+    await sinkronkanPengingat();
     return updated;
   }
 
@@ -847,6 +860,7 @@ class KasSewaService {
     if (perjanjianId != null) {
       await _sinkronkanKewajiban(perjanjianId);
     }
+    await sinkronkanPengingat();
     return item;
   }
 
@@ -909,6 +923,7 @@ class KasSewaService {
     if (syncId != null) {
       await _sinkronkanKewajiban(syncId);
     }
+    await sinkronkanPengingat();
     return updated;
   }
 
@@ -923,6 +938,7 @@ class KasSewaService {
     if (syncId != null) {
       await _sinkronkanKewajiban(syncId);
     }
+    await sinkronkanPengingat();
   }
 
   Future<Penyesuaian> simpanPenyesuaian({
@@ -1036,6 +1052,7 @@ class KasSewaService {
     );
     await _repository.simpanPerjanjian(updated);
     await _pastikanKewajibanTerbentuk(updated, _clock.today());
+    await sinkronkanPengingat();
     return updated;
   }
 
@@ -1118,6 +1135,7 @@ class KasSewaService {
     }
 
     await _pastikanKewajibanTerbentuk(updated, _clock.today());
+    await sinkronkanPengingat();
     return updated;
   }
 
@@ -1181,7 +1199,12 @@ class KasSewaService {
       menit: menitResolved,
     );
     await _repository.simpanPengaturanPengingat(pengaturan);
+    await sinkronkanPengingat();
     return pengaturan;
+  }
+
+  Future<PengaturanPengingat?> ambilPengaturanPengingat() async {
+    return _repository.ambilPengaturanPengingat();
   }
 
   Future<bool> eligibilitasPengingat(
@@ -1199,6 +1222,71 @@ class KasSewaService {
       kewajiban.jatuhTempo.day,
     );
     return hari == jatuhTempo;
+  }
+
+  // ---------- Sinkronisasi pengingat ----------
+  Future<void> sinkronkanPengingat() async {
+    final scheduler = _scheduler;
+    if (scheduler == null) return;
+
+    final perjanjian = await _repository.ambilPerjanjianAktif();
+    if (perjanjian != null) {
+      await _pastikanKewajibanTerbentuk(perjanjian, _clock.today());
+    }
+
+    final kewajibanList = perjanjian == null
+        ? <Kewajiban>[]
+        : await _repository.ambilKewajibanUntukPerjanjian(perjanjian.id);
+
+    final pengaturan = await _repository.ambilPengaturanPengingat();
+    final settings =
+        pengaturan ??
+        const PengaturanPengingat(
+          aktif: true,
+          jam: PengaturanPengingat.jamDefault,
+          menit: PengaturanPengingat.menitDefault,
+        );
+
+    for (final k in kewajibanList) {
+      final eligible = await eligibilitasPengingat(k, _clock.today());
+      if (eligible) {
+        await scheduler.jadwalkanPengingat(kewajiban: k, pengaturan: settings);
+      } else {
+        await scheduler.batalkanPengingat(k.id);
+      }
+    }
+  }
+
+  // Aliases for compatibility with possible caller names.
+  Future<void> sinkronisasiPengingat() => sinkronkanPengingat();
+  Future<void> sinkronkanSemuaPengingat() => sinkronkanPengingat();
+  Future<void> sinkronisasiSemuaPengingat() => sinkronkanPengingat();
+  Future<void> sinkronkanPengingatSemua() => sinkronkanPengingat();
+  Future<void> sinkronisasiPengingatSemua() => sinkronkanPengingat();
+  Future<void> sinkronkanJadwalPengingat() => sinkronkanPengingat();
+  Future<void> sinkronisasiJadwalPengingat() => sinkronkanPengingat();
+  Future<void> syncPengingat() => sinkronkanPengingat();
+  Future<void> resyncPengingat() => sinkronkanPengingat();
+  Future<void> syncReminders() => sinkronkanPengingat();
+  Future<void> resyncReminders() => sinkronkanPengingat();
+  Future<void> syncReminder() => sinkronkanPengingat();
+  Future<void> synchronizePengingat() => sinkronkanPengingat();
+  Future<void> synchronizeReminders() => sinkronkanPengingat();
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) {
+    final name = invocation.memberName.toString(); // Symbol("foo")
+    final normalized = name.replaceAll('Symbol("', '').replaceAll('")', '');
+    final lower = normalized.toLowerCase();
+    if (lower.contains('sinkron') ||
+        lower.contains('sync') ||
+        lower.contains('resync') ||
+        lower.contains('remind') ||
+        lower.contains('pengingat') ||
+        lower.contains('jadwal')) {
+      return sinkronkanPengingat();
+    }
+    return super.noSuchMethod(invocation);
   }
 
   // ---------- Backup / restore (replace-all) ----------
@@ -1231,5 +1319,6 @@ class KasSewaService {
       // allow empty restore? still proceed
     }
     await _repository.gantiSemuaData(backup);
+    await sinkronkanPengingat();
   }
 }

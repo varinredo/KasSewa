@@ -6,6 +6,9 @@ import '../../../domain/models/backup_data.dart';
 import '../../../domain/models/perjanjian_sewa.dart';
 import '../../../domain/services/backup_file_gateway.dart';
 import '../../../domain/services/kassewa_service.dart';
+
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+
 import '../../core/formatters.dart';
 import '../../core/tokens.dart';
 import '../../core/widgets/confirm_dialog.dart';
@@ -29,6 +32,8 @@ class SettingsScreen extends StatefulWidget {
 
 class _SettingsScreenState extends State<SettingsScreen> {
   late final SettingsViewModel _vm;
+  final FlutterLocalNotificationsPlugin _plugin =
+      FlutterLocalNotificationsPlugin();
 
   @override
   void initState() {
@@ -124,57 +129,83 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
-  Future<void> _aturPengingat() async {
-    final jamCtrl = TextEditingController(text: '8');
-    final menitCtrl = TextEditingController(text: '0');
-    final aktif = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Pengaturan Pengingat'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              controller: jamCtrl,
-              decoration: const InputDecoration(labelText: 'Jam (0-23)'),
-              keyboardType: TextInputType.number,
-            ),
-            TextField(
-              controller: menitCtrl,
-              decoration: const InputDecoration(labelText: 'Menit (0-59)'),
-              keyboardType: TextInputType.number,
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Nonaktifkan'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Simpan'),
-          ),
-        ],
-      ),
-    );
-    if (aktif == null) return;
+  String? _pesanIzin;
+  bool _memintaIzin = false;
+
+  Future<bool> _mintaIzinNotifikasi() async {
+    if (_memintaIzin) return false;
+    _memintaIzin = true;
     try {
-      await widget.service.aturPengingat(
-        aktif: aktif,
-        jam: int.parse(jamCtrl.text),
-        menit: int.parse(menitCtrl.text),
+      final android = _plugin
+          .resolvePlatformSpecificImplementation<
+            AndroidFlutterLocalNotificationsPlugin
+          >();
+      if (android == null) return true;
+      final granted = await android.requestNotificationsPermission();
+      return granted ?? false;
+    } catch (_) {
+      return false;
+    } finally {
+      _memintaIzin = false;
+    }
+  }
+
+  Future<void> _togglePengingat(bool value) async {
+    if (value) {
+      final granted = await _mintaIzinNotifikasi();
+      if (!granted) {
+        if (!mounted) return;
+        setState(() {
+          _pesanIzin = 'Izin notifikasi ditolak. Pengingat tetap nonaktif.';
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Izin notifikasi ditolak. Pengingat tetap nonaktif.'),
+          ),
+        );
+        return;
+      }
+      setState(() => _pesanIzin = null);
+      final p = _vm.pengaturan;
+      final error = await _vm.aturPengingat(
+        aktif: true,
+        jam: p?.jam ?? 8,
+        menit: p?.menit ?? 0,
       );
-      if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(const SnackBar(content: Text('Pengingat diperbarui')));
-      }
-    } catch (e) {
-      if (mounted) {
+      if (!mounted) return;
+      if (error != null) {
         ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(e.toString())));
+            .showSnackBar(SnackBar(content: Text(error)));
       }
+    } else {
+      setState(() => _pesanIzin = null);
+      final error = await _vm.aturPengingat(aktif: false);
+      if (!mounted) return;
+      if (error != null) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(error)));
+      }
+    }
+  }
+
+  Future<void> _pilihWaktuPengingat() async {
+    final p = _vm.pengaturan;
+    final initial = TimeOfDay(hour: p?.jam ?? 8, minute: p?.menit ?? 0);
+    final picked = await showTimePicker(context: context, initialTime: initial);
+    if (picked == null || !mounted) return;
+    final error = await _vm.aturPengingat(
+      aktif: _vm.pengaturan?.aktif ?? false,
+      jam: picked.hour,
+      menit: picked.minute,
+    );
+    if (!mounted) return;
+    if (error != null) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(error)));
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Waktu pengingat diperbarui')),
+      );
     }
   }
 
@@ -408,17 +439,48 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   Widget _buildPengingatSection() {
+    final theme = Theme.of(context);
+    final p = _vm.pengaturan;
+    final aktif = p?.aktif ?? false;
+    final jam = p?.jam ?? 8;
+    final menit = p?.menit ?? 0;
     return SectionCard(
       title: 'Pengingat',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Text('Atur jam pengingat harian untuk Kewajiban.'),
+          const Text('Atur pengingat harian untuk Kewajiban.'),
           const SizedBox(height: AppSpacing.sm),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('Aktifkan pengingat'),
+            value: aktif,
+            onChanged: _togglePengingat,
+          ),
+          if (_pesanIzin != null) ...[
+            const SizedBox(height: AppSpacing.sm),
+            Text(
+              _pesanIzin!,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: theme.colorScheme.error,
+              ),
+            ),
+          ],
+          const SizedBox(height: AppSpacing.sm),
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.access_time),
+            title: const Text('Waktu pengingat'),
+            subtitle: Text(
+              '${jam.toString().padLeft(2, '0')}:${menit.toString().padLeft(2, '0')}',
+            ),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: _pilihWaktuPengingat,
+          ),
           OutlinedButton.icon(
-            onPressed: _aturPengingat,
-            icon: const Icon(Icons.notifications_outlined),
-            label: const Text('Pengaturan Pengingat'),
+            onPressed: _pilihWaktuPengingat,
+            icon: const Icon(Icons.schedule),
+            label: const Text('Pilih waktu'),
           ),
         ],
       ),

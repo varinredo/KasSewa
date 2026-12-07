@@ -1,6 +1,7 @@
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
-import 'package:timezone/timezone.dart' as tz;
+import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
+import 'package:timezone/timezone.dart' as tz;
 
 import '../../domain/models/kewajiban.dart';
 import '../../domain/models/pengaturan_pengingat.dart';
@@ -17,11 +18,23 @@ class LocalPengingatScheduler implements PengingatScheduler {
 
   int _idFor(String kewajibanId) => kewajibanId.hashCode & 0x7fffffff;
 
+  Future<void> _siapkanTimezone() async {
+    tzdata.initializeTimeZones();
+    try {
+      final info = await FlutterTimezone.getLocalTimezone();
+      tz.setLocalLocation(tz.getLocation(info.identifier));
+    } catch (_) {
+      // Fallback to the current tz.local (usually UTC in tests).
+    }
+  }
+
   @override
   Future<void> jadwalkanPengingat({
     required Kewajiban kewajiban,
     required PengaturanPengingat pengaturan,
   }) async {
+    await _siapkanTimezone();
+
     final scheduled = tz.TZDateTime(
       tz.local,
       kewajiban.jatuhTempo.year,
@@ -46,7 +59,7 @@ class LocalPengingatScheduler implements PengingatScheduler {
       body: 'Periode ${kewajiban.nomorPeriode} belum lunas',
       scheduledDate: scheduled,
       notificationDetails: details,
-      androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+      androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
     );
   }
 
