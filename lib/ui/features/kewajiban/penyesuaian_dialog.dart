@@ -4,6 +4,7 @@ import '../../../domain/models/penyesuaian.dart';
 import '../../core/formatters.dart';
 import '../../core/tokens.dart';
 import '../../core/widgets/money_field.dart';
+import 'penyesuaian_labels.dart';
 
 class PenyesuaianDraft {
   const PenyesuaianDraft({
@@ -11,14 +12,14 @@ class PenyesuaianDraft {
     required this.nominal,
     required this.alasan,
     required this.tanggalPenyesuaian,
-    required this.catatan,
+    this.catatan,
   });
 
   final TipePenyesuaian tipe;
   final int nominal;
   final String alasan;
   final DateTime tanggalPenyesuaian;
-  final String catatan;
+  final String? catatan;
 }
 
 class PenyesuaianDialog extends StatefulWidget {
@@ -90,6 +91,9 @@ class _PenyesuaianDialogState extends State<PenyesuaianDialog> {
 
   Future<void> _simpan() async {
     if (!_formKey.currentState!.validate()) return;
+    final nominal = parseRupiah(_nominalController.text);
+    if (nominal == null || nominal <= 0) return;
+    final catatan = _catatanController.text.trim();
     setState(() {
       _saving = true;
       _error = null;
@@ -98,10 +102,10 @@ class _PenyesuaianDialogState extends State<PenyesuaianDialog> {
       await widget.onSimpan(
         PenyesuaianDraft(
           tipe: _tipe,
-          nominal: parseRupiah(_nominalController.text) ?? 0,
+          nominal: nominal,
           alasan: _alasanController.text.trim(),
           tanggalPenyesuaian: _tanggal,
-          catatan: _catatanController.text.trim(),
+          catatan: catatan.isEmpty ? null : catatan,
         ),
       );
       if (mounted) Navigator.of(context).pop(true);
@@ -132,11 +136,11 @@ class _PenyesuaianDialogState extends State<PenyesuaianDialog> {
                 segments: const [
                   ButtonSegment(
                     value: TipePenyesuaian.potongan,
-                    label: Text('Potongan'),
+                    label: Text(labelTipePotongan),
                   ),
                   ButtonSegment(
                     value: TipePenyesuaian.biayaTambahan,
-                    label: Text('Biaya Tambahan'),
+                    label: Text(labelTipeBiayaTambahan),
                   ),
                 ],
                 selected: {_tipe},
@@ -144,15 +148,7 @@ class _PenyesuaianDialogState extends State<PenyesuaianDialog> {
                     ? null
                     : (value) => setState(() => _tipe = value.first),
               ),
-              const SizedBox(height: AppSpacing.sm),
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                title: const Text('Tanggal Penyesuaian *'),
-                subtitle: Text(formatTanggal(_tanggal)),
-                trailing: const Icon(Icons.calendar_today),
-                onTap: _saving ? null : _pilihTanggal,
-              ),
-              const SizedBox(height: AppSpacing.sm),
+              const SizedBox(height: AppSpacing.md),
               MoneyField(controller: _nominalController, label: 'Nominal'),
               const SizedBox(height: AppSpacing.md),
               TextFormField(
@@ -174,6 +170,14 @@ class _PenyesuaianDialogState extends State<PenyesuaianDialog> {
                 ),
                 textCapitalization: TextCapitalization.sentences,
                 maxLines: 2,
+              ),
+              const SizedBox(height: AppSpacing.md),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('Tanggal Penyesuaian'),
+                subtitle: Text(formatTanggal(_tanggal)),
+                trailing: const Icon(Icons.calendar_today),
+                onTap: _saving ? null : _pilihTanggal,
               ),
               if (_error != null) ...[
                 const SizedBox(height: AppSpacing.sm),

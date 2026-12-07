@@ -6,7 +6,7 @@ import 'package:kassewa/domain/services/kassewa_service.dart';
 import '../helpers/fakes.dart';
 
 void main() {
-  group('recalculation Penyesuaian', () {
+  group('Penyesuaian Kewajiban', () {
     late KasSewaService service;
     late Kewajiban awal;
 

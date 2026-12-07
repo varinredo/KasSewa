@@ -10,6 +10,30 @@ import 'package:kassewa/ui/features/kewajiban/kewajiban_list_screen.dart';
 import '../helpers/fakes.dart';
 
 void main() {
+  Finder fieldNominalPenyesuaian() => find.descendant(
+    of: find.byType(MoneyField),
+    matching: find.byType(TextFormField),
+  );
+
+  Future<void> isiPenyesuaian(
+    WidgetTester tester, {
+    required String nominal,
+    required String alasan,
+    String? catatan,
+  }) async {
+    await tester.enterText(fieldNominalPenyesuaian(), nominal);
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Alasan'),
+      alasan,
+    );
+    if (catatan != null) {
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Catatan (opsional)'),
+        catatan,
+      );
+    }
+  }
+
   Future<KasSewaService> setupService() async {
     final service = KasSewaService(
       repository: InMemoryKasSewaRepository(),
@@ -144,17 +168,7 @@ void main() {
     await tester.tap(find.text('Tambah Penyesuaian').first);
     await tester.pumpAndSettle();
 
-    await tester.enterText(
-      find.descendant(
-        of: find.byType(MoneyField),
-        matching: find.byType(TextFormField),
-      ),
-      '50000',
-    );
-    await tester.enterText(
-      find.widgetWithText(TextFormField, 'Alasan'),
-      'Diskon',
-    );
+    await isiPenyesuaian(tester, nominal: '50000', alasan: 'Diskon');
     await tester.tap(find.widgetWithText(FilledButton, 'Simpan'));
     await tester.pumpAndSettle();
 
@@ -184,20 +198,11 @@ void main() {
 
     await tester.tap(find.text('Biaya Tambahan'));
     await tester.pump();
-    await tester.enterText(
-      find.descendant(
-        of: find.byType(MoneyField),
-        matching: find.byType(TextFormField),
-      ),
-      '25000',
-    );
-    await tester.enterText(
-      find.widgetWithText(TextFormField, 'Alasan'),
-      'Denda',
-    );
-    await tester.enterText(
-      find.widgetWithText(TextFormField, 'Catatan (opsional)'),
-      'Telat 2 hari',
+    await isiPenyesuaian(
+      tester,
+      nominal: '25000',
+      alasan: 'Denda',
+      catatan: 'Telat 2 hari',
     );
     await tester.tap(find.widgetWithText(FilledButton, 'Simpan'));
     await tester.pumpAndSettle();
@@ -235,10 +240,7 @@ void main() {
     await tester.tap(find.byTooltip('Edit Penyesuaian'));
     await tester.pumpAndSettle();
 
-    final nominalField = find.descendant(
-      of: find.byType(MoneyField),
-      matching: find.byType(TextFormField),
-    );
+    final nominalField = fieldNominalPenyesuaian();
     expect(
       tester.widget<TextFormField>(nominalField).controller!.text,
       '50.000',
@@ -260,11 +262,7 @@ void main() {
       'Catatan lama',
     );
 
-    await tester.enterText(nominalField, '40000');
-    await tester.enterText(
-      find.widgetWithText(TextFormField, 'Alasan'),
-      'Diskon revisi',
-    );
+    await isiPenyesuaian(tester, nominal: '40000', alasan: 'Diskon revisi');
     await tester.tap(find.widgetWithText(FilledButton, 'Simpan'));
     await tester.pumpAndSettle();
 

@@ -11,6 +11,7 @@ import '../../core/widgets/error_retry.dart';
 import '../../core/widgets/loading_view.dart';
 import '../../core/widgets/status_chip.dart';
 import 'penyesuaian_dialog.dart';
+import 'penyesuaian_labels.dart';
 
 enum _FilterKewajiban { semua, belumLunas, lunas }
 
@@ -34,12 +35,10 @@ class _KewajibanListScreenState extends State<KewajibanListScreen> {
   @override
   void initState() {
     super.initState();
-    _muat();
+    _muat(tampilkanLoading: true);
   }
 
-  Future<void> _muat() => _reload(tampilkanLoading: true);
-
-  Future<void> _reload({bool tampilkanLoading = false}) async {
+  Future<bool> _muat({bool tampilkanLoading = false}) async {
     if (tampilkanLoading) {
       setState(() {
         _loading = true;
@@ -52,15 +51,17 @@ class _KewajibanListScreenState extends State<KewajibanListScreen> {
       for (final k in list) {
         map[k.id] = await widget.service.ambilPenyesuaian(kewajibanId: k.id);
       }
-      if (!mounted) return;
+      if (!mounted) return false;
       setState(() {
         _items = list;
         _penyesuaian = map;
         _error = null;
       });
+      return true;
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted) return false;
       setState(() => _error = e.toString());
+      return false;
     } finally {
       if (tampilkanLoading && mounted) {
         setState(() => _loading = false);
@@ -91,9 +92,6 @@ class _KewajibanListScreenState extends State<KewajibanListScreen> {
     });
   }
 
-  String _labelTipe(TipePenyesuaian tipe) =>
-      tipe == TipePenyesuaian.potongan ? 'Potongan' : 'Biaya Tambahan';
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -110,7 +108,7 @@ class _KewajibanListScreenState extends State<KewajibanListScreen> {
       return ErrorRetry(
         message: 'Gagal memuat Kewajiban.',
         details: _error,
-        onRetry: _muat,
+        onRetry: () => _muat(tampilkanLoading: true),
       );
     }
     if (_items.isEmpty) {
@@ -263,7 +261,7 @@ class _KewajibanListScreenState extends State<KewajibanListScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(_labelTipe(p.tipe)),
+                          Text(labelTipePenyesuaian(p.tipe)),
                           Text(p.alasan),
                           if (p.catatan != null && p.catatan!.isNotEmpty)
                             Text(p.catatan!),
@@ -286,13 +284,13 @@ class _KewajibanListScreenState extends State<KewajibanListScreen> {
                             IconButton(
                               tooltip: 'Edit Penyesuaian',
                               icon: const Icon(Icons.edit_outlined),
-                              onPressed: () => _editPenyesuaian(k, p),
+                              onPressed: () => _editPenyesuaian(p),
                             ),
                             IconButton(
                               tooltip: 'Hapus Penyesuaian',
                               color: theme.colorScheme.error,
                               icon: const Icon(Icons.delete_outline),
-                              onPressed: () => _hapusPenyesuaian(k, p),
+                              onPressed: () => _hapusPenyesuaian(p),
                             ),
                           ],
                         ),
@@ -306,68 +304,70 @@ class _KewajibanListScreenState extends State<KewajibanListScreen> {
     );
   }
 
+  Future<bool> _bukaDialogPenyesuaian({
+    Penyesuaian? awal,
+    required Future<void> Function(PenyesuaianDraft draft) simpan,
+  }) async {
+    final tersimpan = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => PenyesuaianDialog(penyesuaian: awal, onSimpan: simpan),
+    );
+    return tersimpan == true;
+  }
+
   Future<void> _tambahPenyesuaian(Kewajiban k) async {
-    final tersimpan = await showDialog<bool>(
-      context: context,
-      barrierDismissible: false,
-      builder: (_) => PenyesuaianDialog(
-        onSimpan: (draft) async {
-          await widget.service.tambahPenyesuaian(
-            kewajiban: k,
-            tipe: draft.tipe,
-            nominal: draft.nominal,
-            alasan: draft.alasan,
-            tanggalPenyesuaian: draft.tanggalPenyesuaian,
-            catatan: draft.catatan,
-          );
-        },
-      ),
+    final tersimpan = await _bukaDialogPenyesuaian(
+      simpan: (draft) async {
+        await widget.service.tambahPenyesuaian(
+          kewajiban: k,
+          tipe: draft.tipe,
+          nominal: draft.nominal,
+          alasan: draft.alasan,
+          tanggalPenyesuaian: draft.tanggalPenyesuaian,
+          catatan: draft.catatan,
+        );
+      },
     );
-    if (tersimpan != true || !mounted) return;
+    if (!tersimpan || !mounted) return;
     _expanded.add(k.id);
-    await _reload();
-    _snackBarSukses('Penyesuaian tersimpan');
+    if (await _muat()) _snackBarSukses('Penyesuaian tersimpan');
   }
 
-  Future<void> _editPenyesuaian(Kewajiban k, Penyesuaian p) async {
-    final tersimpan = await showDialog<bool>(
-      context: context,
-      barrierDismissible: false,
-      builder: (_) => PenyesuaianDialog(
-        penyesuaian: p,
-        onSimpan: (draft) async {
-          await widget.service.editPenyesuaian(
-            id: p.id,
-            tipe: draft.tipe,
-            nominal: draft.nominal,
-            alasan: draft.alasan,
-            tanggalPenyesuaian: draft.tanggalPenyesuaian,
-            catatan: draft.catatan,
-          );
-        },
-      ),
+  Future<void> _editPenyesuaian(Penyesuaian p) async {
+    final tersimpan = await _bukaDialogPenyesuaian(
+      awal: p,
+      simpan: (draft) async {
+        await widget.service.editPenyesuaian(
+          id: p.id,
+          tipe: draft.tipe,
+          nominal: draft.nominal,
+          alasan: draft.alasan,
+          tanggalPenyesuaian: draft.tanggalPenyesuaian,
+          // String kosong menghapus catatan lama; null berarti pertahankan.
+          catatan: draft.catatan ?? '',
+        );
+      },
     );
-    if (tersimpan != true || !mounted) return;
-    _expanded.add(k.id);
-    await _reload();
-    _snackBarSukses('Penyesuaian tersimpan');
+    if (!tersimpan || !mounted) return;
+    _expanded.add(p.kewajibanId);
+    if (await _muat()) _snackBarSukses('Penyesuaian tersimpan');
   }
 
-  Future<void> _hapusPenyesuaian(Kewajiban k, Penyesuaian p) async {
+  Future<void> _hapusPenyesuaian(Penyesuaian p) async {
     final yakin = await ConfirmDialog.show(
       context,
       title: 'Hapus Penyesuaian?',
       message:
-          '${_labelTipe(p.tipe)} "${p.alasan}" sebesar ${formatRupiah(p.nominal)} akan dihapus.',
+          '${labelTipePenyesuaian(p.tipe)} "${p.alasan}" sebesar ${formatRupiah(p.nominal)} akan dihapus.',
       confirmLabel: 'Hapus',
       destructive: true,
     );
     if (!yakin || !mounted) return;
     try {
       await widget.service.hapusPenyesuaian(p.id);
-      _expanded.add(k.id);
-      await _reload();
-      _snackBarSukses('Penyesuaian dihapus');
+      _expanded.add(p.kewajibanId);
+      if (await _muat()) _snackBarSukses('Penyesuaian dihapus');
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
