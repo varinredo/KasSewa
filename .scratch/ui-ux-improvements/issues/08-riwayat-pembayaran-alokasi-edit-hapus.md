@@ -4,7 +4,7 @@
 
 **Blocked by:** 01 — Fondasi UI; 05 — Form Pembayaran
 
-**Status:** ready-for-agent
+**Status:** done
 
 ## Canonical API
 - Model: `Pembayaran`, `Alokasi` (yang sudah ada).
@@ -13,11 +13,23 @@
 
 ## Acceptance criteria
 
-- [ ] Kartu menampilkan tanggal, nominal, total teralokasi, sisa belum dialokasikan, dan catatan jika ada.
-- [ ] Detail expandable menampilkan **Alokasi** per **Kewajiban**.
-- [ ] `Edit` membuka form dengan data dan alokasi terisi.
-- [ ] `Hapus` memakai dialog konfirmasi dan menyegarkan daftar setelahnya.
-- [ ] `Alokasikan sisa` hanya tampil saat sisa > 0 dan memperbarui daftar setelah berhasil.
-- [ ] FAB `Catat Pembayaran` membuka form pembayaran.
-- [ ] Empty state dan error state memakai komponen bersama.
-- [ ] Widget test mencakup expand, edit, hapus dengan konfirmasi, dan alokasikan sisa.
+- [x] Kartu menampilkan tanggal, nominal, total teralokasi, sisa belum dialokasikan, dan catatan jika ada.
+- [x] Detail expandable menampilkan **Alokasi** per **Kewajiban**.
+- [x] `Edit` membuka form dengan data dan alokasi terisi.
+- [x] `Hapus` memakai dialog konfirmasi dan menyegarkan daftar setelahnya.
+- [x] `Alokasikan sisa` hanya tampil saat sisa > 0 dan memperbarui daftar setelah berhasil.
+- [x] FAB `Catat Pembayaran` membuka form pembayaran.
+- [x] Empty state dan error state memakai komponen bersama.
+- [x] Widget test mencakup expand, edit, hapus dengan konfirmasi, dan alokasikan sisa.
+
+## Out of scope
+
+- Perubahan form Pembayaran (tiket 05), termasuk validasi alokasi dan FIFO.
+- UI Bukti Foto pada Pembayaran.
+- Perubahan aturan domain alokasi/FIFO atau alokasi manual per Kewajiban dari layar riwayat.
+- Multi-**Perjanjian Sewa**, pagination, dan pengelompokan riwayat per bulan.
+- Notifikasi atas sisa **Pembayaran** yang belum dialokasikan.
+
+## Comments
+
+- Commit `d3032bd`: riwayat **Pembayaran** dengan kartu nominal, rincian **Alokasi** expandable, edit/hapus terkonfirmasi, aksi `Alokasikan sisa`, dan widget test layar.
