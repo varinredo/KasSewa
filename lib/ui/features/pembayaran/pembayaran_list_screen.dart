@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../domain/models/kewajiban.dart';
 import '../../../domain/models/pembayaran.dart';
 import '../../../domain/services/kassewa_service.dart';
 import '../../core/formatters.dart';
@@ -21,27 +22,42 @@ class PembayaranListScreen extends StatefulWidget {
 
 class _PembayaranListScreenState extends State<PembayaranListScreen> {
   List<Pembayaran> _items = [];
+  Map<String, Kewajiban> _kewajibanById = {};
+  final Set<String> _expanded = <String>{};
+  final Set<String> _memproses = <String>{};
   bool _loading = true;
+  bool _memuatKewajiban = false;
   String? _error;
 
   @override
   void initState() {
     super.initState();
-    _muat();
+    _muat(tampilkanLoading: true);
   }
 
-  Future<void> _muat() async {
-    setState(() {
-      _loading = true;
-      _error = null;
-    });
+  Future<bool> _muat({bool tampilkanLoading = false}) async {
+    if (tampilkanLoading) {
+      setState(() {
+        _loading = true;
+        _error = null;
+      });
+    }
     try {
       final list = await widget.service.ambilRiwayatPembayaran();
-      setState(() => _items = list);
+      if (!mounted) return false;
+      setState(() {
+        _items = list;
+        _error = null;
+      });
+      return true;
     } catch (e) {
+      if (!mounted) return false;
       setState(() => _error = e.toString());
+      return false;
     } finally {
-      setState(() => _loading = false);
+      if (tampilkanLoading && mounted) {
+        setState(() => _loading = false);
+      }
     }
   }
 
@@ -52,7 +68,101 @@ class _PembayaranListScreenState extends State<PembayaranListScreen> {
             PaymentScreen(service: widget.service, pembayaran: pembayaran),
       ),
     );
-    if (mounted) await _muat();
+    if (!mounted) return;
+    if (await _muat()) await _muatLabelKewajibanTerbuka();
+  }
+
+  Future<void> _toggleExpanded(Pembayaran p) async {
+    final membuka = !_expanded.contains(p.id);
+    setState(() {
+      if (membuka) {
+        _expanded.add(p.id);
+      } else {
+        _expanded.remove(p.id);
+      }
+    });
+    if (membuka) await _muatLabelKewajibanTerbuka();
+  }
+
+  Future<void> _muatLabelKewajibanTerbuka() async {
+    final belumDikenal = _items
+        .where((p) => _expanded.contains(p.id))
+        .expand((p) => p.alokasi)
+        .any((a) => !_kewajibanById.containsKey(a.kewajibanId));
+    if (!belumDikenal || _memuatKewajiban) return;
+    _memuatKewajiban = true;
+    try {
+      final kewajiban = await widget.service.ambilKewajiban();
+      if (!mounted) return;
+      setState(() {
+        _kewajibanById = {for (final k in kewajiban) k.id: k};
+      });
+    } catch (_) {
+      // Nama Kewajiban bersifat pelengkap; rincian tetap tampil dengan label
+      // umum bila pemuatan gagal.
+    } finally {
+      _memuatKewajiban = false;
+    }
+  }
+
+  Future<void> _hapus(Pembayaran p) async {
+    final yakin = await ConfirmDialog.show(
+      context,
+      title: 'Hapus Pembayaran?',
+      message:
+          'Pembayaran ${formatTanggal(p.tanggalBayar)} sebesar ${formatRupiah(p.nominal)} beserta alokasinya akan dihapus. Tindakan ini tidak dapat dibatalkan.',
+      confirmLabel: 'Hapus',
+      destructive: true,
+    );
+    if (!yakin || !mounted) return;
+
+    try {
+      await widget.service.hapusPembayaran(id: p.id);
+      _expanded.remove(p.id);
+      _memproses.remove(p.id);
+      if (await _muat()) _snackBarSukses('Pembayaran dihapus');
+    } catch (_) {
+      if (mounted) _snackBarGagal('Gagal menghapus Pembayaran.');
+    }
+  }
+
+  Future<void> _alokasikanSisa(Pembayaran p) async {
+    if (_memproses.contains(p.id)) return;
+    setState(() => _memproses.add(p.id));
+    try {
+      await widget.service.alokasikanSisa(id: p.id);
+      _expanded.add(p.id);
+      if (await _muat()) await _muatLabelKewajibanTerbuka();
+      _snackBarSukses('Sisa Pembayaran berhasil dialokasikan');
+    } catch (_) {
+      if (mounted) {
+        _snackBarGagal('Gagal mengalokasikan sisa Pembayaran.');
+      }
+    } finally {
+      if (mounted) setState(() => _memproses.remove(p.id));
+    }
+  }
+
+  void _snackBarSukses(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Row(
+          children: [
+            const Icon(Icons.check_circle_outline),
+            const SizedBox(width: AppSpacing.sm),
+            Text(message),
+          ],
+        ),
+        duration: AppMotion.snackBar,
+      ),
+    );
+  }
+
+  void _snackBarGagal(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
   }
 
   @override
@@ -76,7 +186,7 @@ class _PembayaranListScreenState extends State<PembayaranListScreen> {
       return ErrorRetry(
         message: 'Gagal memuat Pembayaran.',
         details: _error,
-        onRetry: _muat,
+        onRetry: () => _muat(tampilkanLoading: true),
       );
     }
     if (_items.isEmpty) {
@@ -93,71 +203,148 @@ class _PembayaranListScreenState extends State<PembayaranListScreen> {
       onRefresh: _muat,
       child: ListView.builder(
         itemCount: _items.length,
-        itemBuilder: (context, i) {
-          final p = _items[i];
-          final theme = Theme.of(context);
-          final nominalStyle = AppTypography.tabularFigures(
-            theme.textTheme.bodyMedium ?? const TextStyle(),
-          );
-          return Card(
-            margin: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.lg,
-              vertical: AppSpacing.sm,
-            ),
-            child: Padding(
-              padding: const EdgeInsets.all(AppSpacing.md),
-              child: Column(
+        itemBuilder: (context, i) => _buildCard(_items[i]),
+      ),
+    );
+  }
+
+  Widget _buildCard(Pembayaran p) {
+    final theme = Theme.of(context);
+    final nominalStyle = AppTypography.tabularFigures(
+      theme.textTheme.headlineMedium ?? const TextStyle(),
+    );
+    final barisStyle = AppTypography.tabularFigures(
+      theme.textTheme.bodyMedium ?? const TextStyle(),
+    );
+    final expanded = _expanded.contains(p.id);
+    final memproses = _memproses.contains(p.id);
+    return Card(
+      margin: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.lg,
+        vertical: AppSpacing.sm,
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.md),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            InkWell(
+              onTap: () => _toggleExpanded(p),
+              child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    formatTanggal(p.tanggalBayar),
-                    style: theme.textTheme.titleMedium,
+                  Expanded(
+                    child: Text(
+                      formatTanggal(p.tanggalBayar),
+                      style: theme.textTheme.titleMedium,
+                    ),
                   ),
-                  Text(
-                    'Nominal: ${formatRupiah(p.nominal)}',
-                    style: nominalStyle,
-                  ),
-                  Text(
-                    'Teralokasi: ${formatRupiah(p.totalDialokasikan)}',
-                    style: nominalStyle,
-                  ),
-                  Text(
-                    'Sisa: ${formatRupiah(p.sisaBelumDialokasikan)}',
-                    style: nominalStyle,
-                  ),
-                  if (p.catatan != null) Text('Catatan: ${p.catatan}'),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.end,
-                    children: [
-                      TextButton(
-                        onPressed: () => _bukaForm(pembayaran: p),
-                        child: const Text('Edit'),
-                      ),
-                      TextButton(
-                        style: TextButton.styleFrom(
-                          foregroundColor: theme.colorScheme.error,
-                        ),
-                        onPressed: () async {
-                          final yakin = await ConfirmDialog.show(
-                            context,
-                            title: 'Hapus Pembayaran?',
-                            message: 'Pembayaran ini beserta alokasinya akan dihapus. Tindakan ini tidak dapat dibatalkan.',
-                            confirmLabel: 'Hapus',
-                            destructive: true,
-                          );
-                          if (!yakin) return;
-                          await widget.service.hapusPembayaran(id: p.id);
-                          if (mounted) await _muat();
-                        },
-                        child: const Text('Hapus'),
-                      ),
-                    ],
-                  ),
+                  const SizedBox(width: AppSpacing.sm),
+                  Text(formatRupiah(p.nominal), style: nominalStyle),
                 ],
               ),
             ),
-          );
-        },
+            const SizedBox(height: AppSpacing.xs),
+            Text(
+              'Teralokasi: ${formatRupiah(p.totalDialokasikan)}',
+              style: barisStyle,
+            ),
+            Text(
+              'Sisa: ${formatRupiah(p.sisaBelumDialokasikan)}',
+              style: barisStyle,
+            ),
+            if (p.catatan != null && p.catatan!.isNotEmpty) ...[
+              const SizedBox(height: AppSpacing.xs),
+              Text('Catatan: ${p.catatan}'),
+            ],
+            const SizedBox(height: AppSpacing.xs),
+            Row(
+              children: [
+                TextButton.icon(
+                  onPressed: () => _toggleExpanded(p),
+                  icon: Icon(expanded ? Icons.expand_less : Icons.expand_more),
+                  label: Text(expanded ? 'Tutup' : 'Detail'),
+                ),
+                const Spacer(),
+                TextButton(
+                  onPressed: () => _bukaForm(pembayaran: p),
+                  child: const Text('Edit'),
+                ),
+                TextButton(
+                  style: TextButton.styleFrom(
+                    foregroundColor: theme.colorScheme.error,
+                  ),
+                  onPressed: () => _hapus(p),
+                  child: const Text('Hapus'),
+                ),
+              ],
+            ),
+            if (p.sisaBelumDialokasikan > 0)
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton.icon(
+                  onPressed: memproses ? null : () => _alokasikanSisa(p),
+                  icon: const Icon(Icons.playlist_add_check),
+                  label: const Text('Alokasikan sisa'),
+                ),
+              ),
+            AnimatedSize(
+              duration: AppMotion.expand,
+              curve: AppMotion.expandCurve,
+              child: expanded
+                  ? _buildRincian(p)
+                  : const SizedBox(width: double.infinity, height: 0),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  String _labelKewajiban(String id) {
+    final kewajiban = _kewajibanById[id];
+    return kewajiban == null
+        ? 'Kewajiban'
+        : 'Periode ${kewajiban.nomorPeriode}';
+  }
+
+  Widget _buildRincian(Pembayaran p) {
+    final theme = Theme.of(context);
+    final perKewajiban = <String, int>{};
+    for (final a in p.alokasi) {
+      perKewajiban[a.kewajibanId] =
+          (perKewajiban[a.kewajibanId] ?? 0) + a.nominal;
+    }
+    final entries = perKewajiban.entries.toList()
+      ..sort((a, b) {
+        final nomorA = _kewajibanById[a.key]?.nomorPeriode ?? 1 << 30;
+        final nomorB = _kewajibanById[b.key]?.nomorPeriode ?? 1 << 30;
+        return nomorA.compareTo(nomorB);
+      });
+    final barisStyle = AppTypography.tabularFigures(
+      theme.textTheme.bodyMedium ?? const TextStyle(),
+    );
+    return Padding(
+      padding: const EdgeInsets.only(top: AppSpacing.sm),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Rincian Alokasi', style: theme.textTheme.titleMedium),
+          const SizedBox(height: AppSpacing.xs),
+          if (entries.isEmpty)
+            const Text('Belum ada Alokasi')
+          else
+            for (final entry in entries)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+                child: Row(
+                  children: [
+                    Expanded(child: Text(_labelKewajiban(entry.key))),
+                    Text(formatRupiah(entry.value), style: barisStyle),
+                  ],
+                ),
+              ),
+        ],
       ),
     );
   }
