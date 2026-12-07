@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../../../domain/models/dashboard_state.dart';
+import '../../../domain/models/kewajiban.dart';
 import '../../../domain/models/pengaturan_pengingat.dart';
 import '../../../domain/models/perjanjian_sewa.dart';
 import '../../../domain/services/kassewa_service.dart';
@@ -24,6 +25,8 @@ class SettingsViewModel extends ChangeNotifier {
 
   bool get perjanjianAktif => _perjanjian?.aktif ?? false;
 
+  DateTime get hariIni => _service.clock.today();
+
   Future<void> muat({bool tampilkanLoading = true}) async {
     if (tampilkanLoading) {
       _loading = true;
@@ -43,6 +46,26 @@ class SettingsViewModel extends ChangeNotifier {
     } finally {
       _loading = false;
       notifyListeners();
+    }
+  }
+
+  Future<List<Kewajiban>> ambilKewajiban() => _service.ambilKewajiban();
+
+  Future<String?> editPerjanjian({
+    String? namaPemberiSewa,
+    String? identitasMobil,
+    String? catatan,
+  }) async {
+    try {
+      await _service.editPerjanjianSewa(
+        namaPemberiSewa: namaPemberiSewa,
+        identitasMobil: identitasMobil,
+        catatan: catatan,
+      );
+      await muat(tampilkanLoading: false);
+      return null;
+    } catch (e) {
+      return _pesanRamah(e);
     }
   }
 

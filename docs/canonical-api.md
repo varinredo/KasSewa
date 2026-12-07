@@ -44,7 +44,7 @@ Satu nama per konsep (lihat `CODING_STANDARDS.md` "Tanpa alias spekulatif"). Han
 - Penyesuaian: `tambahPenyesuaian({kewajiban/kewajibanId, tipe, nominal, alasan, tanggalPenyesuaian, catatan, buktiFoto, servisId})`, `editPenyesuaian({first/id, ...})`, `hapusPenyesuaian({first/id})`, `simpanPenyesuaian(...)` (upsert), `ambilPenyesuaian({kewajibanId/perjanjianId})`
 - Servis: `tambahCatatanServis({tanggalServis, jenis, biaya, keterangan, buktiFoto, kewajibanId/kewajiban})`, `editCatatanServis({first/id, tanggalServis, jenis, biaya, keterangan, buktiFoto})`, `hapusCatatanServis({first/id})`, `ambilRiwayatServis()`
 - Query: `ambilKewajiban({perjanjianId})`, `ambilRiwayatPembayaran({perjanjianId})`, `ambilPembayaran({perjanjianId})`
-- Perjanjian Sewa lifecycle: `nonaktifkanPerjanjianSewa({tanggalBerakhir})`, `ubahTarif({tarifBaru, tanggalBerlaku})`
+- Perjanjian Sewa lifecycle: `editPerjanjianSewa({namaPemberiSewa, identitasMobil, catatan})`, `nonaktifkanPerjanjianSewa({tanggalBerakhir})`, `ubahTarif({tarifBaru, tanggalBerlaku})`
 
 ## Parameter
 
@@ -74,3 +74,8 @@ Hanya `tanggalBayar`, `nominal`, `alokasi`, `catatan`, `buktiFoto`. Alias `tangg
 - `aturPengingat({aktif, jam, menit})`, `eligibilitasPengingat(Kewajiban, DateTime)`.
 - `sinkronkanPengingat()` (idempotent) menyinkronkan jadwal pengingat untuk semua **Kewajiban**.
 - Constructor menerima `scheduler`/`pengingatScheduler`/`reminderScheduler` opsional (`PengingatScheduler?`).
+
+## Gateway (`lib/domain/services/izin_notifikasi.dart`)
+- `IzinNotifikasiGateway`: `minta()`, `bukaPengaturanSistem()`.
+- `StatusIzinNotifikasi`: `diizinkan`, `ditolak`, `ditolakPermanen`.
+- UI injection param (kanonik): `izinNotifikasi` (`IzinNotifikasiGateway?`).

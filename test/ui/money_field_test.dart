@@ -143,4 +143,22 @@ void main() {
 
     controller.dispose();
   });
+
+  testWidgets('hero memakai role headlineMedium', (WidgetTester tester) async {
+    final controller = TextEditingController();
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: KasSewaTheme.light,
+        home: Scaffold(body: MoneyField(controller: controller, hero: true)),
+      ),
+    );
+
+    final field = tester.widget<TextField>(find.byType(TextField));
+    expect(
+      field.style?.fontSize,
+      KasSewaTheme.light.textTheme.headlineMedium?.fontSize,
+    );
+
+    controller.dispose();
+  });
 }

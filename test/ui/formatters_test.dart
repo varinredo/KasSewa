@@ -47,6 +47,28 @@ void main() {
     });
   });
 
+  group('formatTanggal', () {
+    test('memakai format CPY-06', () {
+      expect(formatTanggal(DateTime(2026, 12, 7)), '7 Des 2026');
+    });
+  });
+
+  group('formatRentangTanggal', () {
+    test('memakai satu bulan dan tahun saat sama', () {
+      expect(
+        formatRentangTanggal(DateTime(2026, 12, 7), DateTime(2026, 12, 13)),
+        '7–13 Des 2026',
+      );
+    });
+
+    test('menulis kedua tanggal saat beda bulan', () {
+      expect(
+        formatRentangTanggal(DateTime(2026, 12, 28), DateTime(2027, 1, 3)),
+        '28 Des 2026 – 3 Jan 2027',
+      );
+    });
+  });
+
   group('RibuanInputFormatter', () {
     const formatter = RibuanInputFormatter();
 

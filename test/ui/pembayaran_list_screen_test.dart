@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:kassewa/domain/models/kewajiban.dart';
+import 'package:kassewa/domain/models/pembayaran.dart';
 import 'package:kassewa/domain/services/kassewa_service.dart';
 import 'package:kassewa/ui/core/widgets/money_field.dart';
 import 'package:kassewa/ui/features/pembayaran/pembayaran_list_screen.dart';
@@ -28,6 +29,43 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  testWidgets('header menampilkan total Pembayaran secara tabular', (
+    tester,
+  ) async {
+    final service = await setupService();
+    await service.catatPembayaran(
+      tanggalBayar: DateTime(2026, 1, 10),
+      nominal: 600000,
+    );
+    await service.catatPembayaran(
+      tanggalBayar: DateTime(2026, 1, 11),
+      nominal: 400000,
+    );
+    await pumpLayar(tester, service);
+
+    expect(find.text('Total dibayar'), findsOneWidget);
+    expect(find.text('Rp 1.000.000'), findsOneWidget);
+  });
+
+  testWidgets('kartu menampilkan tanggal, nominal, teralokasi, sisa, catatan', (
+    tester,
+  ) async {
+    final service = await setupService();
+    await service.catatPembayaran(
+      tanggalBayar: DateTime(2026, 1, 10),
+      nominal: 600000,
+      catatan: 'Transfer bank',
+    );
+    await pumpLayar(tester, service);
+
+    expect(find.text('10 Jan 2026'), findsOneWidget);
+    expect(find.text('Teralokasi'), findsOneWidget);
+    expect(find.text('Sisa'), findsOneWidget);
+    expect(find.text('Rp 600.000'), findsWidgets);
+    expect(find.text('Rp 0'), findsOneWidget);
+    expect(find.text('Catatan: Transfer bank'), findsOneWidget);
+  });
+
   testWidgets('expand/collapse menampilkan rincian Alokasi per Kewajiban', (
     tester,
   ) async {
@@ -38,11 +76,11 @@ void main() {
     );
     await pumpLayar(tester, service);
 
-    expect(find.text('Rincian Alokasi'), findsNothing);
+    expect(find.text('Rincian'), findsNothing);
 
     await tester.tap(find.text('Detail'));
     await tester.pumpAndSettle();
-    expect(find.text('Rincian Alokasi'), findsOneWidget);
+    expect(find.text('Rincian'), findsOneWidget);
     expect(find.text('Periode 1'), findsOneWidget);
     expect(
       find.descendant(of: find.byType(Card), matching: find.text('Rp 600.000')),
@@ -51,19 +89,40 @@ void main() {
 
     await tester.tap(find.text('Tutup'));
     await tester.pumpAndSettle();
-    expect(find.text('Rincian Alokasi'), findsNothing);
+    expect(find.text('Rincian'), findsNothing);
   });
 
-  testWidgets('kartu menampilkan catatan Pembayaran', (tester) async {
+  testWidgets('rincian Alokasi diurutkan menurut nomor Periode', (
+    tester,
+  ) async {
     final service = await setupService();
+    final kewajiban = await service.ambilKewajiban();
     await service.catatPembayaran(
       tanggalBayar: DateTime(2026, 1, 10),
-      nominal: 600000,
-      catatan: 'Transfer bank',
+      nominal: 300000,
+      alokasi: [
+        Alokasi(
+          id: 'a2',
+          pembayaranId: '',
+          kewajibanId: kewajiban[1].id,
+          nominal: 100000,
+        ),
+        Alokasi(
+          id: 'a1',
+          pembayaranId: '',
+          kewajibanId: kewajiban[0].id,
+          nominal: 200000,
+        ),
+      ],
     );
     await pumpLayar(tester, service);
 
-    expect(find.text('Catatan: Transfer bank'), findsOneWidget);
+    await tester.tap(find.text('Detail'));
+    await tester.pumpAndSettle();
+
+    final periode1 = tester.getTopLeft(find.text('Periode 1'));
+    final periode2 = tester.getTopLeft(find.text('Periode 2'));
+    expect(periode1.dy, lessThan(periode2.dy));
   });
 
   testWidgets('FAB membuka form catat Pembayaran', (tester) async {
@@ -74,6 +133,17 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.widgetWithText(AppBar, 'Catat Pembayaran'), findsOneWidget);
+  });
+
+  testWidgets('empty state menawarkan CTA Catat Pembayaran', (tester) async {
+    final service = await setupService();
+    await pumpLayar(tester, service);
+
+    expect(find.text('Belum ada Pembayaran'), findsOneWidget);
+    expect(
+      find.widgetWithText(FilledButton, 'Catat Pembayaran'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('Edit membuka form dengan nominal dan Alokasi terisi', (
@@ -120,6 +190,12 @@ void main() {
     await tester.tap(find.widgetWithText(TextButton, 'Hapus'));
     await tester.pumpAndSettle();
     expect(find.text('Hapus Pembayaran?'), findsOneWidget);
+    expect(
+      find.text(
+        'Pembayaran 10 Jan 2026 sebesar Rp 600.000 beserta rinciannya akan dihapus. Tindakan ini tidak dapat dibatalkan.',
+      ),
+      findsOneWidget,
+    );
 
     await tester.tap(find.widgetWithText(TextButton, 'Batal'));
     await tester.pumpAndSettle();
@@ -135,7 +211,7 @@ void main() {
     expect(find.text('Belum ada Pembayaran'), findsOneWidget);
   });
 
-  testWidgets('Alokasikan sisa tidak tampil saat seluruh nominal teralokasi', (
+  testWidgets('Bagikan sisa tidak tampil saat seluruh nominal teralokasi', (
     tester,
   ) async {
     final service = await setupService();
@@ -145,11 +221,12 @@ void main() {
     );
     await pumpLayar(tester, service);
 
-    expect(find.text('Sisa: Rp 0'), findsOneWidget);
-    expect(find.text('Alokasikan sisa'), findsNothing);
+    expect(find.text('Sisa'), findsOneWidget);
+    expect(find.text('Rp 0'), findsOneWidget);
+    expect(find.text('Bagikan sisa'), findsNothing);
   });
 
-  testWidgets('Alokasikan sisa mengalokasikan sisa dan menyegarkan daftar', (
+  testWidgets('Bagikan sisa mengalokasikan sisa dan menyegarkan daftar', (
     tester,
   ) async {
     final service = await setupService();
@@ -160,46 +237,45 @@ void main() {
     );
     await pumpLayar(tester, service);
 
-    expect(find.text('Sisa: Rp 900.000'), findsOneWidget);
-    expect(find.text('Alokasikan sisa'), findsOneWidget);
-    await tester.tap(find.text('Alokasikan sisa'));
+    expect(find.text('Rp 900.000'), findsWidgets);
+    expect(find.text('Bagikan sisa'), findsOneWidget);
+    final jumlahPeriode = (await service.ambilKewajiban()).length;
+
+    await tester.tap(find.text('Bagikan sisa'));
     await tester.pumpAndSettle();
 
     final tersimpan = (await service.ambilRiwayatPembayaran()).single;
     expect(tersimpan.sisaBelumDialokasikan, 0);
-    expect(find.text('Alokasikan sisa'), findsNothing);
-    expect(find.text('Sisa: Rp 0'), findsOneWidget);
-    expect(find.text('Teralokasi: Rp 900.000'), findsOneWidget);
+    expect((await service.ambilKewajiban()).length, jumlahPeriode);
+    expect(find.text('Bagikan sisa'), findsNothing);
+    expect(find.text('Rp 0'), findsOneWidget);
+    expect(find.text('Sisa berhasil dibagikan.'), findsOneWidget);
   });
 
-  testWidgets(
-    'Alokasikan sisa tanpa Kewajiban terbuka tidak mengklaim sukses',
-    (tester) async {
-      final service = await setupService();
-      await service.nonaktifkanPerjanjianSewa(
-        tanggalBerakhir: DateTime(2026, 1, 10),
-      );
-      await service.catatPembayaran(
-        tanggalBayar: DateTime(2026, 1, 10),
-        nominal: 1800000,
-      );
-      await service.catatPembayaran(
-        tanggalBayar: DateTime(2026, 1, 11),
-        nominal: 100000,
-        alokasi: const [],
-      );
-      await pumpLayar(tester, service);
+  testWidgets('Bagikan sisa tanpa Tagihan terbuka tidak mengklaim sukses', (
+    tester,
+  ) async {
+    final service = await setupService();
+    await service.nonaktifkanPerjanjianSewa(
+      tanggalBerakhir: DateTime(2026, 1, 10),
+    );
+    await service.catatPembayaran(
+      tanggalBayar: DateTime(2026, 1, 10),
+      nominal: 1800000,
+    );
+    await service.catatPembayaran(
+      tanggalBayar: DateTime(2026, 1, 11),
+      nominal: 100000,
+      alokasi: const [],
+    );
+    await pumpLayar(tester, service);
 
-      await tester.tap(find.text('Alokasikan sisa'));
-      await tester.pumpAndSettle();
-      expect(
-        find.text('Tidak ada Kewajiban terbuka untuk dialokasikan.'),
-        findsOneWidget,
-      );
-      expect(find.text('Sisa Pembayaran berhasil dialokasikan'), findsNothing);
-      expect(find.text('Sisa: Rp 100.000'), findsOneWidget);
-    },
-  );
+    await tester.tap(find.text('Bagikan sisa'));
+    await tester.pumpAndSettle();
+    expect(find.text('Tidak ada Tagihan terbuka.'), findsOneWidget);
+    expect(find.text('Sisa berhasil dibagikan.'), findsNothing);
+    expect(find.text('Rp 100.000'), findsWidgets);
+  });
 
   testWidgets('gagal memuat nama Kewajiban bisa dicoba lagi', (tester) async {
     final repo = _GagalKewajibanRepository();

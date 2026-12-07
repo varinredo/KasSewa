@@ -5,26 +5,39 @@ import 'package:material_ui/material_ui.dart';
 import '../../../domain/models/backup_data.dart';
 import '../../../domain/models/perjanjian_sewa.dart';
 import '../../../domain/services/backup_file_gateway.dart';
+import '../../../domain/services/izin_notifikasi.dart';
 import '../../../domain/services/kassewa_service.dart';
 
-import 'package:flutter_local_notifications/flutter_local_notifications.dart';
-
+import '../../core/app_info.dart';
 import '../../core/formatters.dart';
 import '../../core/tokens.dart';
 import '../../core/widgets/confirm_dialog.dart';
 import '../../core/widgets/error_retry.dart';
+import '../../core/widgets/inline_error.dart';
 import '../../core/widgets/loading_view.dart';
 import '../../core/widgets/section_card.dart';
+import '../../core/widgets/success_snack_bar.dart';
+import '../../core/widgets/time_field.dart';
+import 'edit_sewa_dialog.dart';
 import 'settings_view_model.dart';
 import 'ubah_tarif_dialog.dart';
 
 class SettingsScreen extends StatefulWidget {
-  const SettingsScreen({super.key, required this.service, this.gateway});
+  const SettingsScreen({
+    super.key,
+    required this.service,
+    this.gateway,
+    this.izinNotifikasi,
+  });
 
   final KasSewaService service;
   final BackupFileGateway? gateway;
+  final IzinNotifikasiGateway? izinNotifikasi;
 
   BackupFileGateway get _gateway => gateway ?? const _NoopBackupFileGateway();
+
+  IzinNotifikasiGateway get _izin =>
+      izinNotifikasi ?? const IzinNotifikasiDiizinkan();
 
   @override
   State<SettingsScreen> createState() => _SettingsScreenState();
@@ -32,8 +45,6 @@ class SettingsScreen extends StatefulWidget {
 
 class _SettingsScreenState extends State<SettingsScreen> {
   late final SettingsViewModel _vm;
-  final FlutterLocalNotificationsPlugin _plugin =
-      FlutterLocalNotificationsPlugin();
 
   @override
   void initState() {
@@ -58,25 +69,28 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final perjanjian = _vm.perjanjian;
     if (perjanjian == null || !perjanjian.aktif) return;
     final mulai = tanggalSaja(perjanjian.tanggalMulai);
-    final hariIni = DateTime.now();
-    final today = tanggalSaja(hariIni);
-    final initial = today.isBefore(mulai) ? mulai : today;
+    final today = tanggalSaja(_vm.hariIni);
+    if (today.isBefore(mulai)) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('Sewa belum dimulai.')));
+      return;
+    }
 
     final picked = await showDatePicker(
       context: context,
-      initialDate: initial,
+      initialDate: today,
       firstDate: mulai,
-      lastDate: DateTime(2100),
+      lastDate: today,
       helpText: 'Tanggal berakhir',
     );
     if (picked == null || !mounted) return;
 
     final ok = await ConfirmDialog.show(
       context,
-      title: 'Nonaktifkan Perjanjian?',
+      title: 'Nonaktifkan Sewa?',
       message:
-          'Perjanjian Sewa akan ditandai nonaktif per ${formatTanggal(picked)}. '
-          'Setelah itu tarif dan status tidak bisa diubah.',
+          'Sewa akan berakhir pada ${formatTanggal(picked)}. Setelah itu '
+          'data hanya bisa dilihat dan Tagihan yang tersisa tetap bisa dibayar.',
       confirmLabel: 'Nonaktifkan',
       destructive: true,
     );
@@ -89,110 +103,93 @@ class _SettingsScreenState extends State<SettingsScreen> {
           .showSnackBar(SnackBar(content: Text(error)));
       return;
     }
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Row(
-          children: [
-            ExcludeSemantics(child: Icon(Icons.check_circle_outline)),
-            SizedBox(width: AppSpacing.sm),
-            Text('Perjanjian Sewa dinonaktifkan.'),
-          ],
-        ),
-        duration: AppMotion.snackBar,
+    SuccessSnackBar.show(context, 'Sewa dinonaktifkan.');
+  }
+
+  Future<void> _editSewa() async {
+    final perjanjian = _vm.perjanjian;
+    if (perjanjian == null) return;
+    final berhasil = await showDialog<bool>(
+      context: context,
+      builder: (_) => EditSewaDialog(
+        perjanjian: perjanjian,
+        onSimpan: ({namaPemberiSewa, identitasMobil, catatan}) =>
+            _vm.editPerjanjian(
+              namaPemberiSewa: namaPemberiSewa,
+              identitasMobil: identitasMobil,
+              catatan: catatan,
+            ),
       ),
     );
+    if (berhasil != true || !mounted) return;
+    SuccessSnackBar.show(context, 'Sewa diperbarui.');
   }
 
   Future<void> _ubahTarif() async {
     final perjanjian = _vm.perjanjian;
     if (perjanjian == null || !perjanjian.aktif) return;
+    final kewajiban = await _vm.ambilKewajiban();
+    if (!mounted) return;
     final berhasil = await showDialog<bool>(
       context: context,
       builder: (_) => UbahTarifDialog(
         perjanjian: perjanjian,
+        kewajiban: kewajiban,
+        hariIni: _vm.hariIni,
         onSimpan: (tarifBaru, tanggalBerlaku) =>
             _vm.ubahTarif(tarifBaru: tarifBaru, tanggalBerlaku: tanggalBerlaku),
       ),
     );
     if (berhasil != true || !mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Row(
-          children: [
-            ExcludeSemantics(child: Icon(Icons.check_circle_outline)),
-            SizedBox(width: AppSpacing.sm),
-            Text('Tarif berhasil diubah.'),
-          ],
-        ),
-        duration: AppMotion.snackBar,
-      ),
-    );
+    SuccessSnackBar.show(context, 'Tarif berhasil diubah.');
   }
 
   String? _pesanIzin;
+  bool _izinPermanen = false;
   bool _memintaIzin = false;
 
-  Future<bool> _mintaIzinNotifikasi() async {
-    if (_memintaIzin) return false;
-    _memintaIzin = true;
-    try {
-      final android = _plugin
-          .resolvePlatformSpecificImplementation<
-            AndroidFlutterLocalNotificationsPlugin
-          >();
-      if (android == null) return true;
-      final granted = await android.requestNotificationsPermission();
-      return granted ?? true;
-    } catch (_) {
-      return false;
-    } finally {
-      _memintaIzin = false;
-    }
-  }
-
   Future<void> _togglePengingat(bool value) async {
+    if (_memintaIzin) return;
     if (value) {
-      final granted = await _mintaIzinNotifikasi();
-      if (!granted) {
-        if (!mounted) return;
+      _memintaIzin = true;
+      final status = await widget._izin.minta();
+      _memintaIzin = false;
+      if (!mounted) return;
+      if (status != StatusIzinNotifikasi.diizinkan) {
         setState(() {
-          _pesanIzin = 'Izin notifikasi ditolak. Pengingat tetap nonaktif.';
+          _pesanIzin =
+              'Izin notifikasi ditolak. Pengingat tidak dapat diaktifkan.';
+          _izinPermanen = status == StatusIzinNotifikasi.ditolakPermanen;
         });
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Izin notifikasi ditolak. Pengingat tetap nonaktif.'),
-          ),
-        );
         return;
       }
-      setState(() => _pesanIzin = null);
-      final p = _vm.pengaturan;
-      final error = await _vm.aturPengingat(
-        aktif: true,
-        jam: p?.jam ?? 8,
-        menit: p?.menit ?? 0,
-      );
-      if (!mounted) return;
-      if (error != null) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(error)));
-      }
+      setState(() {
+        _pesanIzin = null;
+        _izinPermanen = false;
+      });
     } else {
-      setState(() => _pesanIzin = null);
-      final error = await _vm.aturPengingat(aktif: false);
-      if (!mounted) return;
-      if (error != null) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(error)));
-      }
+      setState(() {
+        _pesanIzin = null;
+        _izinPermanen = false;
+      });
     }
+
+    final p = _vm.pengaturan;
+    final error = await _vm.aturPengingat(
+      aktif: value,
+      jam: p?.jam ?? 8,
+      menit: p?.menit ?? 0,
+    );
+    if (!mounted) return;
+    if (error != null) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(error)));
+      return;
+    }
+    SuccessSnackBar.show(context, 'Pengingat diperbarui.');
   }
 
-  Future<void> _pilihWaktuPengingat() async {
-    final p = _vm.pengaturan;
-    final initial = TimeOfDay(hour: p?.jam ?? 8, minute: p?.menit ?? 0);
-    final picked = await showTimePicker(context: context, initialTime: initial);
-    if (picked == null || !mounted) return;
+  Future<void> _pilihWaktuPengingat(TimeOfDay picked) async {
     final error = await _vm.aturPengingat(
       aktif: _vm.pengaturan?.aktif ?? false,
       jam: picked.hour,
@@ -202,20 +199,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
     if (error != null) {
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(error)));
-    } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Row(
-            children: [
-              ExcludeSemantics(child: Icon(Icons.check_circle_outline)),
-              SizedBox(width: AppSpacing.sm),
-              Text('Waktu pengingat diperbarui'),
-            ],
-          ),
-          duration: AppMotion.snackBar,
-        ),
-      );
+      return;
     }
+    SuccessSnackBar.show(context, 'Pengingat diperbarui.');
+  }
+
+  void _bukaTentang() {
+    showLicensePage(
+      context: context,
+      applicationName: 'KasSewa',
+      applicationVersion: AppInfo.versi,
+    );
   }
 
   Future<void> _eksporBackup() async {
@@ -378,6 +372,33 @@ class _SettingsScreenState extends State<SettingsScreen> {
         _buildPengingatSection(),
         const SizedBox(height: AppSpacing.lg),
         _buildDataSection(),
+        const SizedBox(height: AppSpacing.lg),
+        _buildTentangSection(),
+      ],
+    );
+  }
+
+  Widget _buildTentangSection() {
+    final theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Card(
+          child: ListTile(
+            title: const Text('Tentang'),
+            trailing: const ExcludeSemantics(child: Icon(Icons.chevron_right)),
+            onTap: _bukaTentang,
+          ),
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        Center(
+          child: Text(
+            'Versi ${AppInfo.versi}',
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ),
       ],
     );
   }
@@ -385,7 +406,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Widget _buildPerjanjianSection() {
     final perjanjian = _vm.perjanjian;
     return SectionCard(
-      title: 'Perjanjian',
+      title: 'Sewa',
       child: perjanjian == null
           ? const Text('Belum ada Perjanjian Sewa.')
           : _buildIsiPerjanjian(perjanjian),
@@ -422,8 +443,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ),
         const SizedBox(height: AppSpacing.lg),
         OutlinedButton.icon(
-          onPressed: perjanjian.aktif ? _ubahTarif : null,
+          onPressed: _editSewa,
           icon: const Icon(Icons.edit_outlined),
+          label: const Text('Edit Sewa'),
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        OutlinedButton.icon(
+          onPressed: perjanjian.aktif ? _ubahTarif : null,
+          icon: const Icon(Icons.price_change_outlined),
           label: const Text('Ubah Tarif'),
         ),
         const SizedBox(height: AppSpacing.sm),
@@ -433,12 +460,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
             foregroundColor: theme.colorScheme.error,
           ),
           icon: const Icon(Icons.event_busy_outlined),
-          label: const Text('Nonaktifkan Perjanjian'),
+          label: const Text('Nonaktifkan Sewa'),
         ),
         if (!perjanjian.aktif) ...[
           const SizedBox(height: AppSpacing.sm),
           Text(
-            'Perjanjian Sewa sudah nonaktif. Perubahan tarif dan status tidak tersedia.',
+            'Sewa sudah nonaktif. Data hanya dapat dilihat; tidak ada reaktivasi.',
             style: theme.textTheme.bodyMedium?.copyWith(
               color: theme.colorScheme.onSurfaceVariant,
             ),
@@ -449,7 +476,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   Widget _buildPengingatSection() {
-    final theme = Theme.of(context);
     final p = _vm.pengaturan;
     final aktif = p?.aktif ?? false;
     final jam = p?.jam ?? 8;
@@ -459,39 +485,29 @@ class _SettingsScreenState extends State<SettingsScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Text('Atur pengingat harian untuk Kewajiban.'),
-          const SizedBox(height: AppSpacing.sm),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
-            title: const Text('Aktifkan pengingat'),
+            title: const Text('Aktifkan'),
             value: aktif,
             onChanged: _togglePengingat,
           ),
+          TimeField(
+            label: 'Waktu',
+            value: TimeOfDay(hour: jam, minute: menit),
+            onChanged: _pilihWaktuPengingat,
+          ),
           if (_pesanIzin != null) ...[
             const SizedBox(height: AppSpacing.sm),
-            Text(
-              _pesanIzin!,
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: theme.colorScheme.error,
+            InlineError(_pesanIzin!),
+            if (_izinPermanen) ...[
+              const SizedBox(height: AppSpacing.sm),
+              OutlinedButton.icon(
+                onPressed: widget._izin.bukaPengaturanSistem,
+                icon: const Icon(Icons.settings_outlined),
+                label: const Text('Buka pengaturan sistem'),
               ),
-            ),
+            ],
           ],
-          const SizedBox(height: AppSpacing.sm),
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: const Icon(Icons.access_time),
-            title: const Text('Waktu pengingat'),
-            subtitle: Text(
-              '${jam.toString().padLeft(2, '0')}:${menit.toString().padLeft(2, '0')}',
-            ),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: _pilihWaktuPengingat,
-          ),
-          OutlinedButton.icon(
-            onPressed: _pilihWaktuPengingat,
-            icon: const Icon(Icons.schedule),
-            label: const Text('Pilih waktu'),
-          ),
         ],
       ),
     );
@@ -565,7 +581,7 @@ class _StatusPerjanjian extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     return Semantics(
-      label: 'Status Perjanjian: ${aktif ? 'Aktif' : 'Nonaktif'}',
+      label: 'Status Sewa: ${aktif ? 'Aktif' : 'Nonaktif'}',
       child: Container(
         padding: const EdgeInsets.symmetric(
           horizontal: AppSpacing.md,
