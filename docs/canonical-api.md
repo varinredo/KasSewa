@@ -14,8 +14,12 @@ Satu nama per konsep (lihat `CODING_STANDARDS.md` "Tanpa alias spekulatif"). Han
 
 ## Model (`lib/domain/models/penyesuaian.dart`)
 
-- `Penyesuaian`: `id`, `kewajibanId`, `perjanjianId`, `tipe` (`TipePenyesuaian.potongan`/`biayaTambahan`), `nominal`, `alasan`, `tanggalPenyesuaian`, `catatan`, `buktiFoto`.
+- `Penyesuaian`: `id`, `kewajibanId`, `perjanjianId`, `servisId` (nullable), `tipe` (`TipePenyesuaian.potongan`/`biayaTambahan`), `nominal`, `alasan`, `tanggalPenyesuaian`, `catatan`, `buktiFoto`.
 - `TipePenyesuaian`: `potongan`, `biayaTambahan`.
+
+## Model (`lib/domain/models/catatan_servis.dart`)
+
+- `CatatanServis`: `id`, `tanggalServis`, `jenis`, `biaya`, `keterangan`, `buktiFoto`. Tidak ada bengkel, odometer, atau enum jenis.
 
 ## Model (`lib/domain/models/pembayaran.dart`)
 
@@ -31,12 +35,14 @@ Satu nama per konsep (lihat `CODING_STANDARDS.md` "Tanpa alias spekulatif"). Han
 - `simpanPembayaran(Pembayaran)`
 - `hapusPembayaran(String)` (alias `hapusPembayaranById`/`deletePembayaran`/`removePembayaran` dihapus di issue 04)
 - `ambilPenyesuaianUntukKewajiban(String)`, `ambilPenyesuaianUntukPerjanjian(String)`, `simpanPenyesuaian(Penyesuaian)`, `hapusPenyesuaian(String)`
+- `ambilCatatanServis()`, `simpanCatatanServis(CatatanServis)`, `hapusCatatanServis(String)`
 
 ## Service (`KasSewaService`)
 
 - Perjanjian/dashboard: `lihatDashboard`, `buatPerjanjianSewa`
 - Pembayaran: `catatPembayaran({tanggalBayar, nominal, catatan, alokasi, buktiFoto})`, `editPembayaran({first/id, tanggalBayar, nominal, catatan, alokasi, buktiFoto})`, `hapusPembayaran({first/id})`, `alokasikanSisa({first/id})`, `simpanPembayaran(...)` (upsert)
-- Penyesuaian: `tambahPenyesuaian({kewajiban/kewajibanId, tipe, nominal, alasan, tanggalPenyesuaian, catatan, buktiFoto})`, `editPenyesuaian({first/id, ...})`, `hapusPenyesuaian({first/id})`, `simpanPenyesuaian(...)` (upsert), `ambilPenyesuaian({kewajibanId/perjanjianId})`
+- Penyesuaian: `tambahPenyesuaian({kewajiban/kewajibanId, tipe, nominal, alasan, tanggalPenyesuaian, catatan, buktiFoto, servisId})`, `editPenyesuaian({first/id, ...})`, `hapusPenyesuaian({first/id})`, `simpanPenyesuaian(...)` (upsert), `ambilPenyesuaian({kewajibanId/perjanjianId})`
+- Servis: `tambahCatatanServis({tanggalServis, jenis, biaya, keterangan, buktiFoto, kewajibanId/kewajiban})`, `editCatatanServis({first/id, tanggalServis, jenis, biaya, keterangan, buktiFoto})`, `hapusCatatanServis({first/id})`, `ambilRiwayatServis()`
 - Query: `ambilKewajiban({perjanjianId})`, `ambilRiwayatPembayaran({perjanjianId})`, `ambilPembayaran({perjanjianId})`
 - Perjanjian Sewa lifecycle: `nonaktifkanPerjanjianSewa({tanggalBerakhir})`, `ubahTarif({tarifBaru, tanggalBerlaku})`
 
@@ -44,7 +50,7 @@ Satu nama per konsep (lihat `CODING_STANDARDS.md` "Tanpa alias spekulatif"). Han
 
 Hanya `tanggalBayar`, `nominal`, `alokasi`, `catatan`, `buktiFoto`. Alias `tanggal`, `tanggalPembayaran`, `jumlah`, `nominalBayar`, `nominalPembayaran`, `jumlahBayar`, `alokasis`, `daftarAlokasi`, `allocations`, `daftarAlokasis` dihapus (issue 03).
 ## Model (`lib/domain/models/backup_data.dart`)
-- `BackupData`: payload backup replace-all: `versi`, `dieksporPada`, `perjanjianAktif`, `kewajiban`, `pembayaran`, `penyesuaian`, `buktiFoto`; serialisasi `toJson()`/`fromJson()`/`fromJsonString()`.
+- `BackupData`: payload backup replace-all: `versi`, `dieksporPada`, `perjanjianAktif`, `kewajiban`, `pembayaran`, `penyesuaian`, `catatanServis`, `buktiFoto`; serialisasi `toJson()`/`fromJson()`/`fromJsonString()`. `buktiFoto` menggabungkan foto Pembayaran, Penyesuaian, dan Catatan Servis.
 
 ## Repository (`KasSewaRepository`)
 - `ambilBackup()` mengembalikan `BackupData` dari seluruh data aplikasi.

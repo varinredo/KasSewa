@@ -1,4 +1,5 @@
 import '../models/backup_data.dart';
+import '../models/catatan_servis.dart';
 import '../models/dashboard_state.dart';
 import '../models/kewajiban.dart';
 import '../models/pembayaran.dart';
@@ -820,6 +821,7 @@ class KasSewaService {
     DateTime? tanggalPenyesuaian,
     String? catatan,
     List<String>? buktiFoto,
+    String? servisId,
   }) async {
     final resolvedKewajibanId = kewajiban?.id ?? kewajibanId;
     if (resolvedKewajibanId == null) {
@@ -848,6 +850,7 @@ class KasSewaService {
       id: _newPenyesuaianId(tanggal),
       kewajibanId: resolvedKewajibanId,
       perjanjianId: perjanjianId,
+      servisId: servisId,
       tipe: tipe,
       nominal: nominal,
       alasan: alasanResolved,
@@ -910,6 +913,7 @@ class KasSewaService {
       id: resolvedId,
       kewajibanId: targetKewajibanId,
       perjanjianId: perjanjianId,
+      servisId: base.servisId,
       tipe: tipeResolved,
       nominal: nominalResolved,
       alasan: alasanResolved,
@@ -1025,6 +1029,174 @@ class KasSewaService {
       alokasi: alokasi,
       buktiFoto: buktiFoto,
     );
+  }
+
+  // ---------- Servis ----------
+
+  static int _servisCounter = 0;
+  String _newServisId(DateTime tanggal) {
+    _servisCounter += 1;
+    return 'svc_${_dateKey(tanggal)}_$_servisCounter';
+  }
+
+  ({String? id, CatatanServis? record}) _resolveCatatanServisRef(
+    Object? first,
+    Object? id,
+  ) {
+    String? resolvedId;
+    CatatanServis? record;
+    if (first is CatatanServis) {
+      record = first;
+      resolvedId = first.id;
+    } else if (first is String) {
+      resolvedId = first;
+    }
+    if (id is CatatanServis) {
+      record ??= id;
+      resolvedId ??= id.id;
+    } else if (id is String) {
+      resolvedId ??= id;
+    }
+    return (id: resolvedId, record: record);
+  }
+
+  Future<CatatanServis?> _cariCatatanServis(
+    String id, {
+    CatatanServis? known,
+  }) async {
+    if (known != null) return known;
+    final list = await _repository.ambilCatatanServis();
+    for (final c in list) {
+      if (c.id == id) return c;
+    }
+    return null;
+  }
+
+  Future<List<Penyesuaian>> _penyesuaianUntukServis(String servisId) async {
+    final perjanjian = await _repository.ambilPerjanjianAktif();
+    if (perjanjian == null) return <Penyesuaian>[];
+    final list = await _repository.ambilPenyesuaianUntukPerjanjian(
+      perjanjian.id,
+    );
+    return list.where((p) => p.servisId == servisId).toList();
+  }
+
+  Future<List<CatatanServis>> ambilRiwayatServis() async {
+    final list = await _repository.ambilCatatanServis();
+    list.sort((a, b) => b.tanggalServis.compareTo(a.tanggalServis));
+    return list;
+  }
+
+  Future<CatatanServis> tambahCatatanServis({
+    required DateTime tanggalServis,
+    required String jenis,
+    required int biaya,
+    String? keterangan,
+    List<String>? buktiFoto,
+    String? kewajibanId,
+    Kewajiban? kewajiban,
+  }) async {
+    final jenisResolved = _normalizeOptional(jenis);
+    if (jenisResolved == null) {
+      throw ArgumentError('Jenis servis wajib diisi');
+    }
+    if (biaya <= 0) {
+      throw ArgumentError('Biaya servis harus lebih dari 0');
+    }
+
+    final tanggal = _dateOnly(tanggalServis);
+    final catatan = CatatanServis(
+      id: _newServisId(tanggal),
+      tanggalServis: tanggal,
+      jenis: jenisResolved,
+      biaya: biaya,
+      keterangan: _normalizeOptional(keterangan),
+      buktiFoto: buktiFoto ?? const <String>[],
+    );
+    await _repository.simpanCatatanServis(catatan);
+
+    final targetKewajibanId = kewajiban?.id ?? kewajibanId;
+    if (targetKewajibanId != null) {
+      await tambahPenyesuaian(
+        kewajibanId: targetKewajibanId,
+        tipe: TipePenyesuaian.biayaTambahan,
+        nominal: catatan.biaya,
+        alasan: 'Servis: ${catatan.jenis}',
+        tanggalPenyesuaian: catatan.tanggalServis,
+        servisId: catatan.id,
+      );
+    }
+    return catatan;
+  }
+
+  Future<CatatanServis> editCatatanServis({
+    Object? first,
+    Object? id,
+    DateTime? tanggalServis,
+    String? jenis,
+    int? biaya,
+    String? keterangan,
+    List<String>? buktiFoto,
+  }) async {
+    final ref = _resolveCatatanServisRef(first, id);
+    final resolvedId = ref.id;
+    if (resolvedId == null) {
+      throw ArgumentError('id Catatan Servis wajib diisi');
+    }
+    final base = await _cariCatatanServis(resolvedId, known: ref.record);
+    if (base == null) {
+      throw StateError('Catatan Servis tidak ditemukan');
+    }
+
+    final jenisResolved = _normalizeOptional(jenis ?? base.jenis);
+    if (jenisResolved == null) {
+      throw ArgumentError('Jenis servis wajib diisi');
+    }
+    final biayaResolved = biaya ?? base.biaya;
+    if (biayaResolved <= 0) {
+      throw ArgumentError('Biaya servis harus lebih dari 0');
+    }
+
+    final updated = CatatanServis(
+      id: base.id,
+      tanggalServis: _dateOnly(tanggalServis ?? base.tanggalServis),
+      jenis: jenisResolved,
+      biaya: biayaResolved,
+      keterangan: keterangan == null
+          ? base.keterangan
+          : _normalizeOptional(keterangan),
+      buktiFoto: buktiFoto ?? base.buktiFoto,
+    );
+    await _repository.simpanCatatanServis(updated);
+
+    for (final p in await _penyesuaianUntukServis(updated.id)) {
+      await editPenyesuaian(
+        id: p.id,
+        nominal: updated.biaya,
+        tanggalPenyesuaian: updated.tanggalServis,
+        alasan: 'Servis: ${updated.jenis}',
+      );
+    }
+    return updated;
+  }
+
+  Future<void> hapusCatatanServis({Object? first, Object? id}) async {
+    final ref = _resolveCatatanServisRef(first, id);
+    final resolvedId = ref.id;
+    if (resolvedId == null) {
+      throw ArgumentError('id Catatan Servis wajib diisi');
+    }
+
+    final perjanjian = await _repository.ambilPerjanjianAktif();
+    for (final p in await _penyesuaianUntukServis(resolvedId)) {
+      await _repository.hapusPenyesuaian(p.id);
+    }
+    await _repository.hapusCatatanServis(resolvedId);
+
+    if (perjanjian != null) {
+      await _sinkronkanKewajiban(perjanjian.id);
+    }
+    await sinkronkanPengingat();
   }
 
   // ---------- Siklus hidup Perjanjian Sewa ----------

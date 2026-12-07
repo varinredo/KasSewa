@@ -1,6 +1,7 @@
 import 'dart:collection';
 import 'dart:convert';
 
+import 'catatan_servis.dart';
 import 'kewajiban.dart';
 import 'pembayaran.dart';
 import 'pengaturan_pengingat.dart';
@@ -15,6 +16,7 @@ class BackupData extends MapBase<String, dynamic> {
     Object? kewajiban,
     Object? pembayaran,
     Object? penyesuaian,
+    Object? catatanServis,
     Object? buktiFoto,
     Object? pengaturanPengingat,
     Map<String, dynamic>? raw,
@@ -48,6 +50,12 @@ class BackupData extends MapBase<String, dynamic> {
     _data['penyesuaian'] = _normalizeList(
       adj,
       (e) => e is Penyesuaian ? _penyesuaianToJson(e) : _asMap(e),
+    );
+
+    final cs = catatanServis ?? rawMap?['catatanServis'];
+    _data['catatanServis'] = _normalizeList(
+      cs,
+      (e) => e is CatatanServis ? _catatanServisToJson(e) : _asMap(e),
     );
 
     final b = buktiFoto ?? rawMap?['buktiFoto'];
@@ -104,12 +112,38 @@ class BackupData extends MapBase<String, dynamic> {
     (e) => _penyesuaianFromJson(_asMap(e)),
   );
 
+  List<CatatanServis> get catatanServis => _normalizeTypedList(
+    _data['catatanServis'],
+    (e) => _catatanServisFromJson(_asMap(e)),
+  );
+
   List<String> get buktiFoto {
+    final result = <String>[];
+    void add(String photo) {
+      if (photo.isNotEmpty && !result.contains(photo)) result.add(photo);
+    }
+
+    void addAll(Object? rawValue) {
+      if (rawValue is! List) return;
+      for (final entry in rawValue) {
+        if (entry is String) add(entry);
+      }
+    }
+
     final raw = _data['buktiFoto'];
     if (raw is List) {
-      return raw.whereType<Object>().map((e) => e.toString()).toList();
+      for (final entry in raw.whereType<Object>()) {
+        add(entry.toString());
+      }
     }
-    return const <String>[];
+    for (final key in const ['pembayaran', 'penyesuaian', 'catatanServis']) {
+      final list = _data[key];
+      if (list is! List) continue;
+      for (final entry in list) {
+        if (entry is Map) addAll(entry['buktiFoto']);
+      }
+    }
+    return result;
   }
 
   PengaturanPengingat? get pengaturanPengingat {
@@ -152,6 +186,7 @@ class BackupData extends MapBase<String, dynamic> {
     if (value is Kewajiban) return _kewajibanToJson(value);
     if (value is Pembayaran) return _pembayaranToJson(value);
     if (value is Penyesuaian) return _penyesuaianToJson(value);
+    if (value is CatatanServis) return _catatanServisToJson(value);
     if (value is Alokasi) return _alokasiToJson(value);
     if (value is BackupData) {
       return Map<String, dynamic>.from(value);
@@ -336,6 +371,7 @@ class BackupData extends MapBase<String, dynamic> {
     'id': p.id,
     'kewajibanId': p.kewajibanId,
     'perjanjianId': p.perjanjianId,
+    'servisId': p.servisId,
     'tipe': p.tipe.name,
     'nominal': p.nominal,
     'alasan': p.alasan,
@@ -349,11 +385,34 @@ class BackupData extends MapBase<String, dynamic> {
       id: json['id'] as String,
       kewajibanId: json['kewajibanId'] as String,
       perjanjianId: json['perjanjianId'] as String?,
+      servisId: json['servisId'] as String?,
       tipe: TipePenyesuaian.values.byName(json['tipe'] as String),
       nominal: (json['nominal'] as num).toInt(),
       alasan: (json['alasan'] as String?) ?? '',
       tanggalPenyesuaian: _dateFromString(json['tanggalPenyesuaian'] as String),
       catatan: json['catatan'] as String?,
+      buktiFoto: (json['buktiFoto'] is List)
+          ? (json['buktiFoto'] as List).whereType<String>().toList()
+          : const <String>[],
+    );
+  }
+
+  static Map<String, dynamic> _catatanServisToJson(CatatanServis c) => {
+    'id': c.id,
+    'tanggalServis': _dateToString(c.tanggalServis),
+    'jenis': c.jenis,
+    'biaya': c.biaya,
+    'keterangan': c.keterangan,
+    'buktiFoto': c.buktiFoto,
+  };
+
+  static CatatanServis _catatanServisFromJson(Map<String, dynamic> json) {
+    return CatatanServis(
+      id: json['id'] as String,
+      tanggalServis: _dateFromString(json['tanggalServis'] as String),
+      jenis: (json['jenis'] as String?) ?? '',
+      biaya: (json['biaya'] as num).toInt(),
+      keterangan: json['keterangan'] as String?,
       buktiFoto: (json['buktiFoto'] is List)
           ? (json['buktiFoto'] as List).whereType<String>().toList()
           : const <String>[],

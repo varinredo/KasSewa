@@ -1,4 +1,5 @@
 import 'package:kassewa/domain/models/backup_data.dart';
+import 'package:kassewa/domain/models/catatan_servis.dart';
 import 'package:kassewa/domain/models/kewajiban.dart';
 import 'package:kassewa/domain/models/pembayaran.dart';
 import 'package:kassewa/domain/models/penyesuaian.dart';
@@ -20,6 +21,7 @@ class InMemoryKasSewaRepository extends KasSewaRepository {
   final List<Kewajiban> _kewajiban = [];
   final List<Pembayaran> _pembayaran = [];
   final List<Penyesuaian> _penyesuaian = [];
+  final List<CatatanServis> _catatanServis = [];
   PengaturanPengingat? _pengaturanPengingat;
 
   @override
@@ -95,6 +97,22 @@ class InMemoryKasSewaRepository extends KasSewaRepository {
   }
 
   @override
+  Future<List<CatatanServis>> ambilCatatanServis() async {
+    return List<CatatanServis>.from(_catatanServis);
+  }
+
+  @override
+  Future<void> simpanCatatanServis(CatatanServis catatanServis) async {
+    _catatanServis.removeWhere((e) => e.id == catatanServis.id);
+    _catatanServis.add(catatanServis);
+  }
+
+  @override
+  Future<void> hapusCatatanServis(String catatanServisId) async {
+    _catatanServis.removeWhere((e) => e.id == catatanServisId);
+  }
+
+  @override
   Future<PengaturanPengingat?> ambilPengaturanPengingat() async =>
       _pengaturanPengingat;
 
@@ -112,11 +130,15 @@ class InMemoryKasSewaRepository extends KasSewaRepository {
     for (final a in _penyesuaian) {
       bukti.addAll(a.buktiFoto);
     }
+    for (final c in _catatanServis) {
+      bukti.addAll(c.buktiFoto);
+    }
     return BackupData(
       perjanjianAktif: _aktif,
       kewajiban: List<Kewajiban>.from(_kewajiban),
       pembayaran: List<Pembayaran>.from(_pembayaran),
       penyesuaian: List<Penyesuaian>.from(_penyesuaian),
+      catatanServis: List<CatatanServis>.from(_catatanServis),
       buktiFoto: bukti.toList(),
       pengaturanPengingat: _pengaturanPengingat,
     );
@@ -129,6 +151,7 @@ class InMemoryKasSewaRepository extends KasSewaRepository {
     final kewajiban = backup.kewajiban;
     final pembayaran = backup.pembayaran;
     final penyesuaian = backup.penyesuaian;
+    final catatanServis = backup.catatanServis;
 
     _aktif = perjanjian;
     _kewajiban
@@ -140,6 +163,9 @@ class InMemoryKasSewaRepository extends KasSewaRepository {
     _penyesuaian
       ..clear()
       ..addAll(penyesuaian);
+    _catatanServis
+      ..clear()
+      ..addAll(catatanServis);
     _pengaturanPengingat = backup.pengaturanPengingat;
   }
 }
