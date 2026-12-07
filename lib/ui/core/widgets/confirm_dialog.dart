@@ -8,6 +8,7 @@ class ConfirmDialog extends StatelessWidget {
     this.confirmLabel = 'Ya, lanjutkan',
     this.cancelLabel = 'Batal',
     this.destructive = false,
+    this.confirmEnabled = true,
   });
 
   final String title;
@@ -15,6 +16,7 @@ class ConfirmDialog extends StatelessWidget {
   final String confirmLabel;
   final String cancelLabel;
   final bool destructive;
+  final bool confirmEnabled;
 
   static Future<bool> show(
     BuildContext context, {
@@ -23,6 +25,7 @@ class ConfirmDialog extends StatelessWidget {
     String confirmLabel = 'Ya, lanjutkan',
     String cancelLabel = 'Batal',
     bool destructive = false,
+    bool confirmEnabled = true,
   }) async {
     final result = await showDialog<bool>(
       context: context,
@@ -32,6 +35,7 @@ class ConfirmDialog extends StatelessWidget {
         confirmLabel: confirmLabel,
         cancelLabel: cancelLabel,
         destructive: destructive,
+        confirmEnabled: confirmEnabled,
       ),
     );
     return result ?? false;
@@ -52,7 +56,9 @@ class ConfirmDialog extends StatelessWidget {
           style: destructive
               ? FilledButton.styleFrom(backgroundColor: scheme.error)
               : null,
-          onPressed: () => Navigator.of(context).pop(true),
+          onPressed: confirmEnabled
+              ? () => Navigator.of(context).pop(true)
+              : null,
           child: Text(confirmLabel),
         ),
       ],
