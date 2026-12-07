@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../domain/models/dashboard_state.dart';
 import '../domain/services/backup_file_gateway.dart';
+import '../domain/services/izin_notifikasi.dart';
 import '../domain/services/kassewa_service.dart';
 import 'core/app_tab.dart';
 import 'core/content_width.dart';
@@ -12,10 +13,16 @@ import 'features/servis/servis_screen.dart';
 import 'features/settings/settings_screen.dart';
 
 class AppShell extends StatefulWidget {
-  const AppShell({super.key, required this.service, this.gateway});
+  const AppShell({
+    super.key,
+    required this.service,
+    this.gateway,
+    this.izinNotifikasi,
+  });
 
   final KasSewaService service;
   final BackupFileGateway? gateway;
+  final IzinNotifikasiGateway? izinNotifikasi;
 
   @override
   State<AppShell> createState() => _AppShellState();
@@ -60,11 +67,17 @@ class _AppShellState extends State<AppShell> {
     _muatTunggakan();
   }
 
+  void _muatUlangSemuaTab() {
+    setState(() => _reloadEpoch += 1);
+    _muatTunggakan();
+  }
+
   Widget _buildTab() {
     return switch (_tab) {
       AppTab.beranda => HomeScreen(
         service: widget.service,
         onPilihTab: _pilihTab,
+        izinNotifikasi: widget.izinNotifikasi,
       ),
       AppTab.tagihan => KewajibanListScreen(service: widget.service),
       AppTab.pembayaran => PembayaranListScreen(service: widget.service),
@@ -72,6 +85,8 @@ class _AppShellState extends State<AppShell> {
       AppTab.pengaturan => SettingsScreen(
         service: widget.service,
         gateway: widget.gateway,
+        izinNotifikasi: widget.izinNotifikasi,
+        onDataImported: _muatUlangSemuaTab,
       ),
     };
   }

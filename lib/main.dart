@@ -3,10 +3,11 @@ import 'package:path_provider/path_provider.dart';
 
 import 'app.dart';
 import 'data/files/local_backup_file_gateway.dart';
+import 'data/notifications/local_pengingat_scheduler.dart';
+import 'data/notifications/platform_izin_notifikasi.dart';
 import 'data/repositories/file_kassewa_repository.dart';
 import 'domain/services/clock.dart';
 import 'domain/services/kassewa_service.dart';
-import 'data/notifications/local_pengingat_scheduler.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -21,5 +22,11 @@ Future<void> main() async {
     scheduler: scheduler,
   );
 
-  runApp(KasSewaApp(service: service, gateway: const LocalBackupFileGateway()));
+  runApp(
+    KasSewaApp(
+      service: service,
+      gateway: const LocalBackupFileGateway(),
+      izinNotifikasi: PlatformIzinNotifikasi(),
+    ),
+  );
 }

@@ -3,22 +3,47 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
+import 'package:path_provider/path_provider.dart';
 
 import '../../domain/models/backup_data.dart';
 import '../../domain/services/backup_file_gateway.dart';
+import 'backup_arsip.dart';
 
+/// Adapter file picker + file system untuk backup (SCR-46).
+///
+/// Ekspor menulis satu arsip zip berisi `backup.json` + file foto; impor
+/// membaca arsip, memulihkan foto ke folder aplikasi, lalu mengembalikan
+/// payload JSON dengan rujukan foto lokal.
 class LocalBackupFileGateway implements BackupFileGateway {
   const LocalBackupFileGateway();
 
   @override
   Future<String?> pilihFileBackup() async {
     final result = await FilePicker.pickFiles(
-      dialogTitle: 'Pilih file backup',
+      dialogTitle: 'Pilih arsip backup',
       type: FileType.custom,
-      allowedExtensions: const <String>['json'],
+      allowedExtensions: const <String>['zip', 'json'],
     );
     if (result.isEmpty) return null;
-    return result.single.path;
+    final path = result.single.path;
+    if (path == null) return null;
+
+    final bytes = await File(path).readAsBytes();
+    if (path.toLowerCase().endsWith('.json') || _tampakJson(bytes)) {
+      return utf8.decode(bytes);
+    }
+
+    final folder = await _folderFoto();
+    final arsip = decodeBackupArsip(
+      bytes,
+      tempatkanFoto: (namaEntri, data) {
+        final file = _fileFotoBaru(folder, namaEntri);
+        file.writeAsBytesSync(data, flush: true);
+        return file.path;
+      },
+    );
+    return const JsonEncoder.withIndent('  ')
+        .convert(Map<String, dynamic>.from(arsip.backup));
   }
 
   @override
@@ -26,18 +51,21 @@ class LocalBackupFileGateway implements BackupFileGateway {
     final now = DateTime.now();
     final date =
         '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
-    final fileName = 'kassewa_backup_$date.json';
-    final bytes = Uint8List.fromList(
-      utf8.encode(
-        const JsonEncoder.withIndent('  ')
-            .convert(Map<String, dynamic>.from(backup)),
-      ),
+    final fileName = 'kassewa_backup_$date.zip';
+    final bytes = encodeBackupArsip(
+      backup,
+      bacaFoto: (path) {
+        final file = File(path);
+        if (!file.existsSync()) return null;
+        return file.readAsBytesSync();
+      },
     );
+
     final uri = await FilePicker.saveFile(
       dialogTitle: 'Simpan Backup',
       fileName: fileName,
       bytes: bytes,
-      mimeType: 'application/json',
+      mimeType: 'application/zip',
     );
     if (uri == null) return;
     // Some platforms return a URI without writing bytes; ensure file write.
@@ -47,5 +75,37 @@ class LocalBackupFileGateway implements BackupFileGateway {
         await file.writeAsBytes(bytes);
       }
     }
+  }
+
+  Future<Directory> _folderFoto() async {
+    final documents = await getApplicationDocumentsDirectory();
+    final folder = Directory('${documents.path}/bukti_foto');
+    if (!await folder.exists()) {
+      await folder.create(recursive: true);
+    }
+    return folder;
+  }
+
+  File _fileFotoBaru(Directory folder, String namaEntri) {
+    final nama = namaEntri.split('/').last;
+    final file = File('${folder.path}/$nama');
+    if (!file.existsSync()) return file;
+
+    final titik = nama.lastIndexOf('.');
+    final dasar = titik > 0 ? nama.substring(0, titik) : nama;
+    final ekstensi = titik > 0 ? nama.substring(titik) : '';
+    return File(
+      '${folder.path}/${dasar}_${DateTime.now().microsecondsSinceEpoch}$ekstensi',
+    );
+  }
+
+  static bool _tampakJson(Uint8List bytes) {
+    for (final byte in bytes) {
+      if (byte == 0x20 || byte == 0x09 || byte == 0x0A || byte == 0x0D) {
+        continue;
+      }
+      return byte == 0x7B || byte == 0x5B; // { atau [
+    }
+    return false;
   }
 }

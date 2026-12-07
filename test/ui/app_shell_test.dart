@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:kassewa/app.dart';
 import 'package:kassewa/domain/services/kassewa_service.dart';
 import 'package:kassewa/ui/core/content_width.dart';
+import 'package:kassewa/ui/core/widgets/filter_chip.dart' as ui;
 
 import '../helpers/fakes.dart';
 
@@ -164,11 +165,11 @@ void main() {
     await pumpApp(tester, await buatService());
     await ketukTab(tester, 'Tagihan');
 
-    await tester.tap(find.widgetWithText(FilterChip, 'Lunas'));
+    await tester.tap(find.widgetWithText(ui.FilterChip, 'Lunas'));
     await tester.pumpAndSettle();
     expect(
       tester
-          .widget<FilterChip>(find.widgetWithText(FilterChip, 'Lunas'))
+          .widget<ui.FilterChip>(find.widgetWithText(ui.FilterChip, 'Lunas'))
           .selected,
       isTrue,
     );
@@ -178,13 +179,13 @@ void main() {
 
     expect(
       tester
-          .widget<FilterChip>(find.widgetWithText(FilterChip, 'Semua'))
+          .widget<ui.FilterChip>(find.widgetWithText(ui.FilterChip, 'Semua'))
           .selected,
       isTrue,
     );
     expect(
       tester
-          .widget<FilterChip>(find.widgetWithText(FilterChip, 'Lunas'))
+          .widget<ui.FilterChip>(find.widgetWithText(ui.FilterChip, 'Lunas'))
           .selected,
       isFalse,
     );

@@ -18,6 +18,7 @@ class MoneyField extends StatelessWidget {
     this.onChanged,
     this.onSaved,
     this.enabled = true,
+    this.hero = false,
   });
 
   static const int maxDigits = 9;
@@ -30,6 +31,9 @@ class MoneyField extends StatelessWidget {
   final FormFieldSetter<String>? onSaved;
   final bool enabled;
 
+  /// Nominal utama form memakai role hero `headlineMedium` (DESIGN.md §3.2).
+  final bool hero;
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -37,7 +41,8 @@ class MoneyField extends StatelessWidget {
       controller: controller,
       enabled: enabled,
       style: AppTypography.tabularFigures(
-        theme.textTheme.bodyMedium ?? const TextStyle(),
+        (hero ? theme.textTheme.headlineMedium : theme.textTheme.bodyMedium) ??
+            const TextStyle(),
       ),
       keyboardType: TextInputType.number,
       inputFormatters: const [RibuanInputFormatter(maxDigits: maxDigits)],
