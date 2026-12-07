@@ -10,6 +10,8 @@ import '../../core/widgets/error_retry.dart';
 import '../../core/widgets/loading_view.dart';
 import '../../core/widgets/status_chip.dart';
 
+enum _FilterKewajiban { semua, belumLunas, lunas }
+
 class KewajibanListScreen extends StatefulWidget {
   const KewajibanListScreen({super.key, required this.service});
 
@@ -21,8 +23,11 @@ class KewajibanListScreen extends StatefulWidget {
 
 class _KewajibanListScreenState extends State<KewajibanListScreen> {
   List<Kewajiban> _items = [];
+  Map<String, List<Penyesuaian>> _penyesuaian = {};
   bool _loading = true;
   String? _error;
+  _FilterKewajiban _filter = _FilterKewajiban.semua;
+  final Set<String> _expanded = <String>{};
 
   @override
   void initState() {
@@ -37,13 +42,46 @@ class _KewajibanListScreenState extends State<KewajibanListScreen> {
     });
     try {
       final list = await widget.service.ambilKewajiban();
-      setState(() => _items = list);
+      final map = <String, List<Penyesuaian>>{};
+      for (final k in list) {
+        map[k.id] = await widget.service.ambilPenyesuaian(kewajibanId: k.id);
+      }
+      setState(() {
+        _items = list;
+        _penyesuaian = map;
+      });
     } catch (e) {
       setState(() => _error = e.toString());
     } finally {
       setState(() => _loading = false);
     }
   }
+
+  List<Kewajiban> get _filtered {
+    return _items.where((k) {
+      switch (_filter) {
+        case _FilterKewajiban.semua:
+          return true;
+        case _FilterKewajiban.belumLunas:
+          return k.status != StatusKewajiban.lunas;
+        case _FilterKewajiban.lunas:
+          return k.status == StatusKewajiban.lunas;
+      }
+    }).toList();
+  }
+
+  void _toggleExpanded(String id) {
+    setState(() {
+      if (_expanded.contains(id)) {
+        _expanded.remove(id);
+      } else {
+        _expanded.add(id);
+      }
+    });
+  }
+
+  String _labelTipe(TipePenyesuaian tipe) =>
+      tipe == TipePenyesuaian.potongan ? 'Potongan' : 'Biaya Tambahan';
 
   @override
   Widget build(BuildContext context) {
@@ -73,51 +111,165 @@ class _KewajibanListScreenState extends State<KewajibanListScreen> {
     }
     return RefreshIndicator(
       onRefresh: _muat,
-      child: ListView.builder(
-        itemCount: _items.length,
-        itemBuilder: (context, i) {
-          final k = _items[i];
-          final theme = Theme.of(context);
-          final nominalStyle = AppTypography.tabularFigures(
-            theme.textTheme.bodyMedium ?? const TextStyle(),
-          );
-          return Card(
-            margin: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.lg,
-              vertical: AppSpacing.sm,
+      child: ListView(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.lg,
+              AppSpacing.md,
+              AppSpacing.lg,
+              AppSpacing.sm,
             ),
-            child: Padding(
-              padding: const EdgeInsets.all(AppSpacing.md),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+            child: Wrap(
+              spacing: AppSpacing.sm,
+              children: [
+                FilterChip(
+                  label: const Text('Semua'),
+                  selected: _filter == _FilterKewajiban.semua,
+                  onSelected: (_) =>
+                      setState(() => _filter = _FilterKewajiban.semua),
+                ),
+                FilterChip(
+                  label: const Text('Belum Lunas'),
+                  selected: _filter == _FilterKewajiban.belumLunas,
+                  onSelected: (_) =>
+                      setState(() => _filter = _FilterKewajiban.belumLunas),
+                ),
+                FilterChip(
+                  label: const Text('Lunas'),
+                  selected: _filter == _FilterKewajiban.lunas,
+                  onSelected: (_) =>
+                      setState(() => _filter = _FilterKewajiban.lunas),
+                ),
+              ],
+            ),
+          ),
+          if (_filtered.isEmpty)
+            const Padding(
+              padding: EdgeInsets.all(AppSpacing.xl),
+              child: Center(
+                child: Text('Tidak ada Kewajiban untuk filter ini.'),
+              ),
+            )
+          else
+            for (final k in _filtered) _buildCard(k),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildCard(Kewajiban k) {
+    final theme = Theme.of(context);
+    final nominalStyle = AppTypography.tabularFigures(
+      theme.textTheme.bodyMedium ?? const TextStyle(),
+    );
+    final expanded = _expanded.contains(k.id);
+    return Card(
+      margin: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.lg,
+        vertical: AppSpacing.sm,
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.md),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            InkWell(
+              onTap: () => _toggleExpanded(k.id),
+              child: Row(
                 children: [
-                  Text(
-                    'Periode ${k.nomorPeriode}',
-                    style: theme.textTheme.titleMedium,
+                  Expanded(
+                    child: Text(
+                      'Periode ${k.nomorPeriode}',
+                      style: theme.textTheme.titleMedium,
+                    ),
                   ),
-                  Text(
-                    '${formatTanggal(k.periodeMulai)} - ${formatTanggal(k.periodeSelesai)}',
-                  ),
-                  Text('Jatuh tempo: ${formatTanggal(k.jatuhTempo)}'),
-                  Text(
-                    'Nominal: ${formatRupiah(k.totalJatuhTempo)}',
-                    style: nominalStyle,
-                  ),
-                  Text('Sisa: ${formatRupiah(k.sisa)}', style: nominalStyle),
-                  Padding(
-                    padding: const EdgeInsets.only(top: AppSpacing.xs),
-                    child: StatusChip(status: k.status),
-                  ),
-                  const SizedBox(height: AppSpacing.xs),
-                  TextButton(
-                    onPressed: () => _tambahPenyesuaian(k),
-                    child: const Text('Tambah Penyesuaian'),
-                  ),
+                  StatusChip(status: k.status),
                 ],
               ),
             ),
-          );
-        },
+            const SizedBox(height: AppSpacing.xs),
+            Text(
+              '${formatTanggal(k.periodeMulai)} - ${formatTanggal(k.periodeSelesai)}',
+            ),
+            Text('Jatuh tempo: ${formatTanggal(k.jatuhTempo)}'),
+            Text(
+              'Nominal: ${formatRupiah(k.totalJatuhTempo)}',
+              style: nominalStyle,
+            ),
+            Text('Sisa: ${formatRupiah(k.sisa)}', style: nominalStyle),
+            const SizedBox(height: AppSpacing.xs),
+            Row(
+              children: [
+                TextButton(
+                  onPressed: () => _toggleExpanded(k.id),
+                  child: Text(expanded ? 'Tutup' : 'Detail'),
+                ),
+                IconButton(
+                  tooltip: expanded ? 'Tutup detail' : 'Lihat detail',
+                  icon: Icon(expanded ? Icons.expand_less : Icons.expand_more),
+                  onPressed: () => _toggleExpanded(k.id),
+                ),
+                const Spacer(),
+                TextButton(
+                  onPressed: () => _tambahPenyesuaian(k),
+                  child: const Text('Tambah Penyesuaian'),
+                ),
+              ],
+            ),
+            AnimatedSize(
+              duration: const Duration(milliseconds: 220),
+              curve: Curves.easeOutCubic,
+              child: expanded
+                  ? _buildDetail(k)
+                  : const SizedBox(width: double.infinity, height: 0),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildDetail(Kewajiban k) {
+    final list = _penyesuaian[k.id] ?? const <Penyesuaian>[];
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(top: AppSpacing.sm),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Penyesuaian', style: theme.textTheme.titleMedium),
+          const SizedBox(height: AppSpacing.xs),
+          if (list.isEmpty)
+            const Text('Belum ada Penyesuaian')
+          else
+            for (final p in list)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(_labelTipe(p.tipe)),
+                          Text(p.alasan),
+                          if (p.catatan != null && p.catatan!.isNotEmpty)
+                            Text(p.catatan!),
+                        ],
+                      ),
+                    ),
+                    Text(
+                      formatRupiah(p.nominal),
+                      style: AppTypography.tabularFigures(
+                        theme.textTheme.bodyMedium ?? const TextStyle(),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+        ],
       ),
     );
   }
@@ -125,6 +277,7 @@ class _KewajibanListScreenState extends State<KewajibanListScreen> {
   Future<void> _tambahPenyesuaian(Kewajiban k) async {
     final nominalCtrl = TextEditingController();
     final alasanCtrl = TextEditingController();
+    final catatanCtrl = TextEditingController();
     TipePenyesuaian tipe = TipePenyesuaian.potongan;
     final ok = await showDialog<bool>(
       context: context,
@@ -134,19 +287,19 @@ class _KewajibanListScreenState extends State<KewajibanListScreen> {
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              DropdownButton<TipePenyesuaian>(
-                value: tipe,
-                items: const [
-                  DropdownMenuItem(
+              SegmentedButton<TipePenyesuaian>(
+                segments: const [
+                  ButtonSegment(
                     value: TipePenyesuaian.potongan,
-                    child: Text('Potongan'),
+                    label: Text('Potongan'),
                   ),
-                  DropdownMenuItem(
+                  ButtonSegment(
                     value: TipePenyesuaian.biayaTambahan,
-                    child: Text('Biaya Tambahan'),
+                    label: Text('Biaya Tambahan'),
                   ),
                 ],
-                onChanged: (v) => setLocal(() => tipe = v ?? tipe),
+                selected: {tipe},
+                onSelectionChanged: (v) => setLocal(() => tipe = v.first),
               ),
               TextField(
                 controller: nominalCtrl,
@@ -156,6 +309,10 @@ class _KewajibanListScreenState extends State<KewajibanListScreen> {
               TextField(
                 controller: alasanCtrl,
                 decoration: const InputDecoration(labelText: 'Alasan'),
+              ),
+              TextField(
+                controller: catatanCtrl,
+                decoration: const InputDecoration(labelText: 'Catatan'),
               ),
             ],
           ),
@@ -179,8 +336,13 @@ class _KewajibanListScreenState extends State<KewajibanListScreen> {
         tipe: tipe,
         nominal: int.parse(nominalCtrl.text),
         alasan: alasanCtrl.text,
+        catatan: catatanCtrl.text,
       );
       await _muat();
+      if (mounted) {
+        _expanded.add(k.id);
+        setState(() {});
+      }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context)
