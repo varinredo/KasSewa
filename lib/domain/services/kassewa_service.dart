@@ -25,6 +25,10 @@ class KasSewaService {
   final Clock _clock;
   final PengingatScheduler? _scheduler;
 
+  /// Sumber waktu yang sama dengan logika domain, agar UI tidak memakai
+  /// jam yang berbeda dari service.
+  Clock get clock => _clock;
+
   static const int tarifDefaultPerPeriode = 600000;
   static const int panjangPeriodeHari = 7;
 
@@ -1201,6 +1205,30 @@ class KasSewaService {
 
   // ---------- Siklus hidup Perjanjian Sewa ----------
 
+  Future<PerjanjianSewa> editPerjanjianSewa({
+    String? namaPemberiSewa,
+    String? identitasMobil,
+    String? catatan,
+  }) async {
+    final perjanjian = await _repository.ambilPerjanjianAktif();
+    if (perjanjian == null) {
+      throw StateError('Belum ada Perjanjian Sewa');
+    }
+    final updated = PerjanjianSewa(
+      id: perjanjian.id,
+      tanggalMulai: perjanjian.tanggalMulai,
+      tarifPerPeriode: perjanjian.tarifPerPeriode,
+      namaPemberiSewa: _normalizeOptional(namaPemberiSewa),
+      identitasMobil: _normalizeOptional(identitasMobil),
+      catatan: _normalizeOptional(catatan),
+      aktif: perjanjian.aktif,
+      tanggalBerakhir: perjanjian.tanggalBerakhir,
+      perubahanTarif: perjanjian.perubahanTarif,
+    );
+    await _repository.simpanPerjanjian(updated);
+    return updated;
+  }
+
   Future<PerjanjianSewa> nonaktifkanPerjanjianSewa({
     DateTime? tanggalBerakhir,
   }) async {
@@ -1211,6 +1239,14 @@ class KasSewaService {
     if (perjanjian == null) {
       throw StateError('Belum ada Perjanjian Sewa aktif');
     }
+    final berakhir = _dateOnly(tanggalBerakhir);
+    final mulai = _dateOnly(perjanjian.tanggalMulai);
+    if (berakhir.isBefore(mulai)) {
+      throw ArgumentError('Tanggal berakhir tidak boleh sebelum tanggal mulai');
+    }
+    if (berakhir.isAfter(_dateOnly(_clock.today()))) {
+      throw ArgumentError('Tanggal berakhir tidak boleh setelah hari ini');
+    }
     final updated = PerjanjianSewa(
       id: perjanjian.id,
       tanggalMulai: perjanjian.tanggalMulai,
@@ -1219,7 +1255,7 @@ class KasSewaService {
       identitasMobil: perjanjian.identitasMobil,
       catatan: perjanjian.catatan,
       aktif: false,
-      tanggalBerakhir: _dateOnly(tanggalBerakhir),
+      tanggalBerakhir: berakhir,
       perubahanTarif: perjanjian.perubahanTarif,
     );
     await _repository.simpanPerjanjian(updated);
