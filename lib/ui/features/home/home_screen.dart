@@ -330,23 +330,28 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _row(String label, String value, {bool amount = false}) {
+    final theme = Theme.of(context);
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           SizedBox(
-            width: 110,
+            width: AppSpacing.lg * 7,
             child: Text(
               label,
-              style: const TextStyle(fontWeight: FontWeight.w600),
+              style: theme.textTheme.bodyMedium?.copyWith(
+                fontWeight: FontWeight.w600,
+              ),
             ),
           ),
           Expanded(
             child: Text(
               value,
               style: amount
-                  ? AppTypography.tabularFigures(const TextStyle())
+                  ? AppTypography.tabularFigures(
+                      theme.textTheme.bodyMedium ?? const TextStyle(),
+                    )
                   : null,
             ),
           ),
@@ -356,15 +361,18 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _statusRow(StatusKewajiban status) {
+    final theme = Theme.of(context);
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
       child: Row(
         children: [
-          const SizedBox(
-            width: 110,
+          SizedBox(
+            width: AppSpacing.lg * 7,
             child: Text(
               'Status',
-              style: TextStyle(fontWeight: FontWeight.w600),
+              style: theme.textTheme.bodyMedium?.copyWith(
+                fontWeight: FontWeight.w600,
+              ),
             ),
           ),
           StatusChip(status: status),

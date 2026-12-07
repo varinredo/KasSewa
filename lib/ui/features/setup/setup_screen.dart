@@ -139,9 +139,8 @@ class _SetupScreenState extends State<SetupScreen> {
                 if (_vm.error != null) ...[
                   Text(
                     _vm.error!,
-                    style: TextStyle(
-                      color: Theme.of(context).colorScheme.error,
-                    ),
+                    style: Theme.of(context).textTheme.bodyMedium
+                        ?.copyWith(color: Theme.of(context).colorScheme.error),
                   ),
                   const SizedBox(height: AppSpacing.md),
                 ],

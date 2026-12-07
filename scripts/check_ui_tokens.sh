@@ -33,9 +33,19 @@ if grep -RInE --exclude=app_theme.dart --exclude=tokens.dart \
 fi
 
 if grep -RInE \
-  'EdgeInsets\.(all|symmetric|only|fromLTRB)\([^)]*\b(4|8|12|16|20|24|32)(\.0)?\b|SizedBox\((height|width): (4|8|12|16|20|24|32)(\.0)?\)' \
+  'EdgeInsets\.(all|symmetric|only|fromLTRB)\([^)]*\b(4|8|12|16|20|24|32)(\.0)?\b' \
   lib/ui/features lib/ui/core/widgets; then
   echo "Hardcoded spacing found; use AppSpacing tokens."
+  exit 1
+fi
+
+if grep -RInE 'SizedBox\((height|width): [0-9]' lib/ui/features lib/ui/core/widgets; then
+  echo "Hardcoded SizedBox dimension found; use AppSpacing tokens."
+  exit 1
+fi
+
+if grep -RPzo --exclude=app_theme.dart --exclude=tokens.dart 'TextStyle\(\s*\n?\s*[a-zA-Z_]+:' lib/ui | grep -q 'TextStyle'; then
+  echo "Raw TextStyle with named args found; use a textTheme role (docs/ui-ux-design.md)."
   exit 1
 fi
 

@@ -45,13 +45,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Future<void> _nonaktifkan() async {
     final perjanjian = _vm.perjanjian;
     if (perjanjian == null || !perjanjian.aktif) return;
-    final mulai = DateTime(
-      perjanjian.tanggalMulai.year,
-      perjanjian.tanggalMulai.month,
-      perjanjian.tanggalMulai.day,
-    );
+    final mulai = tanggalSaja(perjanjian.tanggalMulai);
     final hariIni = DateTime.now();
-    final today = DateTime(hariIni.year, hariIni.month, hariIni.day);
+    final today = tanggalSaja(hariIni);
     final initial = today.isBefore(mulai) ? mulai : today;
 
     final picked = await showDatePicker(
@@ -354,7 +350,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SizedBox(width: 108, child: Text(label, style: labelStyle)),
+          SizedBox(
+            width: AppSpacing.lg * 7,
+            child: Text(label, style: labelStyle),
+          ),
           Expanded(child: Text(value, style: valueStyle)),
         ],
       ),

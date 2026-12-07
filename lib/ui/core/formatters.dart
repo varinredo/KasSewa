@@ -33,6 +33,9 @@ int? parseRupiah(String input) {
   return negative ? -value : value;
 }
 
+DateTime tanggalSaja(DateTime date) =>
+    DateTime(date.year, date.month, date.day);
+
 String formatTanggal(DateTime date) {
   const bulan = [
     'Jan',

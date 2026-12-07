@@ -27,11 +27,7 @@ class _UbahTarifDialogState extends State<UbahTarifDialog> {
   String? _error;
   bool _menyimpan = false;
 
-  DateTime get _tanggalMulai => DateTime(
-    widget.perjanjian.tanggalMulai.year,
-    widget.perjanjian.tanggalMulai.month,
-    widget.perjanjian.tanggalMulai.day,
-  );
+  DateTime get _tanggalMulai => tanggalSaja(widget.perjanjian.tanggalMulai);
 
   @override
   void initState() {
@@ -40,7 +36,7 @@ class _UbahTarifDialogState extends State<UbahTarifDialog> {
       text: formatRibuan(widget.perjanjian.tarifPerPeriode),
     );
     final hariIni = DateTime.now();
-    final today = DateTime(hariIni.year, hariIni.month, hariIni.day);
+    final today = tanggalSaja(hariIni);
     _tanggalBerlaku = today.isBefore(_tanggalMulai) ? _tanggalMulai : today;
   }
 

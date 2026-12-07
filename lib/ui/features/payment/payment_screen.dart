@@ -358,7 +358,10 @@ class _PaymentScreenState extends State<PaymentScreen> {
                           const SizedBox(height: AppSpacing.sm),
                           Text(
                             _error!,
-                            style: TextStyle(color: theme.colorScheme.error),
+                            style: Theme.of(context).textTheme.bodyMedium
+                                ?.copyWith(
+                                  color: Theme.of(context).colorScheme.error,
+                                ),
                           ),
                         ],
                         const SizedBox(height: AppSpacing.lg),
