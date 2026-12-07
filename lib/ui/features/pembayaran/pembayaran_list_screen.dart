@@ -9,6 +9,7 @@ import '../../core/widgets/confirm_dialog.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/error_retry.dart';
 import '../../core/widgets/loading_view.dart';
+import '../../core/widgets/section_card.dart';
 import '../payment/payment_screen.dart';
 
 class PembayaranListScreen extends StatefulWidget {
@@ -26,7 +27,8 @@ class _PembayaranListScreenState extends State<PembayaranListScreen> {
   final Set<String> _expanded = <String>{};
   final Set<String> _memproses = <String>{};
   bool _loading = true;
-  bool _memuatKewajiban = false;
+  bool _sedangMemuatKewajiban = false;
+  bool _gagalMemuatKewajiban = false;
   String? _error;
 
   @override
@@ -69,7 +71,13 @@ class _PembayaranListScreenState extends State<PembayaranListScreen> {
       ),
     );
     if (!mounted) return;
-    if (await _muat()) await _muatLabelKewajibanTerbuka();
+    await _muatDanLabelTerbuka();
+  }
+
+  Future<bool> _muatDanLabelTerbuka() async {
+    if (!await _muat()) return false;
+    await _muatLabelKewajibanTerbuka();
+    return true;
   }
 
   Future<void> _toggleExpanded(Pembayaran p) async {
@@ -89,19 +97,19 @@ class _PembayaranListScreenState extends State<PembayaranListScreen> {
         .where((p) => _expanded.contains(p.id))
         .expand((p) => p.alokasi)
         .any((a) => !_kewajibanById.containsKey(a.kewajibanId));
-    if (!belumDikenal || _memuatKewajiban) return;
-    _memuatKewajiban = true;
+    if (!belumDikenal || _sedangMemuatKewajiban) return;
+    _sedangMemuatKewajiban = true;
     try {
       final kewajiban = await widget.service.ambilKewajiban();
       if (!mounted) return;
       setState(() {
         _kewajibanById = {for (final k in kewajiban) k.id: k};
+        _gagalMemuatKewajiban = false;
       });
     } catch (_) {
-      // Nama Kewajiban bersifat pelengkap; rincian tetap tampil dengan label
-      // umum bila pemuatan gagal.
+      if (mounted) setState(() => _gagalMemuatKewajiban = true);
     } finally {
-      _memuatKewajiban = false;
+      _sedangMemuatKewajiban = false;
     }
   }
 
@@ -122,7 +130,7 @@ class _PembayaranListScreenState extends State<PembayaranListScreen> {
       _memproses.remove(p.id);
       if (await _muat()) _snackBarSukses('Pembayaran dihapus');
     } catch (_) {
-      if (mounted) _snackBarGagal('Gagal menghapus Pembayaran.');
+      if (mounted) _snackBarPesan('Gagal menghapus Pembayaran.');
     }
   }
 
@@ -130,13 +138,25 @@ class _PembayaranListScreenState extends State<PembayaranListScreen> {
     if (_memproses.contains(p.id)) return;
     setState(() => _memproses.add(p.id));
     try {
-      await widget.service.alokasikanSisa(id: p.id);
+      final sisaAwal = p.sisaBelumDialokasikan;
+      final diperbarui = await widget.service.alokasikanSisa(id: p.id);
+      if (!mounted) return;
       _expanded.add(p.id);
-      if (await _muat()) await _muatLabelKewajibanTerbuka();
-      _snackBarSukses('Sisa Pembayaran berhasil dialokasikan');
+      final sisaAkhir = diperbarui.sisaBelumDialokasikan;
+      final termuat = await _muatDanLabelTerbuka();
+      if (!mounted) return;
+      if (sisaAkhir >= sisaAwal) {
+        _snackBarPesan('Tidak ada Kewajiban terbuka untuk dialokasikan.');
+      } else if (termuat) {
+        _snackBarSukses(
+          sisaAkhir == 0
+              ? 'Sisa Pembayaran berhasil dialokasikan'
+              : 'Sebagian sisa Pembayaran berhasil dialokasikan',
+        );
+      }
     } catch (_) {
       if (mounted) {
-        _snackBarGagal('Gagal mengalokasikan sisa Pembayaran.');
+        _snackBarPesan('Gagal mengalokasikan sisa Pembayaran.');
       }
     } finally {
       if (mounted) setState(() => _memproses.remove(p.id));
@@ -149,7 +169,7 @@ class _PembayaranListScreenState extends State<PembayaranListScreen> {
       SnackBar(
         content: Row(
           children: [
-            const Icon(Icons.check_circle_outline),
+            const ExcludeSemantics(child: Icon(Icons.check_circle_outline)),
             const SizedBox(width: AppSpacing.sm),
             Text(message),
           ],
@@ -159,7 +179,7 @@ class _PembayaranListScreenState extends State<PembayaranListScreen> {
     );
   }
 
-  void _snackBarGagal(String message) {
+  void _snackBarPesan(String message) {
     if (!mounted) return;
     ScaffoldMessenger.of(context)
         .showSnackBar(SnackBar(content: Text(message)));
@@ -200,7 +220,7 @@ class _PembayaranListScreenState extends State<PembayaranListScreen> {
       );
     }
     return RefreshIndicator(
-      onRefresh: _muat,
+      onRefresh: _muatDanLabelTerbuka,
       child: ListView.builder(
         itemCount: _items.length,
         itemBuilder: (context, i) => _buildCard(_items[i]),
@@ -218,30 +238,32 @@ class _PembayaranListScreenState extends State<PembayaranListScreen> {
     );
     final expanded = _expanded.contains(p.id);
     final memproses = _memproses.contains(p.id);
-    return Card(
-      margin: const EdgeInsets.symmetric(
+    return Padding(
+      padding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.lg,
         vertical: AppSpacing.sm,
       ),
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.md),
+      child: SectionCard(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             InkWell(
               onTap: () => _toggleExpanded(p),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: Text(
-                      formatTanggal(p.tanggalBayar),
-                      style: theme.textTheme.titleMedium,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 48),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    Expanded(
+                      child: Text(
+                        formatTanggal(p.tanggalBayar),
+                        style: theme.textTheme.titleMedium,
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: AppSpacing.sm),
-                  Text(formatRupiah(p.nominal), style: nominalStyle),
-                ],
+                    const SizedBox(width: AppSpacing.sm),
+                    Text(formatRupiah(p.nominal), style: nominalStyle),
+                  ],
+                ),
               ),
             ),
             const SizedBox(height: AppSpacing.xs),
@@ -258,14 +280,16 @@ class _PembayaranListScreenState extends State<PembayaranListScreen> {
               Text('Catatan: ${p.catatan}'),
             ],
             const SizedBox(height: AppSpacing.xs),
-            Row(
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              spacing: AppSpacing.sm,
+              runSpacing: AppSpacing.xs,
               children: [
                 TextButton.icon(
                   onPressed: () => _toggleExpanded(p),
                   icon: Icon(expanded ? Icons.expand_less : Icons.expand_more),
                   label: Text(expanded ? 'Tutup' : 'Detail'),
                 ),
-                const Spacer(),
                 TextButton(
                   onPressed: () => _bukaForm(pembayaran: p),
                   child: const Text('Edit'),
@@ -292,7 +316,7 @@ class _PembayaranListScreenState extends State<PembayaranListScreen> {
               duration: AppMotion.expand,
               curve: AppMotion.expandCurve,
               child: expanded
-                  ? _buildRincian(p)
+                  ? _buildRincian(p, barisStyle)
                   : const SizedBox(width: double.infinity, height: 0),
             ),
           ],
@@ -308,7 +332,7 @@ class _PembayaranListScreenState extends State<PembayaranListScreen> {
         : 'Periode ${kewajiban.nomorPeriode}';
   }
 
-  Widget _buildRincian(Pembayaran p) {
+  Widget _buildRincian(Pembayaran p, TextStyle barisStyle) {
     final theme = Theme.of(context);
     final perKewajiban = <String, int>{};
     for (final a in p.alokasi) {
@@ -317,13 +341,13 @@ class _PembayaranListScreenState extends State<PembayaranListScreen> {
     }
     final entries = perKewajiban.entries.toList()
       ..sort((a, b) {
-        final nomorA = _kewajibanById[a.key]?.nomorPeriode ?? 1 << 30;
-        final nomorB = _kewajibanById[b.key]?.nomorPeriode ?? 1 << 30;
+        final nomorA = _kewajibanById[a.key]?.nomorPeriode;
+        final nomorB = _kewajibanById[b.key]?.nomorPeriode;
+        if (nomorA == null && nomorB == null) return 0;
+        if (nomorA == null) return 1;
+        if (nomorB == null) return -1;
         return nomorA.compareTo(nomorB);
       });
-    final barisStyle = AppTypography.tabularFigures(
-      theme.textTheme.bodyMedium ?? const TextStyle(),
-    );
     return Padding(
       padding: const EdgeInsets.only(top: AppSpacing.sm),
       child: Column(
@@ -331,6 +355,18 @@ class _PembayaranListScreenState extends State<PembayaranListScreen> {
         children: [
           Text('Rincian Alokasi', style: theme.textTheme.titleMedium),
           const SizedBox(height: AppSpacing.xs),
+          if (_gagalMemuatKewajiban) ...[
+            Text(
+              'Gagal memuat nama Kewajiban.',
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: theme.colorScheme.error,
+              ),
+            ),
+            TextButton(
+              onPressed: _muatLabelKewajibanTerbuka,
+              child: const Text('Coba lagi'),
+            ),
+          ],
           if (entries.isEmpty)
             const Text('Belum ada Alokasi')
           else

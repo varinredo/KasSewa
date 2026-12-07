@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:kassewa/domain/models/kewajiban.dart';
 import 'package:kassewa/domain/services/kassewa_service.dart';
 import 'package:kassewa/ui/core/widgets/money_field.dart';
 import 'package:kassewa/ui/features/pembayaran/pembayaran_list_screen.dart';
@@ -170,4 +171,71 @@ void main() {
     expect(find.text('Sisa: Rp 0'), findsOneWidget);
     expect(find.text('Teralokasi: Rp 900.000'), findsOneWidget);
   });
+
+  testWidgets(
+    'Alokasikan sisa tanpa Kewajiban terbuka tidak mengklaim sukses',
+    (tester) async {
+      final service = await setupService();
+      await service.nonaktifkanPerjanjianSewa(
+        tanggalBerakhir: DateTime(2026, 1, 10),
+      );
+      await service.catatPembayaran(
+        tanggalBayar: DateTime(2026, 1, 10),
+        nominal: 1800000,
+      );
+      await service.catatPembayaran(
+        tanggalBayar: DateTime(2026, 1, 11),
+        nominal: 100000,
+        alokasi: const [],
+      );
+      await pumpLayar(tester, service);
+
+      await tester.tap(find.text('Alokasikan sisa'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Tidak ada Kewajiban terbuka untuk dialokasikan.'),
+        findsOneWidget,
+      );
+      expect(find.text('Sisa Pembayaran berhasil dialokasikan'), findsNothing);
+      expect(find.text('Sisa: Rp 100.000'), findsOneWidget);
+    },
+  );
+
+  testWidgets('gagal memuat nama Kewajiban bisa dicoba lagi', (tester) async {
+    final repo = _GagalKewajibanRepository();
+    final service = KasSewaService(
+      repository: repo,
+      clock: FakeClock(DateTime(2026, 1, 15)),
+    );
+    await service.buatPerjanjianSewa(
+      tanggalMulai: DateTime(2026, 1, 1),
+      tarifPerPeriode: 600000,
+    );
+    await service.catatPembayaran(
+      tanggalBayar: DateTime(2026, 1, 10),
+      nominal: 600000,
+    );
+    repo.gagal = true;
+    await pumpLayar(tester, service);
+
+    await tester.tap(find.text('Detail'));
+    await tester.pumpAndSettle();
+    expect(find.text('Gagal memuat nama Kewajiban.'), findsOneWidget);
+
+    repo.gagal = false;
+    await tester.tap(find.text('Coba lagi'));
+    await tester.pumpAndSettle();
+    expect(find.text('Gagal memuat nama Kewajiban.'), findsNothing);
+    expect(find.text('Periode 1'), findsOneWidget);
+  });
+}
+
+class _GagalKewajibanRepository extends InMemoryKasSewaRepository {
+  bool gagal = false;
+
+  @override
+  Future<List<Kewajiban>> ambilKewajibanUntukPerjanjian(String perjanjianId) {
+    if (gagal) throw StateError('gagal memuat Kewajiban');
+    return super.ambilKewajibanUntukPerjanjian(perjanjianId);
+  }
 }
