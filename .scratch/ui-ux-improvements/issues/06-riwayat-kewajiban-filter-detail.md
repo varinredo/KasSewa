@@ -23,3 +23,4 @@
 ## Comments
 
 - 2026-12-07: Implementasi selesai. Filter chips, expandable detail dengan daftar Penyesuaian, EmptyState/ErrorRetry bersama. `sh scripts/check.sh` lulus. Commit `7647ba4`.
+- 2026-12-07: Perbaikan review di `ab5d26c` (filtered empty memakai EmptyState, AppMotion, SnackBar ikon/durasi, validasi dialog). `sh scripts/check.sh` lulus.
