@@ -22,7 +22,7 @@ Pinned-version gotchas: `docs/flutter-gotchas.md`.
 
 ### Coding standards
 
-Judgement-call rules: `CODING_STANDARDS.md`. Domain seam: `lib/domain/` (pure Dart; port `KasSewaRepository` + `Clock`). Guardrail: `sh scripts/check.sh` (dijalankan pre-commit dan CI) — run `dart format .` before committing. Aktifkan hook lokal sekali per clone: `git config core.hooksPath .githooks`.
+Judgement-call rules: `CODING_STANDARDS.md`. Domain seam: `lib/domain/` (pure Dart; port `KasSewaRepository` + `Clock`). Guardrail: `sh scripts/check.sh` (dijalankan pre-commit dan CI) — run `dart format .` before committing. Aktifkan hook lokal sekali per clone: `git config core.hooksPath .githooks`. Hapus file uji sementara (`_*`) sebelum commit.
 
 ### Canonical API
 

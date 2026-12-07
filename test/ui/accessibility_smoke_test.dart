@@ -2,14 +2,30 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:kassewa/app.dart';
-import 'package:kassewa/domain/services/kassewa_service.dart';
 import 'package:kassewa/domain/models/kewajiban.dart';
+import 'package:kassewa/domain/services/kassewa_service.dart';
 import 'package:kassewa/ui/core/app_theme.dart';
 import 'package:kassewa/ui/core/widgets/status_chip.dart';
 
 import '../helpers/fakes.dart';
 
 void main() {
+  Future<KasSewaService> serviceAktif() async {
+    final service = KasSewaService(
+      repository: InMemoryKasSewaRepository(),
+      clock: FakeClock(DateTime(2026, 1, 15)),
+    );
+    await service.buatPerjanjianSewa(
+      tanggalMulai: DateTime(2026, 1, 1),
+      tarifPerPeriode: 600000,
+    );
+    await service.catatPembayaran(
+      tanggalBayar: DateTime(2026, 1, 10),
+      nominal: 600000,
+    );
+    return service;
+  }
+
   testWidgets('StatusChip mengekspos label semantik', (tester) async {
     final semantics = tester.ensureSemantics();
     await tester.pumpWidget(
@@ -39,23 +55,26 @@ void main() {
     expect(button.height, greaterThanOrEqualTo(48));
   });
 
-  testWidgets('text scaling 2.0 tidak overflow pada Beranda', (tester) async {
+  testWidgets('text scaling 2.0 tidak overflow pada semua tab', (tester) async {
     tester.view.physicalSize = const Size(360, 640);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     tester.platformDispatcher.textScaleFactorTestValue = 2.0;
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
 
-    final service = KasSewaService(
-      repository: InMemoryKasSewaRepository(),
-      clock: FakeClock(DateTime(2026, 1, 15)),
-    );
-    await service.buatPerjanjianSewa(
-      tanggalMulai: DateTime(2026, 1, 1),
-      tarifPerPeriode: 600000,
-    );
+    final service = await serviceAktif();
     await tester.pumpWidget(KasSewaApp(service: service));
     await tester.pumpAndSettle();
-    expect(tester.takeException(), isNull);
+
+    for (final tab in ['Kewajiban', 'Pembayaran', 'Pengaturan', 'Beranda']) {
+      await tester.tap(
+        find.descendant(
+          of: find.byType(NavigationBar),
+          matching: find.text(tab),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    }
   });
 }
