@@ -19,8 +19,8 @@ void main() {
     await tester.pumpWidget(KasSewaApp(service: service));
     await tester.pumpAndSettle();
 
-    expect(find.text('Belum ada Perjanjian Sewa'), findsOneWidget);
-    expect(find.text('Buat Perjanjian Sewa'), findsOneWidget);
+    expect(find.text('Belum ada Sewa'), findsOneWidget);
+    expect(find.text('Buat Sewa'), findsOneWidget);
   });
 
   testWidgets('menampilkan kewajiban periode berjalan dan tunggakan', (
@@ -184,10 +184,10 @@ void main() {
     await tester.pumpWidget(KasSewaApp(service: service));
     await tester.pumpAndSettle();
 
-    expect(find.text('Perjanjian Sewa Nonaktif'), findsOneWidget);
-    expect(find.text('Riwayat Kewajiban'), findsOneWidget);
-    expect(find.text('Riwayat Pembayaran'), findsOneWidget);
-    expect(find.text('Buat Perjanjian Sewa'), findsNothing);
+    expect(find.text('Sewa Nonaktif'), findsOneWidget);
+    expect(find.text('Lihat Tagihan'), findsOneWidget);
+    expect(find.text('Lihat Pembayaran'), findsOneWidget);
+    expect(find.text('Buat Sewa'), findsNothing);
   });
 }
 

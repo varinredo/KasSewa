@@ -255,7 +255,7 @@ void main() {
     await tester.pumpWidget(KasSewaApp(service: service));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Buat Perjanjian Sewa'));
+    await tester.tap(find.text('Buat Sewa'));
     await tester.pumpAndSettle();
 
     await tester.tap(find.byType(DateField));
@@ -276,7 +276,7 @@ void main() {
 
     expect(await repo.ambilPerjanjianAktif(), isNotNull);
     expect(find.text('Sewa dibuat'), findsOneWidget);
-    expect(find.text('Belum ada Perjanjian Sewa'), findsNothing);
+    expect(find.text('Belum ada Sewa'), findsNothing);
   });
 }
 

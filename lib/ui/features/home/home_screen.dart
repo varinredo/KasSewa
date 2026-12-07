@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../domain/models/dashboard_state.dart';
-import '../../../domain/models/kewajiban.dart';
 import '../../../domain/services/izin_notifikasi.dart';
 import '../../../domain/services/kassewa_service.dart';
 import '../../core/app_tab.dart';
@@ -10,6 +9,8 @@ import '../../core/tokens.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/error_retry.dart';
 import '../../core/widgets/loading_view.dart';
+import '../../core/widgets/money_text.dart';
+import '../../core/widgets/progress_bar.dart';
 import '../../core/widgets/section_card.dart';
 import '../../core/widgets/stat_tile.dart';
 import '../../core/widgets/status_chip.dart';
@@ -110,20 +111,20 @@ class _HomeScreenState extends State<HomeScreen> {
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.all(AppSpacing.lg),
         children: [
-          _buildKewajibanPeriodeBerjalan(aktif),
-          const SizedBox(height: AppSpacing.lg),
-          _buildTunggakan(context, aktif),
-          const SizedBox(height: AppSpacing.lg),
-          _buildRingkasanPerjanjian(aktif),
-          const SizedBox(height: AppSpacing.lg),
-          _buildAksi(),
+          _buildHeroPeriodeBerjalan(aktif),
+          const SizedBox(height: AppSpacing.xl),
+          _buildTunggakan(aktif),
+          const SizedBox(height: AppSpacing.xl),
+          _buildRingkasanSewa(aktif),
+          const SizedBox(height: AppSpacing.xxl),
+          _buildAksiUtama(),
         ],
       ),
     );
   }
 
   Widget _buildNonaktifState(DashboardNonaktif nonaktif) {
-    final p = nonaktif.perjanjian;
+    final theme = Theme.of(context);
     return RefreshIndicator(
       onRefresh: _vm.muat,
       child: ListView(
@@ -131,123 +132,117 @@ class _HomeScreenState extends State<HomeScreen> {
         padding: const EdgeInsets.all(AppSpacing.lg),
         children: [
           SectionCard(
-            title: 'Perjanjian Sewa Nonaktif',
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _row('Mulai', formatTanggal(p.tanggalMulai)),
-                if (p.tanggalBerakhir != null)
-                  _row('Berakhir', formatTanggal(p.tanggalBerakhir!)),
-                _row(
-                  'Tarif',
-                  '${formatRupiah(p.tarifPerPeriode)} / Periode Sewa',
-                  amount: true,
-                ),
-              ],
+            title: 'Sewa Nonaktif',
+            child: Text(
+              _rentangSewa(nonaktif),
+              style: theme.textTheme.bodyMedium,
             ),
           ),
-          const SizedBox(height: AppSpacing.lg),
-          SectionCard(
-            title: 'Ringkasan',
-            child: Row(
-              children: [
-                Expanded(
-                  child: StatTile(
-                    label: 'Jumlah periode',
-                    value: '${nonaktif.jumlahPeriode}',
-                  ),
+          const SizedBox(height: AppSpacing.xl),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: StatTile(
+                  label: 'Periode',
+                  value: '${nonaktif.jumlahPeriode}',
                 ),
-                Expanded(
-                  child: StatTile(
-                    label: 'Total dibayar',
-                    value: formatRupiah(nonaktif.totalDibayar),
-                  ),
+              ),
+              Expanded(
+                child: StatTile(
+                  label: 'Dibayar',
+                  value: formatRupiah(nonaktif.totalDibayar),
                 ),
-                Expanded(
-                  child: StatTile(
-                    label: 'Total Tunggakan',
-                    value: formatRupiah(nonaktif.totalTunggakan),
-                  ),
+              ),
+              Expanded(
+                child: StatTile(
+                  label: 'Tunggakan',
+                  value: formatRupiah(nonaktif.totalTunggakan),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
-          const SizedBox(height: AppSpacing.lg),
-          SectionCard(
-            title: 'Aksi',
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                OutlinedButton.icon(
+          const SizedBox(height: AppSpacing.xl),
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton(
                   onPressed: () => widget.onPilihTab(AppTab.tagihan),
-                  icon: const Icon(Icons.list_alt),
-                  label: const Text('Riwayat Kewajiban'),
+                  child: const Text('Lihat Tagihan'),
                 ),
-                const SizedBox(height: AppSpacing.sm),
-                OutlinedButton.icon(
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              Expanded(
+                child: OutlinedButton(
                   onPressed: () => widget.onPilihTab(AppTab.pembayaran),
-                  icon: const Icon(Icons.history),
-                  label: const Text('Riwayat Pembayaran'),
+                  child: const Text('Lihat Pembayaran'),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
+          if (nonaktif.totalTunggakan > 0) ...[
+            const SizedBox(height: AppSpacing.xl),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton(
+                onPressed: _bukaCatatPembayaran,
+                child: const Text('Lunasi Tunggakan'),
+              ),
+            ),
+          ],
         ],
       ),
     );
+  }
+
+  String _rentangSewa(DashboardNonaktif nonaktif) {
+    final mulai = nonaktif.perjanjian.tanggalMulai;
+    final berakhir = nonaktif.perjanjian.tanggalBerakhir;
+    if (berakhir == null ||
+        (mulai.year == berakhir.year &&
+            mulai.month == berakhir.month &&
+            mulai.day == berakhir.day)) {
+      return formatTanggal(mulai);
+    }
+    return formatRentangTanggal(mulai, berakhir);
   }
 
   Widget _buildSetupState() {
     return EmptyState(
-      icon: Icons.assignment_outlined,
-      title: 'Belum ada Perjanjian Sewa',
-      description: 'Buat Perjanjian Sewa dulu untuk mulai mencatat Kewajiban per Periode Sewa.',
-      ctaLabel: 'Buat Perjanjian Sewa',
+      icon: Icons.directions_car_outlined,
+      title: 'Belum ada Sewa',
+      description:
+          'Buat Sewa pertamamu untuk mulai mencatat Tagihan dan Pembayaran.',
+      ctaLabel: 'Buat Sewa',
       onCta: _bukaSetup,
     );
   }
 
-  Widget _buildRingkasanPerjanjian(DashboardAktif aktif) {
-    final p = aktif.perjanjian;
-    return SectionCard(
-      title: 'Perjanjian Sewa',
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          if (p.identitasMobil != null) _row('Mobil', p.identitasMobil!),
-          if (p.namaPemberiSewa != null)
-            _row('Pemberi sewa', p.namaPemberiSewa!),
-          _row(
-            'Tarif',
-            '${formatRupiah(p.tarifPerPeriode)} / Periode Sewa',
-            amount: true,
-          ),
-          _row('Mulai', formatTanggal(p.tanggalMulai)),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildKewajibanPeriodeBerjalan(DashboardAktif aktif) {
+  Widget _buildHeroPeriodeBerjalan(DashboardAktif aktif) {
     final k = aktif.kewajibanPeriodeBerjalan;
     final theme = Theme.of(context);
-    final total = k.totalJatuhTempo;
-    final dialokasikan = k.totalDialokasikan.clamp(0, total);
-    final progress = total <= 0 ? 0.0 : dialokasikan / total;
     return SectionCard(
       title: 'Periode berjalan',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _statusRow(k.status),
-          const SizedBox(height: AppSpacing.sm),
-          Text(
-            formatRupiah(total),
-            style: AppTypography.tabularFigures(
-              (theme.textTheme.headlineMedium ?? const TextStyle()).copyWith(
-                fontWeight: FontWeight.w600,
+          Row(
+            children: [
+              StatusChip(status: k.status),
+              const SizedBox(width: AppSpacing.sm),
+              Expanded(
+                child: Text(
+                  'Periode ${k.nomorPeriode}',
+                  style: theme.textTheme.bodyMedium,
+                ),
               ),
-            ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          MoneyText(
+            k.totalJatuhTempo,
+            hero: true,
+            label: 'Nominal jatuh tempo',
           ),
           const SizedBox(height: AppSpacing.xs),
           Text(
@@ -256,133 +251,90 @@ class _HomeScreenState extends State<HomeScreen> {
               theme.textTheme.bodyMedium ?? const TextStyle(),
             ),
           ),
-          const SizedBox(height: AppSpacing.sm),
-          _row(
-            'Periode',
-            'Periode ${k.nomorPeriode} (${formatTanggal(k.periodeMulai)} - ${formatTanggal(k.periodeSelesai)})',
+          const SizedBox(height: AppSpacing.xs),
+          Text(
+            'Jatuh tempo ${formatTanggal(k.jatuhTempo)}',
+            style: theme.textTheme.bodyMedium,
           ),
-          _row('Jatuh tempo', formatTanggal(k.jatuhTempo)),
-          _row('Nominal', formatRupiah(total), amount: true),
-          _row('Sisa', formatRupiah(k.sisa), amount: true),
-          const SizedBox(height: AppSpacing.sm),
-          LinearProgressIndicator(value: progress),
+          const SizedBox(height: AppSpacing.md),
+          ProgressBar(terbayar: k.totalDialokasikan, total: k.totalJatuhTempo),
         ],
       ),
     );
   }
 
-  Widget _buildTunggakan(BuildContext context, DashboardAktif aktif) {
+  Widget _buildTunggakan(DashboardAktif aktif) {
     final theme = Theme.of(context);
     final total = aktif.totalTunggakan;
     return SectionCard(
       title: 'Tunggakan',
+      child: total > 0
+          ? Text(
+              formatRupiah(total),
+              style: AppTypography.tabularFigures(
+                (theme.textTheme.titleMedium ?? const TextStyle()).copyWith(
+                  color: theme.colorScheme.error,
+                ),
+              ),
+            )
+          : Row(
+              children: [
+                ExcludeSemantics(
+                  child: Icon(
+                    Icons.check_circle_outline,
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.sm),
+                Expanded(
+                  child: Text(
+                    'Tidak ada Tunggakan',
+                    style: theme.textTheme.bodyMedium,
+                  ),
+                ),
+              ],
+            ),
+    );
+  }
+
+  Widget _buildRingkasanSewa(DashboardAktif aktif) {
+    final p = aktif.perjanjian;
+    final theme = Theme.of(context);
+    final identitas = [
+      p.identitasMobil,
+      p.namaPemberiSewa,
+    ].whereType<String>().where((value) => value.isNotEmpty).join(' · ');
+    return SectionCard(
+      title: 'Sewa',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          if (identitas.isNotEmpty) ...[
+            Text(identitas, style: theme.textTheme.bodyMedium),
+            const SizedBox(height: AppSpacing.xs),
+          ],
           Text(
-            formatRupiah(total),
+            '${formatRupiah(p.tarifPerPeriode)} / Periode',
             style: AppTypography.tabularFigures(
-              (theme.textTheme.headlineMedium ?? const TextStyle()).copyWith(
-                color: total > 0 ? theme.colorScheme.error : null,
-                fontWeight: FontWeight.w600,
-              ),
+              theme.textTheme.bodyMedium ?? const TextStyle(),
             ),
           ),
           const SizedBox(height: AppSpacing.xs),
           Text(
-            total > 0
-                ? 'Total sisa Kewajiban yang sudah jatuh tempo dan belum lunas.'
-                : 'Tidak ada tunggakan jatuh tempo.',
+            'Mulai ${formatTanggal(p.tanggalMulai)}',
+            style: theme.textTheme.bodyMedium,
           ),
         ],
       ),
     );
   }
 
-  Widget _buildAksi() {
-    return SectionCard(
-      title: 'Aksi cepat',
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          FilledButton.icon(
-            onPressed: _bukaCatatPembayaran,
-            icon: const Icon(Icons.payments),
-            label: const Text('Catat Pembayaran'),
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          OutlinedButton.icon(
-            onPressed: () => widget.onPilihTab(AppTab.tagihan),
-            icon: const Icon(Icons.list_alt),
-            label: const Text('Riwayat Kewajiban'),
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          OutlinedButton.icon(
-            onPressed: () => widget.onPilihTab(AppTab.pembayaran),
-            icon: const Icon(Icons.history),
-            label: const Text('Riwayat Pembayaran'),
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          OutlinedButton.icon(
-            onPressed: () => widget.onPilihTab(AppTab.pengaturan),
-            icon: const Icon(Icons.settings),
-            label: const Text('Pengaturan'),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _row(String label, String value, {bool amount = false}) {
-    final theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SizedBox(
-            width: AppSpacing.lg * 7,
-            child: Text(
-              label,
-              style: theme.textTheme.bodyMedium?.copyWith(
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ),
-          Expanded(
-            child: Text(
-              value,
-              style: amount
-                  ? AppTypography.tabularFigures(
-                      theme.textTheme.bodyMedium ?? const TextStyle(),
-                    )
-                  : null,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _statusRow(StatusKewajiban status) {
-    final theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
-      child: Wrap(
-        crossAxisAlignment: WrapCrossAlignment.center,
-        spacing: AppSpacing.sm,
-        children: [
-          SizedBox(
-            width: AppSpacing.lg * 7,
-            child: Text(
-              'Status',
-              style: theme.textTheme.bodyMedium?.copyWith(
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ),
-          StatusChip(status: status),
-        ],
+  Widget _buildAksiUtama() {
+    return SizedBox(
+      width: double.infinity,
+      child: FilledButton(
+        onPressed: _bukaCatatPembayaran,
+        child: const Text('Catat Pembayaran'),
       ),
     );
   }

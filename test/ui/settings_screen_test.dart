@@ -182,11 +182,8 @@ void main() {
 
     await _ketukTab(tester, 'Beranda');
     expect(find.text('Periode berjalan'), findsOneWidget);
-    await tester.scrollUntilVisible(
-      find.text('Rp 750.000 / Periode Sewa'),
-      300,
-    );
-    expect(find.text('Rp 750.000 / Periode Sewa'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Rp 750.000 / Periode'), 300);
+    expect(find.text('Rp 750.000 / Periode'), findsOneWidget);
   });
 
   testWidgets('Ubah Tarif menampilkan preview dan konfirmasi status berubah', (
@@ -301,8 +298,8 @@ void main() {
     expect((nonaktif as DashboardNonaktif).perjanjian.aktif, isFalse);
 
     await _ketukTab(tester, 'Beranda');
-    expect(find.text('Perjanjian Sewa Nonaktif'), findsOneWidget);
-    expect(find.text('Buat Perjanjian Sewa'), findsNothing);
+    expect(find.text('Sewa Nonaktif'), findsOneWidget);
+    expect(find.text('Buat Sewa'), findsNothing);
   });
   testWidgets('Pengingat memakai switch + TimeField dan langsung tersimpan', (
     tester,
