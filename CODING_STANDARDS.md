@@ -17,5 +17,5 @@ Aturan di sini untuk judgement call yang tidak tertangkap analyzer/formatter/tes
 
 ## UI feedback (review)
 - State loading/empty/error mengikuti `docs/ui-ux-design.md` §6: error memakai `ErrorRetry` dengan pesan ramah; detail teknis hanya debug.
-- SnackBar sukses: ikon centang + durasi `AppMotion.snackBar` (3 detik) sesuai `docs/ui-ux-design.md` §2.
+- SnackBar sukses: ikon centang + durasi `AppMotion.snackBar` (3 detik) sesuai `docs/ui-ux-design.md` §2. Contoh: `SnackBar(content: Row(children: [Icon(Icons.check_circle_outline), SizedBox(width: AppSpacing.sm), Text('...')]), duration: AppMotion.snackBar)`.
 - FAB yang labelnya berpotensi duplikat dengan CTA empty-state gunakan icon-only + tooltip.

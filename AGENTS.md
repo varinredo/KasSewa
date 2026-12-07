@@ -14,7 +14,7 @@ Single-context domain docs (`GLOSSARY.md` + `docs/adr/` at repo root). See `docs
 
 ### UI/UX
 
-Arah desain: `docs/ui-ux-design.md` (token, komponen, state layar). UI memakai `package:material_ui/material_ui.dart`, bukan `package:flutter/material.dart`.
+Arah desain: `docs/ui-ux-design.md` (token §2, komponen §3, state layar §6, Riwayat Kewajiban §5.6). UI memakai `package:material_ui/material_ui.dart`, bukan `package:flutter/material.dart`.
 
 ### Flutter
 
