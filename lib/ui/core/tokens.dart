@@ -15,6 +15,7 @@ abstract final class AppRadius {
   static const double button = 12;
   static const double input = 12;
   static const double chip = 999;
+  static const double control = 4;
 }
 
 abstract final class AppMotion {

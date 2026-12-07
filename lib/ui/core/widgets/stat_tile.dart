@@ -26,16 +26,10 @@ class StatTile extends StatelessWidget {
           label,
           style: theme.textTheme.labelSmall?.copyWith(
             color: theme.colorScheme.onSurfaceVariant,
-            fontWeight: FontWeight.w500,
           ),
         ),
         const SizedBox(height: AppSpacing.xs),
-        Text(
-          value,
-          style: AppTypography.tabularFigures(
-            valueStyle.copyWith(fontWeight: FontWeight.w600),
-          ),
-        ),
+        Text(value, style: AppTypography.tabularFigures(valueStyle)),
         if (caption != null) ...[
           const SizedBox(height: AppSpacing.xs),
           Text(

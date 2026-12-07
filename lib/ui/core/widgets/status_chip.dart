@@ -40,10 +40,7 @@ class StatusChip extends StatelessWidget {
             ),
             child: Text(
               _label,
-              style: theme.textTheme.labelSmall?.copyWith(
-                color: color,
-                fontWeight: FontWeight.w500,
-              ),
+              style: theme.textTheme.labelSmall?.copyWith(color: color),
             ),
           ),
         ),

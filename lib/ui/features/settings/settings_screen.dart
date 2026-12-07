@@ -285,7 +285,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
             FilledButton(
               style: FilledButton.styleFrom(
                 backgroundColor: Theme.of(context).colorScheme.error,
-                foregroundColor: Theme.of(context).colorScheme.onError,
               ),
               onPressed: () => Navigator.of(ctx).pop(true),
               child: const Text('Impor'),
