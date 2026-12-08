@@ -1,6 +1,6 @@
 import 'package:flutter/services.dart';
 
-import 'formatters.dart';
+import '../../core/formatters.dart';
 
 class RibuanInputFormatter extends TextInputFormatter {
   const RibuanInputFormatter({this.maxDigits});

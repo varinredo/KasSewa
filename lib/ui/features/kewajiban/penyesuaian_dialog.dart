@@ -2,8 +2,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../domain/models/kewajiban.dart';
 import '../../../domain/models/penyesuaian.dart';
-import '../../core/formatters.dart';
-import '../../core/foto_bukti_gateway.dart';
+import '../../../core/formatters.dart';
+import '../../../domain/services/foto_bukti_gateway.dart';
 import '../../../data/foto/file_foto_bukti_gateway.dart';
 import '../../core/tokens.dart';
 import '../../core/widgets/confirm_dialog.dart';

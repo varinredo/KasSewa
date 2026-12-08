@@ -88,5 +88,5 @@ Hanya `tanggalBayar`, `nominal`, `alokasi`, `catatan`, `buktiFoto`. Alias `tangg
 - `StatusIzinNotifikasi`: `diizinkan`, `ditolak`, `ditolakPermanen`.
 - UI injection param (kanonik): `izinNotifikasi` (`IzinNotifikasiGateway?`).
 
-## Gateway (`lib/ui/core/foto_bukti_gateway.dart`)
+## Gateway (`lib/domain/services/foto_bukti_gateway.dart`)
 - `FotoBuktiGateway`: `ambil`, `hapus`, `bersihkanTidakTerpakai(Set<String>)`.

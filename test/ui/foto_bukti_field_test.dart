@@ -5,7 +5,7 @@ import 'package:image/image.dart' as img;
 import 'package:material_ui/material_ui.dart';
 
 import 'package:kassewa/ui/core/app_theme.dart';
-import 'package:kassewa/ui/core/foto_bukti_gateway.dart';
+import 'package:kassewa/domain/services/foto_bukti_gateway.dart';
 import 'package:kassewa/ui/core/widgets/foto_bukti_field.dart';
 
 class _FakeFotoBuktiGateway implements FotoBuktiGateway {

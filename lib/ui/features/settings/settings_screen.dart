@@ -8,7 +8,7 @@ import '../../../domain/services/izin_notifikasi.dart';
 import '../../../domain/services/kassewa_service.dart';
 
 import '../../core/app_info.dart';
-import '../../core/formatters.dart';
+import '../../../core/formatters.dart';
 import '../../core/pesan_error.dart';
 import '../../core/tokens.dart';
 import '../../core/widgets/confirm_dialog.dart';

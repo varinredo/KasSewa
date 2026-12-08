@@ -1,7 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:kassewa/ui/core/formatters.dart';
+import 'package:kassewa/core/formatters.dart';
 import 'package:kassewa/ui/core/ribuan_input_formatter.dart';
 
 void main() {

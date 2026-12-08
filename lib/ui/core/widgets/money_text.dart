@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../formatters.dart';
+import '../../../core/formatters.dart';
 import '../tokens.dart';
 
 /// Nominal uang tanpa input (DESIGN.md §4.1).

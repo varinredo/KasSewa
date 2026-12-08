@@ -3,7 +3,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'package:kassewa/app.dart';
+import 'package:kassewa/kas_sewa_app.dart';
 import 'package:kassewa/domain/services/kassewa_service.dart';
 import 'package:kassewa/ui/core/app_theme.dart';
 import 'package:kassewa/ui/core/tokens.dart';

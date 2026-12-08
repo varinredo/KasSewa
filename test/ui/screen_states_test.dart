@@ -11,7 +11,7 @@ import 'package:kassewa/ui/core/widgets/error_retry.dart';
 import 'package:kassewa/ui/core/widgets/loading_view.dart';
 import 'package:kassewa/ui/features/home/home_screen.dart';
 import 'package:kassewa/ui/features/kewajiban/kewajiban_list_screen.dart';
-import 'package:kassewa/ui/features/payment/payment_screen.dart';
+import 'package:kassewa/ui/features/pembayaran/pembayaran_form_screen.dart';
 import 'package:kassewa/ui/features/pembayaran/pembayaran_list_screen.dart';
 import 'package:kassewa/ui/features/servis/servis_form_screen.dart';
 import 'package:kassewa/ui/features/servis/servis_screen.dart';
@@ -254,7 +254,7 @@ void main() {
         repository: _LambatRepository(),
         clock: FakeClock(DateTime(2026, 1, 15)),
       );
-      await pumpSatuFrame(tester, PaymentScreen(service: service));
+      await pumpSatuFrame(tester, PembayaranFormScreen(service: service));
       expect(find.byType(LoadingView), findsOneWidget);
     });
 
@@ -265,7 +265,7 @@ void main() {
         repository: InMemoryKasSewaRepository(),
         clock: FakeClock(DateTime(2026, 1, 15)),
       );
-      await pumpDanTunggu(tester, PaymentScreen(service: service));
+      await pumpDanTunggu(tester, PembayaranFormScreen(service: service));
 
       expect(
         find.text(

@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../formatters.dart';
+import '../../../core/formatters.dart';
 import '../ribuan_input_formatter.dart';
 import '../tokens.dart';
 

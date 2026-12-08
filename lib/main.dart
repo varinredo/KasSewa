@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
 
-import 'app.dart';
+import 'kas_sewa_app.dart';
 import 'data/files/local_backup_file_gateway.dart';
 import 'data/foto/file_foto_bukti_gateway.dart';
 import 'data/notifications/local_pengingat_scheduler.dart';

@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../data/foto/file_foto_bukti_gateway.dart';
-import '../foto_bukti_gateway.dart';
+import '../../../domain/services/foto_bukti_gateway.dart';
 import '../tokens.dart';
 import 'foto_thumbnail.dart';
 import 'inline_error.dart';

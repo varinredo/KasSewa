@@ -4,7 +4,7 @@ import '../../../domain/models/dashboard_state.dart';
 import '../../../domain/services/izin_notifikasi.dart';
 import '../../../domain/services/kassewa_service.dart';
 import '../../core/app_tab.dart';
-import '../../core/formatters.dart';
+import '../../../core/formatters.dart';
 import '../../core/tokens.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/error_retry.dart';
@@ -14,7 +14,7 @@ import '../../core/widgets/progress_bar.dart';
 import '../../core/widgets/section_card.dart';
 import '../../core/widgets/stat_tile.dart';
 import '../../core/widgets/status_chip.dart';
-import '../payment/payment_screen.dart';
+import '../pembayaran/pembayaran_form_screen.dart';
 import '../setup/setup_screen.dart';
 import 'home_view_model.dart';
 
@@ -72,7 +72,7 @@ class _HomeScreenState extends State<HomeScreen> {
   Future<void> _bukaCatatPembayaran() async {
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => PaymentScreen(service: widget.service),
+        builder: (_) => PembayaranFormScreen(service: widget.service),
       ),
     );
     await _vm.muat();

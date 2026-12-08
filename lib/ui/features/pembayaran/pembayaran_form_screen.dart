@@ -5,8 +5,8 @@ import '../../../domain/models/kewajiban.dart';
 import '../../../domain/models/pembayaran.dart';
 import '../../../domain/services/kassewa_service.dart';
 import '../../core/content_width.dart';
-import '../../core/formatters.dart';
-import '../../core/foto_bukti_gateway.dart';
+import '../../../core/formatters.dart';
+import '../../../domain/services/foto_bukti_gateway.dart';
 import '../../../data/foto/file_foto_bukti_gateway.dart';
 import '../../core/tokens.dart';
 import '../../core/widgets/confirm_dialog.dart';
@@ -19,8 +19,8 @@ import '../../core/widgets/money_field.dart';
 import '../../core/widgets/success_snack_bar.dart';
 
 /// Form catat/edit Pembayaran (DESIGN.md §6.5).
-class PaymentScreen extends StatefulWidget {
-  const PaymentScreen({
+class PembayaranFormScreen extends StatefulWidget {
+  const PembayaranFormScreen({
     super.key,
     required this.service,
     this.pembayaran,
@@ -32,10 +32,10 @@ class PaymentScreen extends StatefulWidget {
   final FotoBuktiGateway? fotoGateway;
 
   @override
-  State<PaymentScreen> createState() => _PaymentScreenState();
+  State<PembayaranFormScreen> createState() => _PembayaranFormScreenState();
 }
 
-class _PaymentScreenState extends State<PaymentScreen> {
+class _PembayaranFormScreenState extends State<PembayaranFormScreen> {
   final _formKey = GlobalKey<FormState>();
   final _nominalController = TextEditingController();
   final _catatanController = TextEditingController();

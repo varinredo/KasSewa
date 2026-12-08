@@ -4,7 +4,7 @@ import '../../../domain/services/clock.dart';
 import '../../../domain/services/izin_notifikasi.dart';
 import '../../../domain/services/kassewa_service.dart';
 import '../../core/content_width.dart';
-import '../../core/formatters.dart';
+import '../../../core/formatters.dart';
 import '../../core/tokens.dart';
 import '../../core/widgets/confirm_dialog.dart';
 import '../../core/widgets/date_field.dart';
