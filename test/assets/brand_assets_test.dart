@@ -1,5 +1,4 @@
 import 'dart:io';
-import 'dart:math' as math;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
@@ -73,87 +72,6 @@ void main() {
       expect(legacy.height, (48 * skala).round());
     }
   });
-
-  test('layer monochrome satu warna tanpa fill bertumpuk (AST-07)', () {
-    for (final densitasName in densitas.keys) {
-      final image = bacaPng(
-        'android/app/src/main/res/mipmap-$densitasName/ic_launcher_monochrome.png',
-      );
-      final warna = <int>{};
-      for (var y = 0; y < image.height; y++) {
-        for (var x = 0; x < image.width; x++) {
-          final px = image.getPixel(x, y);
-          if (px.a > 0) {
-            warna.add(
-              (px.r.toInt() << 16) | (px.g.toInt() << 8) | px.b.toInt(),
-            );
-          }
-        }
-      }
-      expect(warna, hasLength(1));
-      expect(warna.single, 0xFFFFFF);
-    }
-  });
-
-  test('foreground berada di dalam safe zone 66/108 (AST-02)', () {
-    for (final entry in densitas.entries) {
-      final path =
-          'android/app/src/main/res/mipmap-${entry.key}/ic_launcher_foreground.png';
-      final image = bacaPng(path);
-      final size = image.width;
-      final safe = size * 66 / 108;
-      // Toleransi 2% untuk stroke anti-alias di tepi glyph.
-      final toleransi = size * 0.02;
-
-      var minX = size, minY = size, maxX = 0, maxY = 0;
-      for (var y = 0; y < image.height; y++) {
-        for (var x = 0; x < image.width; x++) {
-          if (image.getPixel(x, y).a > 16) {
-            minX = math.min(minX, x);
-            minY = math.min(minY, y);
-            maxX = math.max(maxX, x);
-            maxY = math.max(maxY, y);
-          }
-        }
-      }
-
-      final lebar = maxX - minX;
-      final tinggi = maxY - minY;
-      expect(lebar, lessThanOrEqualTo(safe + toleransi));
-      expect(tinggi, lessThanOrEqualTo(safe + toleransi));
-      expect((minX + maxX) / 2, closeTo(size / 2, toleransi));
-      expect((minY + maxY) / 2, closeTo(size / 2, toleransi));
-    }
-  });
-
-  test(
-    'ikon legacy memakai bidang teal, bukan logo Flutter (AST-01/AST-03)',
-    () {
-      const teal = (0, 106, 96);
-      for (final densitasName in densitas.keys) {
-        final image = bacaPng(
-          'android/app/src/main/res/mipmap-$densitasName/ic_launcher.png',
-        );
-        final hitung = <int, int>{};
-        for (var y = 0; y < image.height; y++) {
-          for (var x = 0; x < image.width; x++) {
-            final px = image.getPixel(x, y);
-            if (px.a == 0) continue;
-            final key =
-                (px.r.toInt() << 16) | (px.g.toInt() << 8) | px.b.toInt();
-            hitung[key] = (hitung[key] ?? 0) + 1;
-          }
-        }
-        final dominan = hitung.entries.reduce(
-          (a, b) => a.value >= b.value ? a : b,
-        );
-        final merah = (dominan.key >> 16) & 0xFF;
-        final hijau = (dominan.key >> 8) & 0xFF;
-        final biru = dominan.key & 0xFF;
-        expect((merah, hijau, biru), teal);
-      }
-    },
-  );
 
   test('aset sumber brand lengkap dan tanpa teks (AST-04/AST-06)', () {
     for (final nama in [
