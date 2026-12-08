@@ -4,15 +4,15 @@
 
 **Blocked by:** 09, 12.
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Ekspor menghasilkan satu arsip zip berisi `backup.json` + file foto (`SCR-46`).
-- [ ] Impor memilih arsip, memvalidasi isi, dan menampilkan ringkasan versi/jumlah/foto sebelum replace-all (`SCR-52`).
-- [ ] Versi lebih baru ditolak dengan pesan yang menyebut versinya; versi lama dimigrasikan (`SCR-46`).
-- [ ] Konfirmasi memakai `Seluruh data saat ini akan diganti.` dan aksi destruktif.
-- [ ] Setelah impor: semua tab refresh + SnackBar `Backup versi X dipulihkan.` (`SCR-47`).
-- [ ] Backup tanpa foto atau tanpa Servis tetap bisa dipulihkan.
-- [ ] Test round-trip dan versi tidak dikenal.
+- [x] Ekspor menghasilkan satu arsip zip berisi `backup.json` + file foto (`SCR-46`).
+- [x] Impor memilih arsip, memvalidasi isi, dan menampilkan ringkasan versi/jumlah/foto sebelum replace-all (`SCR-52`).
+- [x] Versi lebih baru ditolak dengan pesan yang menyebut versinya; versi lama dimigrasikan (`SCR-46`).
+- [x] Konfirmasi memakai `Seluruh data saat ini akan diganti.` dan aksi destruktif.
+- [x] Setelah impor: semua tab refresh + SnackBar `Backup versi X dipulihkan.` (`SCR-47`).
+- [x] Backup tanpa foto atau tanpa Servis tetap bisa dipulihkan.
+- [x] Test round-trip dan versi tidak dikenal.
 
 ## Canonical API
 - Model: `BackupData` (existing; foto dirujuk lewat `buktiFoto`).
@@ -23,3 +23,7 @@
 ## Out of scope
 - Cloud atau merge-mode import.
 - Kompresi foto (ticket 02).
+
+## Comments
+
+`4ede40e`: Backup arsip zip (backup.json + foto), validasi/migrasi versi, dialog ringkasan impor, dan refresh semua tab setelah restore.

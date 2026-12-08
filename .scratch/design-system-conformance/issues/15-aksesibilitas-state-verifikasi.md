@@ -4,14 +4,14 @@
 
 **Blocked by:** 01–14.
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] `A11Y-13`–`A11Y-15` diterapkan dan diuji.
-- [ ] Target sentuh ≥ 48 dan text scale 200% tanpa overflow di layar utama.
-- [ ] Tidak ada istilah terlarang (`invoice`, `transaksi`, `cicilan`, `error` mentah) di UI (`CPY-11`).
-- [ ] Setiap layar punya state loading/empty/error/success sesuai tabelnya.
-- [ ] Ikon adaptive + monochrome valid dan tidak ada logo Flutter (`AST-01`–`AST-07`).
-- [ ] `sh scripts/check.sh` hijau dan checklist §9 tercentang.
+- [x] `A11Y-13`–`A11Y-15` diterapkan dan diuji.
+- [x] Target sentuh ≥ 48 dan text scale 200% tanpa overflow di layar utama.
+- [x] Tidak ada istilah terlarang (`invoice`, `transaksi`, `cicilan`, `error` mentah) di UI (`CPY-11`).
+- [x] Setiap layar punya state loading/empty/error/success sesuai tabelnya.
+- [x] Ikon adaptive + monochrome valid dan tidak ada logo Flutter (`AST-01`–`AST-07`).
+- [x] `sh scripts/check.sh` hijau dan checklist §9 tercentang.
 
 ## Canonical API
 - Model: tidak ada perubahan.
@@ -21,3 +21,7 @@
 ## Out of scope
 - Fitur baru.
 - Golden test penuh.
+
+## Comments
+
+`92aefed`: Sapuan aksesibilitas (semantics expand/progress/foto, target 48, text scale 200%, reduce motion), state layar, istilah terlarang, ikon brand, dan checklist §9.
