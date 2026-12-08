@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../domain/models/dashboard_state.dart';
@@ -32,11 +34,34 @@ class _AppShellState extends State<AppShell> {
   AppTab _tab = AppTab.beranda;
   int _reloadEpoch = 0;
   int _tunggakan = 0;
+  String? _fokusKewajibanId;
+  StreamSubscription<String>? _pengingatSubscription;
 
   @override
   void initState() {
     super.initState();
     widget.service.sinkronkanPengingat().catchError((_) {});
+    _pengingatSubscription = widget.service.ketukanPengingat.listen(
+      _bukaPengingat,
+    );
+    _muatTunggakan();
+  }
+
+  @override
+  void dispose() {
+    _pengingatSubscription?.cancel();
+    super.dispose();
+  }
+
+  /// Tap notifikasi: buka tab Tagihan dan expand kartu Periode terkait
+  /// (SCR-58).
+  void _bukaPengingat(String kewajibanId) {
+    if (!mounted) return;
+    setState(() {
+      _tab = AppTab.tagihan;
+      _fokusKewajibanId = kewajibanId;
+      _reloadEpoch += 1;
+    });
     _muatTunggakan();
   }
 
@@ -60,6 +85,8 @@ class _AppShellState extends State<AppShell> {
   void _pilihTab(AppTab tab) {
     setState(() {
       _tab = tab;
+      // Fokus notifikasi hanya sekali pakai; pindah tab manual menghapusnya.
+      _fokusKewajibanId = null;
       // Key baru memaksa tab dibangun ulang: scroll dan filter ikut reset
       // (NAV-05).
       _reloadEpoch += 1;
@@ -73,7 +100,10 @@ class _AppShellState extends State<AppShell> {
         service: widget.service,
         onPilihTab: _pilihTab,
       ),
-      AppTab.tagihan => KewajibanListScreen(service: widget.service),
+      AppTab.tagihan => KewajibanListScreen(
+        service: widget.service,
+        fokusKewajibanId: _fokusKewajibanId,
+      ),
       AppTab.pembayaran => PembayaranListScreen(service: widget.service),
       AppTab.servis => const ServisScreen(),
       AppTab.pengaturan => SettingsScreen(

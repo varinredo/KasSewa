@@ -27,10 +27,15 @@ class KewajibanListScreen extends StatefulWidget {
     super.key,
     required this.service,
     this.fotoGateway,
+    this.fokusKewajibanId,
   });
 
   final KasSewaService service;
   final FotoBuktiGateway? fotoGateway;
+
+  /// Id Kewajiban yang harus langsung ter-expand, mis. dari tap notifikasi
+  /// pengingat (SCR-58). Hanya dipakai sekali saat daftar pertama kali dimuat.
+  final String? fokusKewajibanId;
 
   @override
   State<KewajibanListScreen> createState() => _KewajibanListScreenState();
@@ -45,6 +50,7 @@ class _KewajibanListScreenState extends State<KewajibanListScreen> {
   String? _error;
   _FilterKewajiban _filter = _FilterKewajiban.semua;
   final Set<String> _expanded = <String>{};
+  bool _fokusDipakai = false;
 
   int get _totalSisa => _items.fold<int>(0, (total, k) => total + k.sisa);
 
@@ -69,12 +75,17 @@ class _KewajibanListScreenState extends State<KewajibanListScreen> {
         map[k.id] = await widget.service.ambilPenyesuaian(kewajibanId: k.id);
       }
       if (!mounted) return false;
+      final fokus = widget.fokusKewajibanId;
+      final terapkanFokus =
+          !_fokusDipakai && fokus != null && list.any((k) => k.id == fokus);
+      if (terapkanFokus) _fokusDipakai = true;
       setState(() {
         _items = list;
         _penyesuaian = map;
         // SCR-18: aksi Penyesuaian hanya boleh saat Sewa aktif.
         _adaSewa = dashboard is! DashboardButuhSetup;
         _sewaAktif = dashboard is DashboardAktif;
+        if (terapkanFokus) _expanded.add(fokus);
         _error = null;
       });
       return true;
