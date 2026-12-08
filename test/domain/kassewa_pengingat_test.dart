@@ -206,12 +206,14 @@ void main() {
 
     test('menyinkronkan ulang setelah Sewa dinonaktifkan', () async {
       await buatService(DateTime(2026, 1, 14));
+      final p2 = await periode(2);
 
       await service.nonaktifkanPerjanjianSewa(
         tanggalBerakhir: DateTime(2026, 1, 14),
       );
 
-      expect(scheduler.dibatalkan, isNotEmpty);
+      expect(scheduler.dijadwalkan, isEmpty);
+      expect(scheduler.dibatalkan, contains(p2.id));
     });
   });
 }

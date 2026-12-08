@@ -1005,10 +1005,18 @@ class KasSewaService {
 
   // ---------- Servis ----------
 
-  static int _servisCounter = 0;
-  String _newServisId(DateTime tanggal) {
-    _servisCounter += 1;
-    return 'svc_${_dateKey(tanggal)}_$_servisCounter';
+  /// Id Servis unik dari data tersimpan, bukan counter per proses: setelah
+  /// restart, Servis baru pada tanggal yang sama tidak boleh menimpa yang lama.
+  Future<String> _newServisId(DateTime tanggal) async {
+    final prefix = 'svc_${_dateKey(tanggal)}_';
+    final existing = await _repository.ambilCatatanServis();
+    var maxNomor = 0;
+    for (final servis in existing) {
+      if (!servis.id.startsWith(prefix)) continue;
+      final nomor = int.tryParse(servis.id.substring(prefix.length));
+      if (nomor != null && nomor > maxNomor) maxNomor = nomor;
+    }
+    return '$prefix${maxNomor + 1}';
   }
 
   ({String? id, CatatanServis? record}) _resolveCatatanServisRef(
@@ -1053,6 +1061,25 @@ class KasSewaService {
     return list.where((p) => p.servisId == servisId).toList();
   }
 
+  /// Join Servis → Penyesuaian → Tagihan untuk layar Servis
+  /// (SCR-33, SCR-37, SCR-40) dalam satu implementasi.
+  Future<Map<String, ({Penyesuaian penyesuaian, Kewajiban? kewajiban})>>
+  ambilTautanServis() async {
+    final kewajiban = await _ambilKewajibanImpl();
+    final penyesuaian = await ambilPenyesuaian();
+    final kewajibanById = {for (final k in kewajiban) k.id: k};
+    final hasil = <String, ({Penyesuaian penyesuaian, Kewajiban? kewajiban})>{};
+    for (final p in penyesuaian) {
+      final servisId = p.servisId;
+      if (servisId == null) continue;
+      hasil[servisId] = (
+        penyesuaian: p,
+        kewajiban: kewajibanById[p.kewajibanId],
+      );
+    }
+    return hasil;
+  }
+
   Future<List<CatatanServis>> ambilRiwayatServis() async {
     final list = await _repository.ambilCatatanServis();
     list.sort((a, b) => b.tanggalServis.compareTo(a.tanggalServis));
@@ -1078,7 +1105,7 @@ class KasSewaService {
 
     final tanggal = _dateOnly(tanggalServis);
     final catatan = CatatanServis(
-      id: _newServisId(tanggal),
+      id: await _newServisId(tanggal),
       tanggalServis: tanggal,
       jenis: jenisResolved,
       biaya: biaya,
@@ -1411,13 +1438,22 @@ class KasSewaService {
     if (scheduler == null) return;
 
     final perjanjian = await _repository.ambilPerjanjianAktif();
-    if (perjanjian != null) {
-      await _pastikanKewajibanTerbentuk(perjanjian, _clock.today());
-    }
+    if (perjanjian == null) return;
 
-    final kewajibanList = perjanjian == null
-        ? <Kewajiban>[]
-        : await _repository.ambilKewajibanUntukPerjanjian(perjanjian.id);
+    await _pastikanKewajibanTerbentuk(perjanjian, _clock.today());
+
+    final kewajibanList = await _repository.ambilKewajibanUntukPerjanjian(
+      perjanjian.id,
+    );
+
+    // SCR-58: Sewa nonaktif tidak punya pengingat. Batalkan jadwal yang ada
+    // agar Tagihan yang jatuh tempo hari ini tidak tetap dijadwalkan.
+    if (!perjanjian.aktif) {
+      for (final k in kewajibanList) {
+        await scheduler.batalkanPengingat(k.id);
+      }
+      return;
+    }
 
     final pengaturan = await _repository.ambilPengaturanPengingat();
     final settings =

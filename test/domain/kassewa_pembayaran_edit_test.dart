@@ -95,5 +95,20 @@ void main() {
       expect(kewajiban[1].totalDialokasikan, 300000);
       expect(kewajiban[2].totalDialokasikan, 0);
     });
+
+    test('edit dengan alokasi kosong menghapus semua rincian', () async {
+      await setup();
+      final p = await service.catatPembayaran(
+        tanggalBayar: DateTime(2026, 1, 16),
+        nominal: 600000,
+      );
+      expect((await service.ambilKewajiban()).first.totalDialokasikan, 600000);
+
+      await service.editPembayaran(id: p.id, alokasi: const []);
+
+      final tersimpan = (await service.ambilRiwayatPembayaran()).single;
+      expect(tersimpan.alokasi, isEmpty);
+      expect((await service.ambilKewajiban()).first.totalDialokasikan, 0);
+    });
   });
 }

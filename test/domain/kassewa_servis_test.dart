@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kassewa/domain/models/backup_data.dart';
+import 'package:kassewa/domain/models/catatan_servis.dart';
 import 'package:kassewa/domain/models/kewajiban.dart';
 import 'package:kassewa/domain/models/penyesuaian.dart';
 import 'package:kassewa/domain/services/kassewa_service.dart';
@@ -222,6 +223,24 @@ void main() {
       expect(saved.nominal, 75000);
     });
 
+    test(
+      'ambilTautanServis memetakan Servis ke Penyesuaian dan Tagihan',
+      () async {
+        final servis = await service.tambahCatatanServis(
+          tanggalServis: DateTime(2026, 1, 9),
+          jenis: 'Ganti oli',
+          biaya: 100000,
+          kewajiban: awal,
+        );
+
+        final tautan = (await service.ambilTautanServis())[servis.id];
+
+        expect(tautan, isNotNull);
+        expect(tautan!.penyesuaian.servisId, servis.id);
+        expect(tautan.kewajiban?.id, awal.id);
+      },
+    );
+
     test('backup memuat catatanServis dan bukti foto Servis', () async {
       final catatan = await service.tambahCatatanServis(
         tanggalServis: DateTime(2026, 1, 9),
@@ -234,6 +253,41 @@ void main() {
       expect(backup.catatanServis.map((e) => e.id), contains(catatan.id));
       expect(backup.buktiFoto, contains('foto-servis.jpg'));
     });
+
+    test(
+      'id Servis baru tidak bertabrakan dengan data setelah restart',
+      () async {
+        final repository = InMemoryKasSewaRepository();
+        final tanggal = DateTime(2026, 1, 9);
+        await repository.simpanCatatanServis(
+          CatatanServis(
+            id: 'svc_20260109_1',
+            tanggalServis: tanggal,
+            jenis: 'Ganti oli',
+            biaya: 100000,
+          ),
+        );
+        // Service baru = proses baru setelah restart.
+        final serviceBaru = KasSewaService(
+          repository: repository,
+          clock: FakeClock(DateTime(2026, 1, 15)),
+        );
+
+        final baru = await serviceBaru.tambahCatatanServis(
+          tanggalServis: tanggal,
+          jenis: 'Servis AC',
+          biaya: 50000,
+        );
+
+        expect(baru.id, 'svc_20260109_2');
+        final riwayat = await serviceBaru.ambilRiwayatServis();
+        expect(riwayat, hasLength(2));
+        expect(
+          riwayat.map((e) => e.jenis),
+          containsAll(<String>['Ganti oli', 'Servis AC']),
+        );
+      },
+    );
 
     test('backup lama tanpa catatanServis terbaca kosong', () {
       final backup = BackupData.fromJson({

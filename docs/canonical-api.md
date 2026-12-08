@@ -42,7 +42,7 @@ Satu nama per konsep (lihat `CODING_STANDARDS.md` "Tanpa alias spekulatif"). Han
 - Perjanjian/dashboard: `lihatDashboard`, `buatPerjanjianSewa`
 - Pembayaran: `catatPembayaran({tanggalBayar, nominal, catatan, alokasi, buktiFoto})`, `editPembayaran({first/id, tanggalBayar, nominal, catatan, alokasi, buktiFoto})`, `hapusPembayaran({first/id})`, `alokasikanSisa({first/id})`, `simpanPembayaran(...)` (upsert)
 - Penyesuaian: `tambahPenyesuaian({kewajiban/kewajibanId, tipe, nominal, alasan, tanggalPenyesuaian, catatan, buktiFoto, servisId})`, `editPenyesuaian({first/id, ...})`, `hapusPenyesuaian({first/id})`, `simpanPenyesuaian(...)` (upsert), `ambilPenyesuaian({kewajibanId/perjanjianId})`
-- Servis: `tambahCatatanServis({tanggalServis, jenis, biaya, keterangan, buktiFoto, kewajibanId/kewajiban})`, `editCatatanServis({first/id, tanggalServis, jenis, biaya, keterangan, buktiFoto})`, `hapusCatatanServis({first/id})`, `ambilRiwayatServis()`
+- Servis: `tambahCatatanServis({tanggalServis, jenis, biaya, keterangan, buktiFoto, kewajibanId/kewajiban})`, `editCatatanServis({first/id, tanggalServis, jenis, biaya, keterangan, buktiFoto})`, `hapusCatatanServis({first/id})`, `ambilRiwayatServis()`, `ambilTautanServis()` (map Servis → Penyesuaian + Tagihan terkait, SCR-33/37/40)
 - Query: `ambilKewajiban({perjanjianId})`, `ambilRiwayatPembayaran({perjanjianId})`, `ambilPembayaran({perjanjianId})`
 - Perjanjian Sewa lifecycle: `editPerjanjianSewa({namaPemberiSewa, identitasMobil, catatan})`, `nonaktifkanPerjanjianSewa({tanggalBerakhir})`, `ubahTarif({tarifBaru, tanggalBerlaku})`
 
