@@ -7,12 +7,14 @@ import '../helpers/fakes.dart';
 
 void main() {
   group('Penyesuaian Kewajiban', () {
+    late InMemoryKasSewaRepository repository;
     late KasSewaService service;
     late Kewajiban awal;
 
     setUp(() async {
+      repository = InMemoryKasSewaRepository();
       service = KasSewaService(
-        repository: InMemoryKasSewaRepository(),
+        repository: repository,
         clock: FakeClock(DateTime(2026, 1, 15)),
       );
       await service.buatPerjanjianSewa(
@@ -111,5 +113,41 @@ void main() {
       expect(k.sisa, 50000);
       expect(k.status, StatusKewajiban.sebagian);
     });
+
+    test(
+      'id Penyesuaian baru tidak bertabrakan dengan data setelah restart',
+      () async {
+        final perjanjian = await repository.ambilPerjanjianAktif();
+        await repository.simpanPenyesuaian(
+          Penyesuaian(
+            id: 'adj_20260115_1',
+            kewajibanId: awal.id,
+            perjanjianId: perjanjian!.id,
+            tipe: TipePenyesuaian.potongan,
+            nominal: 10000,
+            alasan: 'Diskon lama',
+            tanggalPenyesuaian: DateTime(2026, 1, 15),
+          ),
+        );
+        // Service baru = proses baru setelah restart.
+        final serviceBaru = KasSewaService(
+          repository: repository,
+          clock: FakeClock(DateTime(2026, 1, 15)),
+        );
+
+        final baru = await serviceBaru.tambahPenyesuaian(
+          kewajiban: awal,
+          tipe: TipePenyesuaian.biayaTambahan,
+          nominal: 20000,
+          alasan: 'Denda baru',
+        );
+
+        expect(baru.id, 'adj_20260115_2');
+        expect(
+          await serviceBaru.ambilPenyesuaian(kewajibanId: awal.id),
+          hasLength(2),
+        );
+      },
+    );
   });
 }

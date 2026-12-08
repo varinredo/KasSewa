@@ -274,6 +274,18 @@ class KasSewaService {
     return '${dt.year}$m$d';
   }
 
+  /// Id berikutnya dari data tersimpan, bukan counter per proses: setelah
+  /// restart, record baru pada tanggal yang sama tidak boleh menimpa yang lama.
+  static String _nextId(String prefix, Iterable<String> existingIds) {
+    var maxNomor = 0;
+    for (final id in existingIds) {
+      if (!id.startsWith(prefix)) continue;
+      final nomor = int.tryParse(id.substring(prefix.length));
+      if (nomor != null && nomor > maxNomor) maxNomor = nomor;
+    }
+    return '$prefix${maxNomor + 1}';
+  }
+
   static String? _normalizeOptional(String? value) {
     if (value == null) return null;
     final trimmed = value.trim();
@@ -347,10 +359,11 @@ class KasSewaService {
     }
   }
 
-  static int _paymentCounter = 0;
-  String _newPaymentId(DateTime tanggal) {
-    _paymentCounter += 1;
-    return 'pay_${_dateKey(tanggal)}_$_paymentCounter';
+  Future<String> _newPaymentId(DateTime tanggal, String perjanjianId) async {
+    final existing = await _repository.ambilPembayaranUntukPerjanjian(
+      perjanjianId,
+    );
+    return _nextId('pay_${_dateKey(tanggal)}_', existing.map((p) => p.id));
   }
 
   Future<Pembayaran> _catatPembayaranImpl({
@@ -379,7 +392,7 @@ class KasSewaService {
       _validasiAlokasi(manual, jumlahResolved);
     }
 
-    final id = _newPaymentId(tgl);
+    final id = await _newPaymentId(tgl, perjanjian.id);
 
     List<Alokasi> alokasiFinal;
     if (manual != null) {
@@ -765,10 +778,14 @@ class KasSewaService {
 
   // ---------- Penyesuaian Kewajiban ----------
 
-  static int _penyesuaianCounter = 0;
-  String _newPenyesuaianId(DateTime tanggal) {
-    _penyesuaianCounter += 1;
-    return 'adj_${_dateKey(tanggal)}_$_penyesuaianCounter';
+  Future<String> _newPenyesuaianId(
+    DateTime tanggal, {
+    String? perjanjianId,
+  }) async {
+    final existing = perjanjianId == null
+        ? const <Penyesuaian>[]
+        : await _repository.ambilPenyesuaianUntukPerjanjian(perjanjianId);
+    return _nextId('adj_${_dateKey(tanggal)}_', existing.map((p) => p.id));
   }
 
   Future<Penyesuaian?> _cariPenyesuaian(String id) async {
@@ -819,7 +836,7 @@ class KasSewaService {
     }
 
     final item = Penyesuaian(
-      id: _newPenyesuaianId(tanggal),
+      id: await _newPenyesuaianId(tanggal, perjanjianId: perjanjianId),
       kewajibanId: resolvedKewajibanId,
       perjanjianId: perjanjianId,
       servisId: servisId,
@@ -1008,15 +1025,8 @@ class KasSewaService {
   /// Id Servis unik dari data tersimpan, bukan counter per proses: setelah
   /// restart, Servis baru pada tanggal yang sama tidak boleh menimpa yang lama.
   Future<String> _newServisId(DateTime tanggal) async {
-    final prefix = 'svc_${_dateKey(tanggal)}_';
     final existing = await _repository.ambilCatatanServis();
-    var maxNomor = 0;
-    for (final servis in existing) {
-      if (!servis.id.startsWith(prefix)) continue;
-      final nomor = int.tryParse(servis.id.substring(prefix.length));
-      if (nomor != null && nomor > maxNomor) maxNomor = nomor;
-    }
-    return '$prefix${maxNomor + 1}';
+    return _nextId('svc_${_dateKey(tanggal)}_', existing.map((s) => s.id));
   }
 
   ({String? id, CatatanServis? record}) _resolveCatatanServisRef(

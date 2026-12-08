@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kassewa/domain/models/kewajiban.dart';
+import 'package:kassewa/domain/models/pembayaran.dart';
 import 'package:kassewa/domain/services/kassewa_service.dart';
 
 import '../helpers/fakes.dart';
@@ -96,6 +97,40 @@ void main() {
         );
         expect(p.totalDialokasikan, 1800000);
         expect(p.sisaBelumDialokasikan, 3200000);
+      },
+    );
+
+    test(
+      'id Pembayaran baru tidak bertabrakan dengan data setelah restart',
+      () async {
+        await setup();
+        final perjanjian = await repository.ambilPerjanjianAktif();
+        await repository.simpanPembayaran(
+          Pembayaran(
+            id: 'pay_20260115_1',
+            perjanjianId: perjanjian!.id,
+            tanggalBayar: DateTime(2026, 1, 15),
+            nominal: 100000,
+          ),
+        );
+        // Service baru = proses baru setelah restart.
+        final serviceBaru = KasSewaService(
+          repository: repository,
+          clock: clock,
+        );
+
+        final baru = await serviceBaru.catatPembayaran(
+          tanggalBayar: DateTime(2026, 1, 15),
+          nominal: 200000,
+        );
+
+        expect(baru.id, 'pay_20260115_2');
+        final riwayat = await serviceBaru.ambilRiwayatPembayaran();
+        expect(riwayat, hasLength(2));
+        expect(
+          riwayat.map((p) => p.nominal),
+          containsAll(<int>[100000, 200000]),
+        );
       },
     );
   });
