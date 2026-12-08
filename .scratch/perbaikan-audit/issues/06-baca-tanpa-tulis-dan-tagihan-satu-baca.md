@@ -6,12 +6,12 @@
 
 **Status:** ready-for-agent
 
-- [ ] `_sinkronkanKewajiban` compares the recomputed Kewajiban fields with the stored values and skips `simpanKewajiban` when every field is identical.
-- [ ] The sync fetches all Penyesuaian for the Perjanjian Sewa once and groups them by `kewajibanId`; it no longer reads per Kewajiban.
-- [ ] The file repository's `ambilPenyesuaianUntukPerjanjian` reads the data file once and derives both the Kewajiban IDs and the Penyesuaian from that same map.
-- [ ] The Tagihan screen calls `ambilPenyesuaian()` once for the active lease and groups the result; it does not loop over Periode Sewa.
-- [ ] Tests with a counting repository fake show that a repeated sync with unchanged data does not call `simpanKewajiban`, and that a Tagihan load reads Penyesuaian once. Existing rendering and totals tests keep passing.
-- [ ] `sh scripts/check.sh` passes.
+- [x] `_sinkronkanKewajiban` compares the recomputed Kewajiban fields with the stored values and skips `simpanKewajiban` when every field is identical.
+- [x] The sync fetches all Penyesuaian for the Perjanjian Sewa once and groups them by `kewajibanId`; it no longer reads per Kewajiban.
+- [x] The file repository's `ambilPenyesuaianUntukPerjanjian` reads the data file once and derives both the Kewajiban IDs and the Penyesuaian from that same map.
+- [x] The Tagihan screen calls `ambilPenyesuaian()` once for the active lease and groups the result; it does not loop over Periode Sewa.
+- [x] Tests with a counting repository fake show that a repeated sync with unchanged data does not call `simpanKewajiban`, and that a Tagihan load reads Penyesuaian once. Existing rendering and totals tests keep passing.
+- [x] `sh scripts/check.sh` passes.
 
 ## Canonical API
 - Model: `Kewajiban` and `Penyesuaian` unchanged.
@@ -23,3 +23,6 @@
 - Schema changes or a database.
 - UI redesign of Tagihan or Beranda.
 - Tariff consistency (ticket 07), allocation validation (ticket 08), file store (ticket 01), import (ticket 02), photos (tickets 03–04), and reminders (ticket 05).
+
+## Comments
+- 1907dc6 implement perbaikan audit

@@ -6,14 +6,14 @@
 
 **Status:** ready-for-agent
 
-- [ ] `KasSewaService.validasiBackup(BackupData)` parses every section through its typed accessor: `perjanjianAktif`, `kewajiban`, `pembayaran`, `penyesuaian`, `catatanServis`, and `pengaturanPengingat`.
-- [ ] Validation checks key references: every Kewajiban and Pembayaran belongs to the Perjanjian Sewa, every Penyesuaian points to an existing Kewajiban, and every Alokasi points to an existing Kewajiban. Failures throw a `FormatException` naming the section in Indonesian.
-- [ ] Pengaturan calls `validasiBackup` as soon as a backup is picked, before showing the import confirmation dialog. An invalid payload never reaches replace-all.
-- [ ] `gantiSemuaData` writes the current data to a `.sebelum-impor.json` sibling before replacing it, when current data exists. The safety copy is a valid backup that the import picker can read.
-- [ ] `imporBackup` validates first, replaces the data, and recalculates Kewajiban through the existing sync. A failure to schedule reminders after the commit is best-effort and does not turn the import into an error.
-- [ ] A backup with malformed `catatanServis` or `pengaturanPengingat` leaves the current data unchanged.
-- [ ] A valid backup replaces the data, recalculates totals and statuses, and keeps the safety copy.
-- [ ] `sh scripts/check.sh` passes.
+- [x] `KasSewaService.validasiBackup(BackupData)` parses every section through its typed accessor: `perjanjianAktif`, `kewajiban`, `pembayaran`, `penyesuaian`, `catatanServis`, and `pengaturanPengingat`.
+- [x] Validation checks key references: every Kewajiban and Pembayaran belongs to the Perjanjian Sewa, every Penyesuaian points to an existing Kewajiban, and every Alokasi points to an existing Kewajiban. Failures throw a `FormatException` naming the section in Indonesian.
+- [x] Pengaturan calls `validasiBackup` as soon as a backup is picked, before showing the import confirmation dialog. An invalid payload never reaches replace-all.
+- [x] `gantiSemuaData` writes the current data to a `.sebelum-impor.json` sibling before replacing it, when current data exists. The safety copy is a valid backup that the import picker can read.
+- [x] `imporBackup` validates first, replaces the data, and recalculates Kewajiban through the existing sync. A failure to schedule reminders after the commit is best-effort and does not turn the import into an error.
+- [x] A backup with malformed `catatanServis` or `pengaturanPengingat` leaves the current data unchanged.
+- [x] A valid backup replaces the data, recalculates totals and statuses, and keeps the safety copy.
+- [x] `sh scripts/check.sh` passes.
 
 ## Canonical API
 - Model: `BackupData` and its typed accessors unchanged; no new model.
@@ -28,3 +28,6 @@
 - A new backup format or version bump.
 - A restore UI for `.sebelum-impor.json`.
 - JSON codec deduplication and alias removal.
+
+## Comments
+- 1907dc6 implement perbaikan audit

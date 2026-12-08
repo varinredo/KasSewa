@@ -23,6 +23,9 @@ class _FakeFotoBuktiGateway implements FotoBuktiGateway {
 
   @override
   Future<void> hapus(String path) async {}
+
+  @override
+  Future<void> bersihkanTidakTerpakai(Set<String> referenced) async {}
 }
 
 class _GagalKewajibanRepository extends InMemoryKasSewaRepository {

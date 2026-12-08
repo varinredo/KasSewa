@@ -26,6 +26,9 @@ class _FakeFotoBuktiGateway implements FotoBuktiGateway {
     if (error != null) throw error!;
     dihapus.add(path);
   }
+
+  @override
+  Future<void> bersihkanTidakTerpakai(Set<String> referenced) async {}
 }
 
 Directory _dirSementara() {
@@ -137,7 +140,7 @@ void main() {
     await tester.tap(find.byTooltip('Hapus foto 1'));
     await tester.pumpAndSettle();
 
-    expect(gateway.dihapus, [path]);
+    expect(gateway.dihapus, isEmpty);
     expect(tersimpan, isEmpty);
     expect(find.byTooltip('Hapus foto 1'), findsNothing);
   });

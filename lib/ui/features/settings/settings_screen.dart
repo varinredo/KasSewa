@@ -1,10 +1,9 @@
-import 'dart:io';
-
 import 'package:material_ui/material_ui.dart';
 
 import '../../../domain/models/backup_data.dart';
 import '../../../domain/models/perjanjian_sewa.dart';
 import '../../../domain/services/backup_file_gateway.dart';
+import '../../../domain/models/backup_sumber.dart';
 import '../../../domain/services/izin_notifikasi.dart';
 import '../../../domain/services/kassewa_service.dart';
 
@@ -233,25 +232,23 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   Future<void> _imporBackup() async {
     try {
-      final picked = await widget._gateway.pilihFileBackup();
-      if (picked == null) return;
-      final trimmed = picked.trim();
-      final String content;
-      if (trimmed.startsWith('{') || trimmed.startsWith('[')) {
-        content = picked;
-      } else {
-        content = await File(picked).readAsString();
-      }
-      final backup = BackupData.fromJsonString(content);
+      final sumber = await widget._gateway.pilihFileBackup();
+      if (sumber == null) return;
+      final backup = sumber.backup;
+      widget.service.validasiBackup(backup);
       if (!mounted) return;
 
       final confirmed = await ImportBackupDialog.show(context, backup: backup);
       if (!confirmed || !mounted) return;
 
-      await widget.service.imporBackup(backup);
+      final restored = await widget._gateway.pulihkanFoto(sumber);
+      await widget.service.imporBackup(restored);
       await _vm.muat(tampilkanLoading: false);
       if (!mounted) return;
-      SuccessSnackBar.show(context, 'Backup versi ${backup.versi} dipulihkan.');
+      SuccessSnackBar.show(
+        context,
+        'Backup versi ${restored.versi} dipulihkan.',
+      );
       widget.onDataImported?.call();
     } catch (e) {
       if (!mounted) return;
@@ -499,7 +496,10 @@ class _NoopBackupFileGateway implements BackupFileGateway {
   const _NoopBackupFileGateway();
 
   @override
-  Future<String?> pilihFileBackup() async => null;
+  Future<BackupSumber?> pilihFileBackup() async => null;
+
+  @override
+  Future<BackupData> pulihkanFoto(BackupSumber sumber) async => sumber.backup;
 
   @override
   Future<void> simpanBackup(BackupData backup) async {}

@@ -6,13 +6,13 @@
 
 **Status:** ready-for-agent
 
-- [ ] The main data file is replaced atomically: write a temp file in the same directory, flush it, copy the current valid file to a `.bak` sibling, then rename the temp file over the main file. The main file is never deleted before the rename.
-- [ ] On read, a missing or unparsable main file falls back to `.bak`. If `.bak` parses, the main file is restored from it and the app continues.
-- [ ] If both the main file and `.bak` are unreadable, the read throws a friendly error and the UI shows its error state, not the onboarding/setup screen.
-- [ ] A missing main file with no `.bak` is treated as a fresh install and returns empty data.
-- [ ] The whole read-modify-write cycle of every mutation, including replace-all, runs inside one serialized queue. Reads outside the queue never see a partially written file.
-- [ ] Tests against a real temporary directory cover: corrupt main plus valid `.bak`; missing main plus valid `.bak`; corrupt main plus corrupt `.bak`; concurrent Pembayaran and Kewajiban saves started without awaiting, with both records present afterwards.
-- [ ] `sh scripts/check.sh` passes.
+- [x] The main data file is replaced atomically: write a temp file in the same directory, flush it, copy the current valid file to a `.bak` sibling, then rename the temp file over the main file. The main file is never deleted before the rename.
+- [x] On read, a missing or unparsable main file falls back to `.bak`. If `.bak` parses, the main file is restored from it and the app continues.
+- [x] If both the main file and `.bak` are unreadable, the read throws a friendly error and the UI shows its error state, not the onboarding/setup screen.
+- [x] A missing main file with no `.bak` is treated as a fresh install and returns empty data.
+- [x] The whole read-modify-write cycle of every mutation, including replace-all, runs inside one serialized queue. Reads outside the queue never see a partially written file.
+- [x] Tests against a real temporary directory cover: corrupt main plus valid `.bak`; missing main plus valid `.bak`; corrupt main plus corrupt `.bak`; concurrent Pembayaran and Kewajiban saves started without awaiting, with both records present afterwards.
+- [x] `sh scripts/check.sh` passes.
 
 ## Canonical API
 - Model: `BackupData` payload unchanged; no schema change.
@@ -27,3 +27,6 @@
 - Tariff and allocation correctness (tickets 07–08).
 - JSON codec deduplication, alias removal, encryption, and cross-process locking.
 - A visible recovery banner or recovery history UI.
+
+## Comments
+- 1907dc6 implement perbaikan audit

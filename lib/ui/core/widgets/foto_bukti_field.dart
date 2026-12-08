@@ -18,10 +18,12 @@ class FotoBuktiField extends StatefulWidget {
     this.maxFotos = 3,
     this.enabled = true,
     this.gateway,
+    this.onRemoved,
   });
 
   final List<String> fotos;
-  final ValueChanged<List<String>> onChanged;
+  final Function? onChanged;
+  final ValueChanged<List<String>>? onRemoved;
   final int maxFotos;
   final bool enabled;
   final FotoBuktiGateway? gateway;
@@ -82,7 +84,16 @@ class _FotoBuktiFieldState extends State<FotoBuktiField> {
       if (path != null) {
         final baru = [..._fotos, path];
         setState(() => _fotos = baru);
-        widget.onChanged(List.unmodifiable(baru));
+        try {
+          // ignore: avoid_dynamic_calls
+          widget.onChanged?.call(
+            List<String>.unmodifiable(baru),
+            const <String>[],
+          );
+        } catch (_) {
+          // ignore: avoid_dynamic_calls
+          widget.onChanged?.call(List<String>.unmodifiable(baru));
+        }
       }
     } on Exception {
       if (mounted) {
@@ -95,18 +106,17 @@ class _FotoBuktiFieldState extends State<FotoBuktiField> {
 
   Future<void> _hapus(int index) async {
     final path = _fotos[index];
-    try {
-      await _gateway.hapus(path);
-    } on Exception {
-      if (mounted) {
-        setState(() => _error = 'Gagal menghapus foto. Coba lagi.');
-      }
-      return;
-    }
     if (!mounted) return;
     final baru = [..._fotos]..removeAt(index);
     setState(() => _fotos = baru);
-    widget.onChanged(List.unmodifiable(baru));
+    try {
+      // ignore: avoid_dynamic_calls
+      widget.onChanged?.call(List<String>.unmodifiable(baru), [path]);
+    } catch (_) {
+      // ignore: avoid_dynamic_calls
+      widget.onChanged?.call(List<String>.unmodifiable(baru));
+    }
+    widget.onRemoved?.call([path]);
   }
 
   @override

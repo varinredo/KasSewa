@@ -62,7 +62,7 @@ Uint8List encodeBackupArsip(
 /// `backup.json` yang bisa dibaca.
 BackupArsip decodeBackupArsip(
   Uint8List bytes, {
-  String Function(String namaEntri, Uint8List data)? tempatkanFoto,
+  String? Function(String namaEntri, Uint8List data)? tempatkanFoto,
 }) {
   final Archive arsip;
   try {
@@ -94,7 +94,10 @@ BackupArsip decodeBackupArsip(
     final data = entri.content;
     foto[entri.name] = data;
     if (tempatkanFoto != null) {
-      rujukan[entri.name] = tempatkanFoto(entri.name, data);
+      final path = tempatkanFoto(entri.name, data);
+      if (path != null) {
+        rujukan[entri.name] = path;
+      }
     }
   }
 

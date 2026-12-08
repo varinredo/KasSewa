@@ -799,7 +799,7 @@ Tujuan: mengelola Sewa, pengingat, dan data.
 - **SCR-47** Impor sukses me-refresh semua tab dan menampilkan SnackBar versi backup.
 - **SCR-48** Semua aksi destruktif di Pengaturan memakai `ConfirmDialog`.
 - **SCR-56** Baris `Tentang` membuka halaman versi dan lisensi (`showLicensePage`); tidak ada tautan jaringan.
-- **SCR-58** Notifikasi pengingat: judul `Pengingat sewa`, body `Periode N jatuh tempo hari ini: Rp X`, tap membuka tab Tagihan dengan kartu Periode itu ter-expand. Pengingat hanya dijadwalkan pada hari jatuh tempo untuk Tagihan yang belum lunas.
+- **SCR-58** Notifikasi pengingat: judul `Pengingat sewa`, body `Periode N jatuh tempo hari ini: Rp X`, tap membuka tab Tagihan dengan kartu Periode itu ter-expand. Pengingat dijadwalkan untuk Tagihan yang belum lunas dengan Jatuh Tempo pada hari ini atau sesudahnya, termasuk proyeksi satu periode berikutnya pada Sewa aktif; inexact alarm tetap dipakai.
 - **SCR-64** `Edit Sewa` membuka dialog untuk identitas mobil, pemberi sewa, dan catatan; tanggal mulai dan tarif tidak diubah di sini.
 
 **Anatomi**: AppBar `Pengaturan` → kartu `Sewa` → kartu `Pengingat` → kartu `Data` → `Tentang` → versi.

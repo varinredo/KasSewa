@@ -51,33 +51,29 @@ void main() {
       },
     );
 
-    test('overpayment dialokasikan ke periode berikutnya membuat periode 4 lebih awal', () async {
+    test('alokasi ke periode yang belum ada ditolak', () async {
       final pid = await setup();
-      await service.catatPembayaran(
-        tanggalBayar: DateTime(2026, 1, 16),
-        nominal: 1200000,
-        alokasi: [
-          Alokasi(
-            id: '',
-            pembayaranId: '',
-            kewajibanId: '${pid}_p1',
-            nominal: 600000,
-          ),
-          Alokasi(
-            id: '',
-            pembayaranId: '',
-            kewajibanId: '${pid}_p4',
-            nominal: 600000,
-          ),
-        ],
+      expect(
+        () => service.catatPembayaran(
+          tanggalBayar: DateTime(2026, 1, 16),
+          nominal: 1200000,
+          alokasi: [
+            Alokasi(
+              id: '',
+              pembayaranId: '',
+              kewajibanId: '${pid}_p1',
+              nominal: 600000,
+            ),
+            Alokasi(
+              id: '',
+              pembayaranId: '',
+              kewajibanId: '${pid}_p4',
+              nominal: 600000,
+            ),
+          ],
+        ),
+        throwsA(isA<ArgumentError>()),
       );
-
-      final ks = await service.ambilKewajiban();
-      ks.sort((a, b) => a.nomorPeriode.compareTo(b.nomorPeriode));
-      expect(ks.length, 4);
-      expect(ks[3].nomorPeriode, 4);
-      expect(ks[3].totalDialokasikan, 600000);
-      expect(ks[3].status, StatusKewajiban.lunas);
     });
 
     test(
@@ -102,15 +98,14 @@ void main() {
       },
     );
 
-    test(
-      'edit alokasi ke periode berikutnya membuat periode 4 dan status benar',
-      () async {
-        final pid = await setup();
-        final p = await service.catatPembayaran(
-          tanggalBayar: DateTime(2026, 1, 16),
-          nominal: 600000,
-        );
-        await service.editPembayaran(
+    test('edit alokasi ke periode yang belum ada ditolak', () async {
+      final pid = await setup();
+      final p = await service.catatPembayaran(
+        tanggalBayar: DateTime(2026, 1, 16),
+        nominal: 600000,
+      );
+      expect(
+        () => service.editPembayaran(
           id: p.id,
           alokasi: [
             Alokasi(
@@ -120,16 +115,9 @@ void main() {
               nominal: 600000,
             ),
           ],
-        );
-
-        final ks = await service.ambilKewajiban();
-        ks.sort((a, b) => a.nomorPeriode.compareTo(b.nomorPeriode));
-        expect(ks.length, 4);
-        expect(ks[3].nomorPeriode, 4);
-        expect(ks[3].totalDialokasikan, 600000);
-        expect(ks[3].sisa, 0);
-        expect(ks[3].status, StatusKewajiban.lunas);
-      },
-    );
+        ),
+        throwsA(isA<ArgumentError>()),
+      );
+    });
   });
 }

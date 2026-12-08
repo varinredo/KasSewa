@@ -45,4 +45,20 @@ class FileFotoBuktiGateway implements FotoBuktiGateway {
       await file.delete();
     }
   }
+
+  @override
+  Future<void> bersihkanTidakTerpakai(Set<String> referenced) async {
+    final documents = await getApplicationDocumentsDirectory();
+    final folder = Directory('${documents.path}/bukti_foto');
+    if (!await folder.exists()) return;
+    final refs = referenced.map((p) => File(p).absolute.path).toSet();
+    for (final entity in folder.listSync()) {
+      if (entity is! File) continue;
+      if (await FileSystemEntity.isLink(entity.path)) continue;
+      if (refs.contains(File(entity.path).absolute.path)) continue;
+      try {
+        await entity.delete();
+      } catch (_) {}
+    }
+  }
 }

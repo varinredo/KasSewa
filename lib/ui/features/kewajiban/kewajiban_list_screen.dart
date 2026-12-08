@@ -71,9 +71,10 @@ class _KewajibanListScreenState extends State<KewajibanListScreen> {
     try {
       final list = await widget.service.ambilKewajiban();
       final dashboard = await widget.service.lihatDashboard();
+      final adjustments = await widget.service.ambilPenyesuaian();
       final map = <String, List<Penyesuaian>>{};
-      for (final k in list) {
-        map[k.id] = await widget.service.ambilPenyesuaian(kewajibanId: k.id);
+      for (final p in adjustments) {
+        (map[p.kewajibanId] ??= <Penyesuaian>[]).add(p);
       }
       if (!mounted) return false;
       final fokus = widget.fokusKewajibanId;

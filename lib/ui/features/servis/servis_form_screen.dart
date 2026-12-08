@@ -8,6 +8,7 @@ import '../../../domain/services/kassewa_service.dart';
 import '../../core/content_width.dart';
 import '../../core/formatters.dart';
 import '../../core/foto_bukti_gateway.dart';
+import '../../../data/foto/file_foto_bukti_gateway.dart';
 import '../../core/tokens.dart';
 import '../../core/widgets/confirm_dialog.dart';
 import '../../core/widgets/date_field.dart';
@@ -52,6 +53,9 @@ class _ServisFormScreenState extends State<ServisFormScreen> {
   late final String _awalKeterangan;
   late final List<String> _awalFoto;
   List<String> _foto = const [];
+  final List<String> _fotoDihapus = <String>[];
+  late final FotoBuktiGateway _fotoGateway =
+      widget.fotoGateway ?? FileFotoBuktiGateway();
   List<Kewajiban> _kewajiban = const [];
   Penyesuaian? _penyesuaianTertaut;
   Kewajiban? _tagihanTertaut;
@@ -261,6 +265,13 @@ class _ServisFormScreenState extends State<ServisFormScreen> {
         );
       }
       if (!mounted) return;
+      for (final path in _fotoDihapus) {
+        try {
+          await _fotoGateway.hapus(path);
+        } catch (_) {}
+      }
+      _fotoDihapus.clear();
+      if (!mounted) return;
       SuccessSnackBar.show(context, 'Servis tersimpan');
       Navigator.of(context).pop(true);
     } catch (_) {
@@ -347,7 +358,12 @@ class _ServisFormScreenState extends State<ServisFormScreen> {
               maxFotos: 3,
               enabled: !_saving,
               gateway: widget.fotoGateway,
-              onChanged: (fotos) => setState(() => _foto = fotos),
+              onChanged: (dynamic fotos, [dynamic removed]) {
+                setState(() => _foto = (fotos as List<String>));
+                if (removed != null) {
+                  _fotoDihapus.addAll(removed as List<String>);
+                }
+              },
             ),
             const SizedBox(height: AppSpacing.lg),
             if (_isEdit) ...[

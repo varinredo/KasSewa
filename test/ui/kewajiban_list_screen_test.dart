@@ -31,6 +31,9 @@ class _FakeFotoBuktiGateway implements FotoBuktiGateway {
   Future<void> hapus(String path) async {
     dihapus.add(path);
   }
+
+  @override
+  Future<void> bersihkanTidakTerpakai(Set<String> referenced) async {}
 }
 
 void main() {

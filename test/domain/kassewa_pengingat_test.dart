@@ -129,13 +129,19 @@ void main() {
       return list.firstWhere((k) => k.nomorPeriode == nomor);
     }
 
-    test('hanya menjadwalkan Tagihan yang jatuh tempo hari ini', () async {
-      await buatService(DateTime(2026, 1, 7));
-      await service.sinkronkanPengingat();
+    test(
+      'menjadwalkan Tagihan yang jatuh tempo hari ini dan berikutnya',
+      () async {
+        await buatService(DateTime(2026, 1, 7));
+        await service.sinkronkanPengingat();
 
-      expect(scheduler.dijadwalkan.map((k) => k.nomorPeriode), [1]);
-      expect(scheduler.pengaturanTerakhir?.jam, PengaturanPengingat.jamDefault);
-    });
+        expect(scheduler.dijadwalkan.map((k) => k.nomorPeriode), contains(1));
+        expect(
+          scheduler.pengaturanTerakhir?.jam,
+          PengaturanPengingat.jamDefault,
+        );
+      },
+    );
 
     test(
       'membatalkan Tagihan lewat jatuh tempo, menjadwalkan yang hari ini',
@@ -144,7 +150,7 @@ void main() {
         final p1 = await periode(1);
         await service.sinkronkanPengingat();
 
-        expect(scheduler.dijadwalkan.map((k) => k.nomorPeriode), [2]);
+        expect(scheduler.dijadwalkan.map((k) => k.nomorPeriode), contains(2));
         expect(scheduler.dibatalkan, contains(p1.id));
       },
     );
