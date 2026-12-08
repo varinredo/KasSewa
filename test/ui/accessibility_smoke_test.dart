@@ -6,6 +6,7 @@ import 'package:kassewa/domain/models/kewajiban.dart';
 import 'package:kassewa/domain/services/kassewa_service.dart';
 import 'package:kassewa/ui/core/app_theme.dart';
 import 'package:kassewa/ui/core/widgets/status_chip.dart';
+import 'package:kassewa/ui/features/kewajiban/kewajiban_list_screen.dart';
 
 import '../helpers/fakes.dart';
 
@@ -82,5 +83,27 @@ void main() {
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
     }
+  });
+
+  testWidgets('reduce motion membuat durasi expand nol (MOT-04)', (
+    tester,
+  ) async {
+    final service = await serviceAktif();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (context) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(disableAnimations: true),
+            child: KewajibanListScreen(service: service),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final animasi = tester.widget<AnimatedSize>(
+      find.byType(AnimatedSize).first,
+    );
+    expect(animasi.duration, Duration.zero);
   });
 }

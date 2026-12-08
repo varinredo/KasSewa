@@ -125,6 +125,6 @@ class SettingsViewModel extends ChangeNotifier {
     if (error is StateError) {
       return error.message;
     }
-    return 'Terjadi kesalahan. Coba lagi.';
+    return 'Gagal memproses permintaan. Coba lagi.';
   }
 }

@@ -341,7 +341,7 @@ class _PembayaranListScreenState extends State<PembayaranListScreen> {
                 ),
               ),
             AnimatedSize(
-              duration: AppMotion.expand,
+              duration: AppMotion.hormati(context, AppMotion.expand),
               curve: AppMotion.expandCurve,
               child: expanded
                   ? _buildRincian(p, barisStyle)

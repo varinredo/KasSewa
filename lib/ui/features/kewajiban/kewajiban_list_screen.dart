@@ -236,10 +236,12 @@ class _KewajibanListScreenState extends State<KewajibanListScreen> {
 
   Widget _buildDaftar() {
     if (_items.isEmpty) {
-      return const EmptyState(
+      return EmptyState(
         icon: Icons.receipt_long_outlined,
         title: 'Belum ada Tagihan',
         description: 'Tagihan muncul otomatis untuk setiap Periode Sewa.',
+        ctaLabel: 'Muat ulang',
+        onCta: () => _muat(tampilkanLoading: true),
       );
     }
     final filtered = _filtered;
@@ -282,7 +284,9 @@ class _KewajibanListScreenState extends State<KewajibanListScreen> {
         children: [
           MergeSemantics(
             child: Semantics(
+              button: true,
               expanded: expanded,
+              label: 'Detail Periode ${k.nomorPeriode}',
               child: InkWell(
                 onTap: () => _toggleExpanded(k.id),
                 child: ConstrainedBox(
@@ -329,7 +333,7 @@ class _KewajibanListScreenState extends State<KewajibanListScreen> {
             ],
           ),
           AnimatedSize(
-            duration: AppMotion.expand,
+            duration: AppMotion.hormati(context, AppMotion.expand),
             curve: AppMotion.expandCurve,
             child: expanded
                 ? _buildDetail(k)

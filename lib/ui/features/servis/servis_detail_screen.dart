@@ -214,7 +214,12 @@ class _ServisDetailScreenState extends State<ServisDetailScreen> {
                 const SizedBox(width: AppSpacing.sm),
                 StatusChip(status: kewajiban.status),
                 const SizedBox(width: AppSpacing.sm),
-                MoneyText(penyesuaian.nominal),
+                Flexible(
+                  child: MoneyText(
+                    penyesuaian.nominal,
+                    textAlign: TextAlign.end,
+                  ),
+                ),
               ],
             ),
           ),

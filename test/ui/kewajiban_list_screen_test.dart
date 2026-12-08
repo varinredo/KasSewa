@@ -167,6 +167,44 @@ void main() {
     expect(moneyText(600000), findsWidgets);
   });
 
+  testWidgets(
+    'baris expand mengumumkan Detail Periode N dengan state expanded (A11Y-13)',
+    (tester) async {
+      final semantics = tester.ensureSemantics();
+      final service = await setupService();
+      await pumpScreen(tester, service);
+
+      Finder barisExpand() => find
+          .ancestor(of: find.text('Periode 1'), matching: find.byType(InkWell))
+          .first;
+
+      expect(tester.getSize(barisExpand()).height, greaterThanOrEqualTo(48));
+
+      expect(
+        tester.getSemantics(barisExpand()),
+        isSemantics(
+          isButton: true,
+          hasExpandedState: true,
+          isExpanded: false,
+          hasTapAction: true,
+        ),
+      );
+      expect(
+        tester.getSemantics(barisExpand()).label,
+        startsWith('Detail Periode 1'),
+      );
+
+      await tester.tap(find.text('Detail').first);
+      await tester.pumpAndSettle();
+
+      expect(
+        tester.getSemantics(barisExpand()),
+        isSemantics(isButton: true, hasExpandedState: true, isExpanded: true),
+      );
+      semantics.dispose();
+    },
+  );
+
   testWidgets('expand/collapse menampilkan Penyesuaian', (tester) async {
     final service = await setupService();
     final ks = await service.ambilKewajiban();

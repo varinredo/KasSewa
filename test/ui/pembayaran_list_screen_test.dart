@@ -29,6 +29,50 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  testWidgets(
+    'baris expand punya semantik button/expanded dan target 48 (A11Y-13)',
+    (tester) async {
+      final semantics = tester.ensureSemantics();
+      final service = await setupService();
+      await service.catatPembayaran(
+        tanggalBayar: DateTime(2026, 1, 10),
+        nominal: 600000,
+      );
+      await pumpLayar(tester, service);
+
+      final baris = find
+          .ancestor(
+            of: find.text('10 Jan 2026'),
+            matching: find.byType(InkWell),
+          )
+          .first;
+
+      expect(tester.getSize(baris).height, greaterThanOrEqualTo(48));
+      expect(
+        tester.getSemantics(baris),
+        isSemantics(
+          isButton: true,
+          hasExpandedState: true,
+          isExpanded: false,
+          hasTapAction: true,
+        ),
+      );
+      expect(
+        tester.getSemantics(baris).label,
+        startsWith('Detail Pembayaran 10 Jan 2026'),
+      );
+
+      await tester.tap(find.text('Detail'));
+      await tester.pumpAndSettle();
+
+      expect(
+        tester.getSemantics(baris),
+        isSemantics(isButton: true, hasExpandedState: true, isExpanded: true),
+      );
+      semantics.dispose();
+    },
+  );
+
   testWidgets('header menampilkan total Pembayaran secara tabular', (
     tester,
   ) async {

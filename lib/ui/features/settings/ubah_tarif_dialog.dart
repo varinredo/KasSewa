@@ -182,7 +182,9 @@ class _UbahTarifDialogState extends State<UbahTarifDialog> {
                 contentPadding: EdgeInsets.zero,
                 title: const Text('Tanggal berlaku'),
                 subtitle: Text(formatTanggal(_tanggalBerlaku)),
-                trailing: const Icon(Icons.calendar_today),
+                trailing: const ExcludeSemantics(
+                  child: Icon(Icons.calendar_today),
+                ),
                 enabled: !_menyimpan,
                 onTap: _pilihTanggal,
               ),

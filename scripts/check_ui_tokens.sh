@@ -67,4 +67,16 @@ if grep -RInE 'invoice|Invoice|transaksi|Transaksi|cicilan|Cicilan' lib/ui; then
   exit 1
 fi
 
+# Pesan error generik tanpa tindakan (DESIGN.md CPY-11).
+if grep -RIn 'Terjadi kesalahan' lib/ui; then
+  echo "Generic error copy without an action; say what failed and what to do (DESIGN.md CPY-11)."
+  exit 1
+fi
+
+# Detail teknis mentah tidak boleh dirender langsung ke UI (DESIGN.md CMP-04).
+if grep -RInE "Text\([^)]*(e|error)\.toString\(\)" lib/ui; then
+  echo "Raw error detail rendered in UI; pass it to ErrorRetry.details (debug only) (DESIGN.md CMP-04)."
+  exit 1
+fi
+
 echo "UI design tokens are used consistently."

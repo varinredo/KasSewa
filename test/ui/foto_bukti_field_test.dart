@@ -217,4 +217,33 @@ void main() {
     expect(find.bySemanticsLabel('Tambah foto'), findsOneWidget);
     semantics.dispose();
   });
+
+  testWidgets(
+    'thumbnail mengumumkan Foto bukti N dan Hapus foto N dengan target 48 (A11Y-15)',
+    (WidgetTester tester) async {
+      final semantics = tester.ensureSemantics();
+      final dir = _dirSementara();
+      final path = _tulisFoto(dir, 'a.png');
+      await tester.pumpWidget(
+        _app(
+          gateway: _FakeFotoBuktiGateway(),
+          fotos: [path],
+          onChanged: (_) {},
+        ),
+      );
+
+      expect(find.bySemanticsLabel('Foto bukti 1'), findsOneWidget);
+      expect(
+        tester.getSemantics(find.widgetWithIcon(IconButton, Icons.close)),
+        isSemantics(tooltip: 'Hapus foto 1', hasTapAction: true),
+      );
+
+      final hapus = tester.getSize(
+        find.widgetWithIcon(IconButton, Icons.close),
+      );
+      expect(hapus.width, greaterThanOrEqualTo(48));
+      expect(hapus.height, greaterThanOrEqualTo(48));
+      semantics.dispose();
+    },
+  );
 }

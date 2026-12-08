@@ -244,6 +244,23 @@ void main() {
     });
   });
 
+  group('target sentuh A11Y-01', () {
+    test('tombol dan IconButton minimal 48x48', () {
+      final theme = KasSewaTheme.light;
+      for (final style in [
+        theme.filledButtonTheme.style,
+        theme.outlinedButtonTheme.style,
+        theme.textButtonTheme.style,
+        theme.iconButtonTheme.style,
+      ]) {
+        expect(
+          style!.minimumSize!.resolve(<WidgetState>{}),
+          const Size(48, 48),
+        );
+      }
+    });
+  });
+
   group('radius dan elevasi §3.4', () {
     final theme = KasSewaTheme.light;
 
@@ -336,6 +353,16 @@ void main() {
             _peranWarna[belakang]!.ambil(theme.colorScheme),
           );
           expect(rasio, greaterThanOrEqualTo(4.5));
+        }
+
+        // COL-08: chip status memakai warna peran 12% sebagai latar.
+        final scheme = theme.colorScheme;
+        for (final warna in [scheme.primary, scheme.tertiary, scheme.error]) {
+          final latar = Color.alphaBlend(
+            warna.withValues(alpha: 0.12),
+            scheme.surface,
+          );
+          expect(_kontras(warna, latar), greaterThanOrEqualTo(4.5));
         }
       });
     }

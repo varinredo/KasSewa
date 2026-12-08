@@ -273,7 +273,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     if (error is FormatException) {
       return 'File backup tidak valid.';
     }
-    return 'Terjadi kesalahan. Coba lagi.';
+    return 'Gagal memproses permintaan. Coba lagi.';
   }
 
   @override
