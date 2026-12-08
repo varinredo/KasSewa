@@ -38,14 +38,15 @@ if grep -RInE --exclude=app_theme.dart --exclude=tokens.dart \
   exit 1
 fi
 
-if grep -RInE \
+# -z + [^)] spans newlines, so multi-line constructor args are caught too.
+if grep -RPzrl \
   'EdgeInsets\.(all|symmetric|only|fromLTRB)\([^)]*\b(4|8|12|16|20|24|32)(\.0)?\b' \
   lib/ui/features lib/ui/core/widgets; then
   echo "Hardcoded spacing found; use AppSpacing tokens (DESIGN.md SPC-01)."
   exit 1
 fi
 
-if grep -RInE 'SizedBox\((height|width): [0-9]' lib/ui/features lib/ui/core/widgets; then
+if grep -RPzrl 'SizedBox\(\s*(height|width):\s*[0-9]' lib/ui/features lib/ui/core/widgets; then
   echo "Hardcoded SizedBox dimension found; use AppSpacing tokens (DESIGN.md SPC-01)."
   exit 1
 fi
@@ -58,6 +59,12 @@ fi
 # Ikon sukses (centang) di SnackBar wajib dibungkus ExcludeSemantics (DESIGN.md A11Y-04).
 if grep -RIn 'Icon(Icons.check_circle_outline)' lib/ui | grep -v 'ExcludeSemantics'; then
   echo "Unwrapped success icon found; wrap with ExcludeSemantics (DESIGN.md A11Y-04)."
+  exit 1
+fi
+
+# Istilah lama di string literal UI (DESIGN.md CPY-11, GLOSSARY.md).
+if grep -RInE "[\"'][^\"']*(Kewajiban|Perjanjian Sewa|Periode Sewa)" lib/ui; then
+  echo "Legacy UI vocabulary in a string literal; use Tagihan, Sewa, or Periode (GLOSSARY.md, DESIGN.md CPY-11)."
   exit 1
 fi
 

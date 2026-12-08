@@ -2,4 +2,6 @@
 set -e
 # Fast local guardrail: the same checks as CI minus the test suite.
 # The full test suite runs in CI via scripts/check.sh.
-sh scripts/check.sh --fast
+# Git exports GIT_DIR/GIT_WORK_TREE into hooks; in a linked worktree that makes
+# Flutter's SDK version detection read 0.0.0-unknown and pub solve fail.
+env -u GIT_DIR -u GIT_WORK_TREE sh scripts/check.sh --fast

@@ -20,6 +20,10 @@ Arah desain: `DESIGN.md` (prinsip §2, token §3, komponen §4, navigasi §5, la
 
 Pinned-version gotchas: `docs/flutter-gotchas.md`.
 
+### Implementer brief
+
+Brief standar subagent implementer (worktree, branch, gate): `docs/agents/implementer-brief.md`.
+
 ### Coding standards
 
 Judgement-call rules: `CODING_STANDARDS.md`. Domain seam: `lib/domain/` (pure Dart; port `KasSewaRepository` + `Clock`). Guardrail: `sh scripts/check.sh` (CI penuh; pre-commit memakai `--fast`) — run `dart format .` before committing. Aktifkan hook lokal sekali per clone: `git config core.hooksPath .githooks`. Hapus file uji sementara (`_*`) sebelum commit.

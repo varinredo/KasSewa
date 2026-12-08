@@ -492,6 +492,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Expanded(
+            flex: 3,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -501,8 +502,8 @@ class _PaymentScreenState extends State<PaymentScreen> {
             ),
           ),
           const SizedBox(width: AppSpacing.sm),
-          SizedBox(
-            width: 140,
+          Expanded(
+            flex: 2,
             child: MoneyField(
               controller: _alokasiControllers[k.id]!,
               label: 'Rincian',
