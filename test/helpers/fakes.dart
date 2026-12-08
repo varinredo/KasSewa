@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:kassewa/domain/models/backup_data.dart';
 import 'package:kassewa/domain/models/catatan_servis.dart';
 import 'package:kassewa/domain/models/kewajiban.dart';
@@ -7,6 +9,7 @@ import 'package:kassewa/domain/models/pengaturan_pengingat.dart';
 import 'package:kassewa/domain/models/perjanjian_sewa.dart';
 import 'package:kassewa/domain/repositories/kassewa_repository.dart';
 import 'package:kassewa/domain/services/clock.dart';
+import 'package:kassewa/domain/services/pengingat_scheduler.dart';
 
 class FakeClock implements Clock {
   FakeClock(this._now);
@@ -14,6 +17,35 @@ class FakeClock implements Clock {
 
   @override
   DateTime today() => DateTime(_now.year, _now.month, _now.day);
+}
+
+/// Scheduler palsu untuk menguji penjadwalan, pembatalan, dan routing
+/// notifikasi pengingat tanpa platform.
+class FakePengingatScheduler implements PengingatScheduler {
+  final List<Kewajiban> dijadwalkan = [];
+  final List<String> dibatalkan = [];
+  PengaturanPengingat? pengaturanTerakhir;
+  final StreamController<String> _ketukan =
+      StreamController<String>.broadcast();
+
+  StreamController<String> get ketukan => _ketukan;
+
+  @override
+  Stream<String> get ketukanPengingat => _ketukan.stream;
+
+  @override
+  Future<void> jadwalkanPengingat({
+    required Kewajiban kewajiban,
+    required PengaturanPengingat pengaturan,
+  }) async {
+    dijadwalkan.add(kewajiban);
+    pengaturanTerakhir = pengaturan;
+  }
+
+  @override
+  Future<void> batalkanPengingat(String kewajibanId) async {
+    dibatalkan.add(kewajibanId);
+  }
 }
 
 class InMemoryKasSewaRepository extends KasSewaRepository {

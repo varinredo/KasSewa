@@ -73,7 +73,11 @@ Hanya `tanggalBayar`, `nominal`, `alokasi`, `catatan`, `buktiFoto`. Alias `tangg
 ## Service (`KasSewaService`)
 - `aturPengingat({aktif, jam, menit})`, `eligibilitasPengingat(Kewajiban, DateTime)`.
 - `sinkronkanPengingat()` (idempotent) menyinkronkan jadwal pengingat untuk semua **Kewajiban**.
+- `ketukanPengingat` (stream id **Kewajiban** saat notifikasi pengingat diketuk).
 - Constructor menerima `scheduler`/`pengingatScheduler`/`reminderScheduler` opsional (`PengingatScheduler?`).
+
+## Scheduler (`lib/domain/services/pengingat_scheduler.dart`)
+- `PengingatScheduler`: `jadwalkanPengingat({kewajiban, pengaturan})`, `batalkanPengingat(String)`, `ketukanPengingat` (stream id **Kewajiban**).
 
 ## Gateway (`lib/domain/services/izin_notifikasi.dart`)
 - `IzinNotifikasiGateway`: `minta()`, `bukaPengaturanSistem()`.

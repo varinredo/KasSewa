@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import '../models/backup_data.dart';
 import '../models/catatan_servis.dart';
 import '../models/dashboard_state.dart';
@@ -1192,6 +1194,7 @@ class KasSewaService {
       perubahanTarif: perjanjian.perubahanTarif,
     );
     await _repository.simpanPerjanjian(updated);
+    await sinkronkanPengingat();
     return updated;
   }
 
@@ -1350,6 +1353,10 @@ class KasSewaService {
   }
 
   // ---------- Pengingat notifikasi lokal ----------
+
+  /// Id Kewajiban dari notifikasi pengingat yang diketuk pengguna.
+  Stream<String> get ketukanPengingat =>
+      _scheduler?.ketukanPengingat ?? const Stream.empty();
 
   Future<PengaturanPengingat> aturPengingat({
     bool? aktif,

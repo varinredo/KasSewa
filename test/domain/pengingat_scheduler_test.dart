@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kassewa/domain/models/kewajiban.dart';
 import 'package:kassewa/domain/models/pengaturan_pengingat.dart';
@@ -7,6 +9,9 @@ class _FakeScheduler implements PengingatScheduler {
   Kewajiban? scheduled;
   PengaturanPengingat? settings;
   String? cancelled;
+
+  @override
+  Stream<String> get ketukanPengingat => const Stream.empty();
 
   @override
   Future<void> jadwalkanPengingat({
