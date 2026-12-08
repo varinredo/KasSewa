@@ -12,4 +12,8 @@ abstract interface class FotoBuktiGateway {
 
   /// Menghapus file foto di [path].
   Future<void> hapus(String path);
+
+  /// Membersihkan file foto di folder aplikasi yang tidak dirujuk oleh
+  /// [referenced] (set path absolut).
+  Future<void> bersihkanTidakTerpakai(Set<String> referenced);
 }

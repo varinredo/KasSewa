@@ -5,7 +5,7 @@ import 'package:image/image.dart' as img;
 import 'package:material_ui/material_ui.dart';
 
 import 'package:kassewa/ui/core/app_theme.dart';
-import 'package:kassewa/ui/core/foto_bukti_gateway.dart';
+import 'package:kassewa/domain/services/foto_bukti_gateway.dart';
 import 'package:kassewa/ui/core/widgets/foto_bukti_field.dart';
 
 class _FakeFotoBuktiGateway implements FotoBuktiGateway {
@@ -26,6 +26,9 @@ class _FakeFotoBuktiGateway implements FotoBuktiGateway {
     if (error != null) throw error!;
     dihapus.add(path);
   }
+
+  @override
+  Future<void> bersihkanTidakTerpakai(Set<String> referenced) async {}
 }
 
 Directory _dirSementara() {
@@ -137,7 +140,7 @@ void main() {
     await tester.tap(find.byTooltip('Hapus foto 1'));
     await tester.pumpAndSettle();
 
-    expect(gateway.dihapus, [path]);
+    expect(gateway.dihapus, isEmpty);
     expect(tersimpan, isEmpty);
     expect(find.byTooltip('Hapus foto 1'), findsNothing);
   });

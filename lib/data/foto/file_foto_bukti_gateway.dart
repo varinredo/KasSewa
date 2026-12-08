@@ -3,7 +3,7 @@ import 'dart:io';
 import 'package:image_picker/image_picker.dart';
 import 'package:path_provider/path_provider.dart';
 
-import '../../ui/core/foto_bukti_gateway.dart';
+import '../../domain/services/foto_bukti_gateway.dart';
 import 'foto_bukti_processor.dart';
 
 /// Implementasi [FotoBuktiGateway] dengan kamera/galeri dan penyimpanan file.
@@ -43,6 +43,22 @@ class FileFotoBuktiGateway implements FotoBuktiGateway {
     final file = File(path);
     if (await file.exists()) {
       await file.delete();
+    }
+  }
+
+  @override
+  Future<void> bersihkanTidakTerpakai(Set<String> referenced) async {
+    final documents = await getApplicationDocumentsDirectory();
+    final folder = Directory('${documents.path}/bukti_foto');
+    if (!await folder.exists()) return;
+    final refs = referenced.map((p) => File(p).absolute.path).toSet();
+    for (final entity in folder.listSync()) {
+      if (entity is! File) continue;
+      if (await FileSystemEntity.isLink(entity.path)) continue;
+      if (refs.contains(File(entity.path).absolute.path)) continue;
+      try {
+        await entity.delete();
+      } catch (_) {}
     }
   }
 }

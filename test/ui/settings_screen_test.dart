@@ -1,15 +1,14 @@
-import 'dart:convert';
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'package:kassewa/app.dart';
+import 'package:kassewa/kas_sewa_app.dart';
 import 'package:kassewa/domain/models/backup_data.dart';
 import 'package:kassewa/domain/models/dashboard_state.dart';
 import 'package:kassewa/domain/models/kewajiban.dart';
 import 'package:kassewa/domain/models/pembayaran.dart';
 import 'package:kassewa/domain/models/perjanjian_sewa.dart';
 import 'package:kassewa/domain/services/backup_file_gateway.dart';
+import 'package:kassewa/domain/models/backup_sumber.dart';
 import 'package:kassewa/domain/services/izin_notifikasi.dart';
 import 'package:kassewa/domain/services/kassewa_service.dart';
 import 'package:kassewa/ui/core/widgets/confirm_dialog.dart';
@@ -427,15 +426,15 @@ void main() {
   ) async {
     final service = await setupService();
     final gateway = _FakeBackupGateway()
-      ..isi = jsonEncode(
-        BackupData(
+      ..isi = BackupSumber(
+        backup: BackupData(
           versi: 1,
           perjanjianAktif: PerjanjianSewa(
             id: 'p-baru',
             tanggalMulai: DateTime(2026, 1, 1),
             tarifPerPeriode: 900000,
           ),
-        ).toJson(),
+        ),
       );
 
     await tester.pumpWidget(KasSewaApp(service: service, gateway: gateway));
@@ -465,7 +464,7 @@ void main() {
   ) async {
     final service = await setupService();
     final gateway = _FakeBackupGateway()
-      ..isi = jsonEncode(BackupData(versi: 2).toJson());
+      ..isi = BackupSumber(backup: BackupData(versi: 2));
 
     await tester.pumpWidget(KasSewaApp(service: service, gateway: gateway));
     await tester.pumpAndSettle();
@@ -496,11 +495,14 @@ void main() {
 }
 
 class _FakeBackupGateway implements BackupFileGateway {
-  String? isi;
+  BackupSumber? isi;
   BackupData? disimpan;
 
   @override
-  Future<String?> pilihFileBackup() async => isi;
+  Future<BackupSumber?> pilihFileBackup() async => isi;
+
+  @override
+  Future<BackupData> pulihkanFoto(BackupSumber sumber) async => sumber.backup;
 
   @override
   Future<void> simpanBackup(BackupData backup) async {

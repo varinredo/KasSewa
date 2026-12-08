@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -14,6 +15,20 @@ class FileKasSewaRepository extends KasSewaRepository {
   FileKasSewaRepository({required String filePath}) : _file = File(filePath);
 
   final File _file;
+  Future<void> _queue = Future.value();
+
+  Future<T> _synchronized<T>(Future<T> Function() action) {
+    final previous = _queue;
+    final completer = Completer<T>();
+    _queue = previous
+        .then((_) => action())
+        .then(
+          (result) => completer.complete(result),
+          onError: (Object e, StackTrace st) => completer.completeError(e, st),
+        );
+    _queue = _queue.catchError((_) {});
+    return completer.future;
+  }
 
   @override
   Future<PerjanjianSewa?> ambilPerjanjianAktif() async {
@@ -25,9 +40,11 @@ class FileKasSewaRepository extends KasSewaRepository {
 
   @override
   Future<void> simpanPerjanjian(PerjanjianSewa perjanjian) async {
-    final data = await _read();
-    data['perjanjianAktif'] = _perjanjianToJson(perjanjian);
-    await _write(data);
+    await _synchronized(() async {
+      final data = await _read();
+      data['perjanjianAktif'] = _perjanjianToJson(perjanjian);
+      await _write(data);
+    });
   }
 
   @override
@@ -46,23 +63,27 @@ class FileKasSewaRepository extends KasSewaRepository {
 
   @override
   Future<void> simpanKewajiban(List<Kewajiban> kewajiban) async {
-    final data = await _read();
-    final list = (data['kewajiban'] is List)
-        ? (data['kewajiban'] as List).whereType<Map<String, dynamic>>().toList()
-        : <Map<String, dynamic>>[];
+    await _synchronized(() async {
+      final data = await _read();
+      final list = (data['kewajiban'] is List)
+          ? (data['kewajiban'] as List)
+                .whereType<Map<String, dynamic>>()
+                .toList()
+          : <Map<String, dynamic>>[];
 
-    for (final k in kewajiban) {
-      final json = _kewajibanToJson(k);
-      final index = list.indexWhere((e) => e['id'] == k.id);
-      if (index >= 0) {
-        list[index] = json;
-      } else {
-        list.add(json);
+      for (final k in kewajiban) {
+        final json = _kewajibanToJson(k);
+        final index = list.indexWhere((e) => e['id'] == k.id);
+        if (index >= 0) {
+          list[index] = json;
+        } else {
+          list.add(json);
+        }
       }
-    }
 
-    data['kewajiban'] = list;
-    await _write(data);
+      data['kewajiban'] = list;
+      await _write(data);
+    });
   }
 
   @override
@@ -81,36 +102,40 @@ class FileKasSewaRepository extends KasSewaRepository {
 
   @override
   Future<void> simpanPembayaran(Pembayaran pembayaran) async {
-    final data = await _read();
-    final list = (data['pembayaran'] is List)
-        ? (data['pembayaran'] as List)
-              .whereType<Map<String, dynamic>>()
-              .toList()
-        : <Map<String, dynamic>>[];
+    await _synchronized(() async {
+      final data = await _read();
+      final list = (data['pembayaran'] is List)
+          ? (data['pembayaran'] as List)
+                .whereType<Map<String, dynamic>>()
+                .toList()
+          : <Map<String, dynamic>>[];
 
-    final json = _pembayaranToJson(pembayaran);
-    final index = list.indexWhere((e) => e['id'] == pembayaran.id);
-    if (index >= 0) {
-      list[index] = json;
-    } else {
-      list.add(json);
-    }
+      final json = _pembayaranToJson(pembayaran);
+      final index = list.indexWhere((e) => e['id'] == pembayaran.id);
+      if (index >= 0) {
+        list[index] = json;
+      } else {
+        list.add(json);
+      }
 
-    data['pembayaran'] = list;
-    await _write(data);
+      data['pembayaran'] = list;
+      await _write(data);
+    });
   }
 
   @override
   Future<void> hapusPembayaran(String pembayaranId) async {
-    final data = await _read();
-    final list = (data['pembayaran'] is List)
-        ? (data['pembayaran'] as List)
-              .whereType<Map<String, dynamic>>()
-              .toList()
-        : <Map<String, dynamic>>[];
-    list.removeWhere((e) => e['id'] == pembayaranId);
-    data['pembayaran'] = list;
-    await _write(data);
+    await _synchronized(() async {
+      final data = await _read();
+      final list = (data['pembayaran'] is List)
+          ? (data['pembayaran'] as List)
+                .whereType<Map<String, dynamic>>()
+                .toList()
+          : <Map<String, dynamic>>[];
+      list.removeWhere((e) => e['id'] == pembayaranId);
+      data['pembayaran'] = list;
+      await _write(data);
+    });
   }
 
   @override
@@ -134,9 +159,16 @@ class FileKasSewaRepository extends KasSewaRepository {
     final data = await _read();
     final list = data['penyesuaian'];
     if (list is! List) return [];
-    final kewajibanIds = (await ambilKewajibanUntukPerjanjian(perjanjianId))
-        .map((k) => k.id)
-        .toSet();
+    final kewajibanIds = <String>{};
+    final kList = data['kewajiban'];
+    if (kList is List) {
+      for (final e in kList.whereType<Map<String, dynamic>>()) {
+        if (e['perjanjianId'] == perjanjianId) {
+          final id = e['id'];
+          if (id is String) kewajibanIds.add(id);
+        }
+      }
+    }
     return list
         .whereType<Map<String, dynamic>>()
         .map(_penyesuaianFromJson)
@@ -146,36 +178,40 @@ class FileKasSewaRepository extends KasSewaRepository {
 
   @override
   Future<void> simpanPenyesuaian(Penyesuaian penyesuaian) async {
-    final data = await _read();
-    final list = (data['penyesuaian'] is List)
-        ? (data['penyesuaian'] as List)
-              .whereType<Map<String, dynamic>>()
-              .toList()
-        : <Map<String, dynamic>>[];
+    await _synchronized(() async {
+      final data = await _read();
+      final list = (data['penyesuaian'] is List)
+          ? (data['penyesuaian'] as List)
+                .whereType<Map<String, dynamic>>()
+                .toList()
+          : <Map<String, dynamic>>[];
 
-    final json = _penyesuaianToJson(penyesuaian);
-    final index = list.indexWhere((e) => e['id'] == penyesuaian.id);
-    if (index >= 0) {
-      list[index] = json;
-    } else {
-      list.add(json);
-    }
+      final json = _penyesuaianToJson(penyesuaian);
+      final index = list.indexWhere((e) => e['id'] == penyesuaian.id);
+      if (index >= 0) {
+        list[index] = json;
+      } else {
+        list.add(json);
+      }
 
-    data['penyesuaian'] = list;
-    await _write(data);
+      data['penyesuaian'] = list;
+      await _write(data);
+    });
   }
 
   @override
   Future<void> hapusPenyesuaian(String penyesuaianId) async {
-    final data = await _read();
-    final list = (data['penyesuaian'] is List)
-        ? (data['penyesuaian'] as List)
-              .whereType<Map<String, dynamic>>()
-              .toList()
-        : <Map<String, dynamic>>[];
-    list.removeWhere((e) => e['id'] == penyesuaianId);
-    data['penyesuaian'] = list;
-    await _write(data);
+    await _synchronized(() async {
+      final data = await _read();
+      final list = (data['penyesuaian'] is List)
+          ? (data['penyesuaian'] as List)
+                .whereType<Map<String, dynamic>>()
+                .toList()
+          : <Map<String, dynamic>>[];
+      list.removeWhere((e) => e['id'] == penyesuaianId);
+      data['penyesuaian'] = list;
+      await _write(data);
+    });
   }
 
   @override
@@ -191,36 +227,40 @@ class FileKasSewaRepository extends KasSewaRepository {
 
   @override
   Future<void> simpanCatatanServis(CatatanServis catatanServis) async {
-    final data = await _read();
-    final list = (data['catatanServis'] is List)
-        ? (data['catatanServis'] as List)
-              .whereType<Map<String, dynamic>>()
-              .toList()
-        : <Map<String, dynamic>>[];
+    await _synchronized(() async {
+      final data = await _read();
+      final list = (data['catatanServis'] is List)
+          ? (data['catatanServis'] as List)
+                .whereType<Map<String, dynamic>>()
+                .toList()
+          : <Map<String, dynamic>>[];
 
-    final json = _catatanServisToJson(catatanServis);
-    final index = list.indexWhere((e) => e['id'] == catatanServis.id);
-    if (index >= 0) {
-      list[index] = json;
-    } else {
-      list.add(json);
-    }
+      final json = _catatanServisToJson(catatanServis);
+      final index = list.indexWhere((e) => e['id'] == catatanServis.id);
+      if (index >= 0) {
+        list[index] = json;
+      } else {
+        list.add(json);
+      }
 
-    data['catatanServis'] = list;
-    await _write(data);
+      data['catatanServis'] = list;
+      await _write(data);
+    });
   }
 
   @override
   Future<void> hapusCatatanServis(String catatanServisId) async {
-    final data = await _read();
-    final list = (data['catatanServis'] is List)
-        ? (data['catatanServis'] as List)
-              .whereType<Map<String, dynamic>>()
-              .toList()
-        : <Map<String, dynamic>>[];
-    list.removeWhere((e) => e['id'] == catatanServisId);
-    data['catatanServis'] = list;
-    await _write(data);
+    await _synchronized(() async {
+      final data = await _read();
+      final list = (data['catatanServis'] is List)
+          ? (data['catatanServis'] as List)
+                .whereType<Map<String, dynamic>>()
+                .toList()
+          : <Map<String, dynamic>>[];
+      list.removeWhere((e) => e['id'] == catatanServisId);
+      data['catatanServis'] = list;
+      await _write(data);
+    });
   }
 
   @override
@@ -233,9 +273,11 @@ class FileKasSewaRepository extends KasSewaRepository {
 
   @override
   Future<void> simpanPengaturanPengingat(PengaturanPengingat pengaturan) async {
-    final data = await _read();
-    data['pengaturanPengingat'] = _pengaturanPengingatToJson(pengaturan);
-    await _write(data);
+    await _synchronized(() async {
+      final data = await _read();
+      data['pengaturanPengingat'] = _pengaturanPengingatToJson(pengaturan);
+      await _write(data);
+    });
   }
 
   @override
@@ -246,17 +288,58 @@ class FileKasSewaRepository extends KasSewaRepository {
 
   @override
   Future<void> gantiSemuaData(BackupData backup) async {
-    final map = Map<String, dynamic>.from(backup);
-    await _write(map);
+    await _synchronized(() async {
+      final current = await _read();
+      final hasCurrent = await _file.exists();
+      if (hasCurrent) {
+        final safety = File('${_file.parent.path}/.sebelum-impor.json');
+        const encoder = JsonEncoder.withIndent('  ');
+        await safety.writeAsString(encoder.convert(current), flush: true);
+      }
+      final map = Map<String, dynamic>.from(backup);
+      await _write(map);
+    });
   }
 
+  File get _bakFile => File('${_file.path}.bak');
+
   Future<Map<String, dynamic>> _read() async {
-    if (!await _file.exists()) return <String, dynamic>{};
-    final content = await _file.readAsString();
-    if (content.trim().isEmpty) return <String, dynamic>{};
-    final decoded = jsonDecode(content);
-    if (decoded is! Map<String, dynamic>) return <String, dynamic>{};
-    return decoded;
+    if (!await _file.exists()) {
+      final bak = _bakFile;
+      if (await bak.exists()) {
+        try {
+          final content = await bak.readAsString();
+          final decoded = jsonDecode(content);
+          if (decoded is Map<String, dynamic>) {
+            await _file.writeAsString(content, flush: true);
+            return decoded;
+          }
+        } catch (_) {}
+        throw const FormatException('File data tidak dapat dibaca.');
+      }
+      return <String, dynamic>{};
+    }
+
+    try {
+      final content = await _file.readAsString();
+      if (content.trim().isEmpty) return <String, dynamic>{};
+      final decoded = jsonDecode(content);
+      if (decoded is Map<String, dynamic>) return decoded;
+      throw const FormatException('File data tidak dapat dibaca.');
+    } catch (_) {
+      final bak = _bakFile;
+      if (await bak.exists()) {
+        try {
+          final content = await bak.readAsString();
+          final decoded = jsonDecode(content);
+          if (decoded is Map<String, dynamic>) {
+            await _file.writeAsString(content, flush: true);
+            return decoded;
+          }
+        } catch (_) {}
+      }
+      throw const FormatException('File data tidak dapat dibaca.');
+    }
   }
 
   Future<void> _write(Map<String, dynamic> data) async {
@@ -264,11 +347,18 @@ class FileKasSewaRepository extends KasSewaRepository {
     const encoder = JsonEncoder.withIndent('  ');
     final content = encoder.convert(data);
     final tmp = File('${_file.path}.tmp');
-    await tmp.writeAsString(content);
-    if (await _file.exists()) {
-      await _file.delete();
+    try {
+      await tmp.writeAsString(content, flush: true);
+      if (await _file.exists()) {
+        await _file.copy('${_file.path}.bak');
+      }
+      await tmp.rename(_file.path);
+    } catch (_) {
+      try {
+        if (await tmp.exists()) await tmp.delete();
+      } catch (_) {}
+      rethrow;
     }
-    await tmp.rename(_file.path);
   }
 
   Map<String, dynamic> _perjanjianToJson(PerjanjianSewa p) => {

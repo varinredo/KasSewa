@@ -312,11 +312,21 @@ class KasSewaService {
       }
     }
 
+    final semuaPenyesuaian = await _repository.ambilPenyesuaianUntukPerjanjian(
+      perjanjianId,
+    );
+    final penyesuaianByKewajiban = <String, List<Penyesuaian>>{};
+    for (final p in semuaPenyesuaian) {
+      penyesuaianByKewajiban
+          .putIfAbsent(p.kewajibanId, () => <Penyesuaian>[])
+          .add(p);
+    }
+
     final updated = <Kewajiban>[];
+    var berubah = false;
     for (final k in kewajibanList) {
-      final penyesuaianList = await _repository.ambilPenyesuaianUntukKewajiban(
-        k.id,
-      );
+      final penyesuaianList =
+          penyesuaianByKewajiban[k.id] ?? const <Penyesuaian>[];
       final totalPenyesuaian = penyesuaianList.fold<int>(0, (sum, p) {
         return sum +
             (p.tipe == TipePenyesuaian.biayaTambahan ? p.nominal : -p.nominal);
@@ -336,28 +346,42 @@ class KasSewaService {
       } else {
         status = StatusKewajiban.sebagian;
       }
-      updated.add(
-        Kewajiban(
-          id: k.id,
-          perjanjianId: k.perjanjianId,
-          nomorPeriode: k.nomorPeriode,
-          periodeMulai: k.periodeMulai,
-          periodeSelesai: k.periodeSelesai,
-          jatuhTempo: k.jatuhTempo,
-          nominalPokok: k.nominalPokok,
-          totalPenyesuaian: totalPenyesuaian,
-          totalJatuhTempo: totalJatuhTempo,
-          totalDialokasikan: alloc,
-          sisa: sisa,
-          status: status,
-        ),
+      final baru = Kewajiban(
+        id: k.id,
+        perjanjianId: k.perjanjianId,
+        nomorPeriode: k.nomorPeriode,
+        periodeMulai: k.periodeMulai,
+        periodeSelesai: k.periodeSelesai,
+        jatuhTempo: k.jatuhTempo,
+        nominalPokok: k.nominalPokok,
+        totalPenyesuaian: totalPenyesuaian,
+        totalJatuhTempo: totalJatuhTempo,
+        totalDialokasikan: alloc,
+        sisa: sisa,
+        status: status,
       );
+      updated.add(baru);
+      if (!_kewajibanSama(k, baru)) berubah = true;
     }
 
-    if (updated.isNotEmpty) {
+    if (berubah && updated.isNotEmpty) {
       await _repository.simpanKewajiban(updated);
     }
   }
+
+  bool _kewajibanSama(Kewajiban a, Kewajiban b) =>
+      a.id == b.id &&
+      a.perjanjianId == b.perjanjianId &&
+      a.nomorPeriode == b.nomorPeriode &&
+      a.periodeMulai == b.periodeMulai &&
+      a.periodeSelesai == b.periodeSelesai &&
+      a.jatuhTempo == b.jatuhTempo &&
+      a.nominalPokok == b.nominalPokok &&
+      a.totalPenyesuaian == b.totalPenyesuaian &&
+      a.totalJatuhTempo == b.totalJatuhTempo &&
+      a.totalDialokasikan == b.totalDialokasikan &&
+      a.sisa == b.sisa &&
+      a.status == b.status;
 
   Future<String> _newPaymentId(DateTime tanggal, String perjanjianId) async {
     final existing = await _repository.ambilPembayaranUntukPerjanjian(
@@ -389,7 +413,14 @@ class KasSewaService {
     final manual = alokasi;
 
     if (manual != null) {
-      _validasiAlokasi(manual, jumlahResolved);
+      final kewajibanList = await _repository.ambilKewajibanUntukPerjanjian(
+        perjanjian.id,
+      );
+      _validasiAlokasi(
+        manual,
+        jumlahResolved,
+        kewajibanList.map((k) => k.id).toSet(),
+      );
     }
 
     final id = await _newPaymentId(tgl, perjanjian.id);
@@ -446,7 +477,6 @@ class KasSewaService {
       alokasi: fixedAlokasi,
     );
 
-    await _pastikanPeriodeUntukAlokasi(perjanjian.id, fixedAlokasi);
     await _repository.simpanPembayaran(pembayaran);
     await _sinkronkanKewajiban(perjanjian.id);
     await sinkronkanPengingat();
@@ -518,7 +548,14 @@ class KasSewaService {
     final manual = alokasi;
 
     if (manual != null) {
-      _validasiAlokasi(manual, newNominal);
+      final kewajibanList = await _repository.ambilKewajibanUntukPerjanjian(
+        targetPerjanjianId,
+      );
+      _validasiAlokasi(
+        manual,
+        newNominal,
+        kewajibanList.map((k) => k.id).toSet(),
+      );
     }
 
     List<Alokasi> newAlokasi;
@@ -574,7 +611,6 @@ class KasSewaService {
       alokasi: fixedAlokasi,
     );
 
-    await _pastikanPeriodeUntukAlokasi(targetPerjanjianId, fixedAlokasi);
     await _repository.simpanPembayaran(updated);
     await _sinkronkanKewajiban(targetPerjanjianId);
     await sinkronkanPengingat();
@@ -718,37 +754,25 @@ class KasSewaService {
     return (id: resolvedId, record: record);
   }
 
-  void _validasiAlokasi(List<Alokasi> alokasi, int nominal) {
+  void _validasiAlokasi(
+    List<Alokasi> alokasi,
+    int nominal, [
+    Set<String>? kewajibanIds,
+  ]) {
     var total = 0;
     for (final a in alokasi) {
       if (a.nominal < 0) {
         throw ArgumentError('Nominal alokasi tidak boleh negatif');
       }
+      if (kewajibanIds != null &&
+          a.nominal > 0 &&
+          !kewajibanIds.contains(a.kewajibanId)) {
+        throw ArgumentError('Alokasi menunjuk Kewajiban yang tidak ada');
+      }
       total += a.nominal;
     }
     if (total > nominal) {
       throw ArgumentError('Total alokasi melebihi nominal pembayaran');
-    }
-  }
-
-  Future<void> _pastikanPeriodeUntukAlokasi(
-    String perjanjianId,
-    List<Alokasi> alokasi,
-  ) async {
-    final perjanjian = await _repository.ambilPerjanjianAktif();
-    if (perjanjian == null || perjanjian.id != perjanjianId) return;
-    var maxNomor = 0;
-    final prefix = '${perjanjianId}_p';
-    for (final a in alokasi) {
-      if (a.nominal <= 0) continue;
-      final id = a.kewajibanId;
-      if (id.startsWith(prefix)) {
-        final n = int.tryParse(id.substring(prefix.length));
-        if (n != null && n > maxNomor) maxNomor = n;
-      }
-    }
-    if (maxNomor > 0) {
-      await _buatKewajibanSampai(perjanjian, maxNomor);
     }
   }
 
@@ -1324,6 +1348,21 @@ class KasSewaService {
     final updatedKs = <Kewajiban>[];
     for (final k in existing) {
       if (!_dateOnly(k.periodeMulai).isBefore(effective)) {
+        final totalPenyesuaian = k.totalPenyesuaian;
+        final totalJatuhTempo = tarifResolved + totalPenyesuaian;
+        final alloc = k.totalDialokasikan;
+        final sisaRaw = totalJatuhTempo - alloc;
+        final sisa = sisaRaw < 0 ? 0 : sisaRaw;
+        final StatusKewajiban status;
+        if (totalJatuhTempo <= 0) {
+          status = StatusKewajiban.lunas;
+        } else if (alloc <= 0) {
+          status = StatusKewajiban.belumBayar;
+        } else if (alloc >= totalJatuhTempo) {
+          status = StatusKewajiban.lunas;
+        } else {
+          status = StatusKewajiban.sebagian;
+        }
         updatedKs.add(
           Kewajiban(
             id: k.id,
@@ -1333,11 +1372,11 @@ class KasSewaService {
             periodeSelesai: k.periodeSelesai,
             jatuhTempo: k.jatuhTempo,
             nominalPokok: tarifResolved,
-            totalPenyesuaian: k.totalPenyesuaian,
-            totalJatuhTempo: k.totalJatuhTempo,
-            totalDialokasikan: k.totalDialokasikan,
-            sisa: k.sisa,
-            status: k.status,
+            totalPenyesuaian: totalPenyesuaian,
+            totalJatuhTempo: totalJatuhTempo,
+            totalDialokasikan: alloc,
+            sisa: sisa,
+            status: status,
           ),
         );
       } else {
@@ -1439,7 +1478,7 @@ class KasSewaService {
       kewajiban.jatuhTempo.month,
       kewajiban.jatuhTempo.day,
     );
-    return hari == jatuhTempo;
+    return !jatuhTempo.isBefore(hari);
   }
 
   // ---------- Sinkronisasi pengingat ----------
@@ -1474,12 +1513,48 @@ class KasSewaService {
           menit: PengaturanPengingat.menitDefault,
         );
 
+    final today = _clock.today();
     for (final k in kewajibanList) {
-      final eligible = await eligibilitasPengingat(k, _clock.today());
+      final eligible =
+          settings.aktif &&
+          k.status != StatusKewajiban.lunas &&
+          !_dateOnly(k.jatuhTempo).isBefore(_dateOnly(today));
       if (eligible) {
         await scheduler.jadwalkanPengingat(kewajiban: k, pengaturan: settings);
       } else {
         await scheduler.batalkanPengingat(k.id);
+      }
+    }
+
+    // Proyeksi satu periode berikutnya (tidak disimpan) agar pengingat
+    // jatuh tempo berikutnya ada sebelum periode dibuat.
+    if (perjanjian.aktif) {
+      final maxNomor = kewajibanList.isEmpty
+          ? 0
+          : kewajibanList
+                .map((k) => k.nomorPeriode)
+                .reduce((a, b) => a > b ? a : b);
+      final nextNomor = maxNomor + 1;
+      var mulai = _dateOnly(perjanjian.tanggalMulai);
+      for (var i = 1; i < nextNomor; i++) {
+        mulai = mulai.add(const Duration(days: panjangPeriodeHari));
+      }
+      final selesai = mulai.add(const Duration(days: panjangPeriodeHari - 1));
+      final next = _buatKewajibanAwal(
+        perjanjian: perjanjian,
+        nomorPeriode: nextNomor,
+        periodeMulai: mulai,
+        periodeSelesai: selesai,
+      );
+      final eligible =
+          settings.aktif &&
+          next.status != StatusKewajiban.lunas &&
+          !_dateOnly(next.jatuhTempo).isBefore(_dateOnly(today));
+      if (eligible) {
+        await scheduler.jadwalkanPengingat(
+          kewajiban: next,
+          pengaturan: settings,
+        );
       }
     }
   }
@@ -1513,22 +1588,76 @@ class KasSewaService {
     return backup;
   }
 
-  Future<void> imporBackup(BackupData backup) async {
-    // Validasi versi + payload sebelum replace-all (fail-safe).
-    final payload = backup.migrasikan();
-    final perjanjian = payload.perjanjianAktif;
-    final kewajiban = payload.kewajiban;
-    final pembayaran = payload.pembayaran;
-    final penyesuaian = payload.penyesuaian;
-    final bukti = payload.buktiFoto;
-    if (perjanjian == null &&
-        kewajiban.isEmpty &&
-        pembayaran.isEmpty &&
-        penyesuaian.isEmpty &&
-        bukti.isEmpty) {
-      // Backup kosong tetap sah: replace-all menjadi data kosong.
+  void validasiBackup(BackupData backup) {
+    try {
+      final _ = backup.perjanjianAktif;
+    } catch (_) {
+      throw const FormatException('Bagian perjanjian aktif tidak valid.');
     }
+    try {
+      final _ = backup.kewajiban;
+    } catch (_) {
+      throw const FormatException('Bagian kewajiban tidak valid.');
+    }
+    try {
+      final _ = backup.pembayaran;
+    } catch (_) {
+      throw const FormatException('Bagian pembayaran tidak valid.');
+    }
+    try {
+      final _ = backup.penyesuaian;
+    } catch (_) {
+      throw const FormatException('Bagian penyesuaian tidak valid.');
+    }
+    try {
+      final _ = backup.catatanServis;
+    } catch (_) {
+      throw const FormatException('Bagian catatan servis tidak valid.');
+    }
+    try {
+      final _ = backup.pengaturanPengingat;
+    } catch (_) {
+      throw const FormatException('Bagian pengaturan pengingat tidak valid.');
+    }
+
+    final perjanjian = backup.perjanjianAktif;
+    if (perjanjian == null) return;
+
+    final kewajibanIds = backup.kewajiban.map((k) => k.id).toSet();
+    for (final k in backup.kewajiban) {
+      if (k.perjanjianId != perjanjian.id) {
+        throw const FormatException('Bagian kewajiban tidak valid.');
+      }
+    }
+    for (final p in backup.pembayaran) {
+      if (p.perjanjianId != perjanjian.id) {
+        throw const FormatException('Bagian pembayaran tidak valid.');
+      }
+      for (final a in p.alokasi) {
+        if (!kewajibanIds.contains(a.kewajibanId)) {
+          throw const FormatException('Bagian pembayaran tidak valid.');
+        }
+      }
+    }
+    for (final a in backup.penyesuaian) {
+      if (!kewajibanIds.contains(a.kewajibanId)) {
+        throw const FormatException('Bagian penyesuaian tidak valid.');
+      }
+    }
+  }
+
+  Future<void> imporBackup(BackupData backup) async {
+    validasiBackup(backup);
+    final payload = backup.migrasikan();
     await _repository.gantiSemuaData(payload);
-    await sinkronkanPengingat();
+    final perjanjian = payload.perjanjianAktif;
+    if (perjanjian != null) {
+      await _sinkronkanKewajiban(perjanjian.id);
+    }
+    try {
+      await sinkronkanPengingat();
+    } catch (_) {
+      // best-effort
+    }
   }
 }

@@ -58,10 +58,14 @@ Hanya `tanggalBayar`, `nominal`, `alokasi`, `catatan`, `buktiFoto`. Alias `tangg
 
 ## Service (`KasSewaService`)
 - `eksporBackup()` mengekspor `BackupData`.
+- `validasiBackup(BackupData)` memvalidasi seluruh payload backup.
 - `imporBackup(backup)` mengimpor dan mengganti seluruh data (replace-all).
 
+## Model (`lib/domain/models/backup_sumber.dart`)
+- `BackupSumber`: `backup` (`BackupData`), `arsip` (`List<int>?`).
+
 ## Gateway (`lib/domain/services/backup_file_gateway.dart`)
-- `BackupFileGateway`: `pilihFileBackup()`, `simpanBackup(BackupData)`.
+- `BackupFileGateway`: `pilihFileBackup()` mengembalikan `BackupSumber?`; `pulihkanFoto(BackupSumber)`; `simpanBackup(BackupData)`.
 - UI injection param (kanonik): `gateway` (`BackupFileGateway?`). Alias tambahan dilarang.
 
 ## Model (`lib/domain/models/pengaturan_pengingat.dart`)
@@ -83,3 +87,6 @@ Hanya `tanggalBayar`, `nominal`, `alokasi`, `catatan`, `buktiFoto`. Alias `tangg
 - `IzinNotifikasiGateway`: `minta()`, `bukaPengaturanSistem()`.
 - `StatusIzinNotifikasi`: `diizinkan`, `ditolak`, `ditolakPermanen`.
 - UI injection param (kanonik): `izinNotifikasi` (`IzinNotifikasiGateway?`).
+
+## Gateway (`lib/domain/services/foto_bukti_gateway.dart`)
+- `FotoBuktiGateway`: `ambil`, `hapus`, `bersihkanTidakTerpakai(Set<String>)`.

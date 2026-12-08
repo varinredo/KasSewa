@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../domain/models/kewajiban.dart';
 import '../../../domain/models/perjanjian_sewa.dart';
-import '../../core/formatters.dart';
+import '../../../core/formatters.dart';
 import '../../core/tokens.dart';
 import '../../core/widgets/confirm_dialog.dart';
 import '../../core/widgets/money_field.dart';

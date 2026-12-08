@@ -5,8 +5,9 @@ import '../../../domain/models/kewajiban.dart';
 import '../../../domain/models/pembayaran.dart';
 import '../../../domain/services/kassewa_service.dart';
 import '../../core/content_width.dart';
-import '../../core/formatters.dart';
-import '../../core/foto_bukti_gateway.dart';
+import '../../../core/formatters.dart';
+import '../../../domain/services/foto_bukti_gateway.dart';
+import '../../../data/foto/file_foto_bukti_gateway.dart';
 import '../../core/tokens.dart';
 import '../../core/widgets/confirm_dialog.dart';
 import '../../core/widgets/date_field.dart';
@@ -18,8 +19,8 @@ import '../../core/widgets/money_field.dart';
 import '../../core/widgets/success_snack_bar.dart';
 
 /// Form catat/edit Pembayaran (DESIGN.md §6.5).
-class PaymentScreen extends StatefulWidget {
-  const PaymentScreen({
+class PembayaranFormScreen extends StatefulWidget {
+  const PembayaranFormScreen({
     super.key,
     required this.service,
     this.pembayaran,
@@ -31,16 +32,19 @@ class PaymentScreen extends StatefulWidget {
   final FotoBuktiGateway? fotoGateway;
 
   @override
-  State<PaymentScreen> createState() => _PaymentScreenState();
+  State<PembayaranFormScreen> createState() => _PembayaranFormScreenState();
 }
 
-class _PaymentScreenState extends State<PaymentScreen> {
+class _PembayaranFormScreenState extends State<PembayaranFormScreen> {
   final _formKey = GlobalKey<FormState>();
   final _nominalController = TextEditingController();
   final _catatanController = TextEditingController();
   final Map<String, TextEditingController> _alokasiControllers = {};
   late DateTime _tanggal;
   late List<String> _fotoBukti;
+  final List<String> _fotoDihapus = <String>[];
+  late final FotoBuktiGateway _fotoGateway =
+      widget.fotoGateway ?? FileFotoBuktiGateway();
   late final DateTime _awalTanggal;
   late final int _awalNominal;
   late final String _awalCatatan;
@@ -349,6 +353,13 @@ class _PaymentScreenState extends State<PaymentScreen> {
         );
       }
       if (!mounted) return;
+      for (final path in _fotoDihapus) {
+        try {
+          await _fotoGateway.hapus(path);
+        } catch (_) {}
+      }
+      _fotoDihapus.clear();
+      if (!mounted) return;
       SuccessSnackBar.show(context, 'Pembayaran tersimpan');
       Navigator.of(context).pop();
     } catch (_) {
@@ -432,7 +443,12 @@ class _PaymentScreenState extends State<PaymentScreen> {
               fotos: _fotoBukti,
               gateway: widget.fotoGateway,
               enabled: !_saving,
-              onChanged: (fotos) => setState(() => _fotoBukti = fotos),
+              onChanged: (dynamic fotos, [dynamic removed]) {
+                setState(() => _fotoBukti = (fotos as List<String>));
+                if (removed != null) {
+                  _fotoDihapus.addAll(removed as List<String>);
+                }
+              },
             ),
             const SizedBox(height: AppSpacing.lg),
             Wrap(

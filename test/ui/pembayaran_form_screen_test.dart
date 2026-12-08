@@ -8,10 +8,10 @@ import 'package:kassewa/domain/models/pembayaran.dart';
 import 'package:kassewa/domain/repositories/kassewa_repository.dart';
 import 'package:kassewa/domain/services/kassewa_service.dart';
 import 'package:kassewa/ui/core/app_theme.dart';
-import 'package:kassewa/ui/core/foto_bukti_gateway.dart';
-import 'package:kassewa/ui/core/formatters.dart';
+import 'package:kassewa/domain/services/foto_bukti_gateway.dart';
+import 'package:kassewa/core/formatters.dart';
 import 'package:kassewa/ui/core/widgets/money_field.dart';
-import 'package:kassewa/ui/features/payment/payment_screen.dart';
+import 'package:kassewa/ui/features/pembayaran/pembayaran_form_screen.dart';
 
 import '../helpers/fakes.dart';
 
@@ -23,6 +23,9 @@ class _FakeFotoBuktiGateway implements FotoBuktiGateway {
 
   @override
   Future<void> hapus(String path) async {}
+
+  @override
+  Future<void> bersihkanTidakTerpakai(Set<String> referenced) async {}
 }
 
 class _GagalKewajibanRepository extends InMemoryKasSewaRepository {
@@ -67,7 +70,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         theme: KasSewaTheme.light,
-        home: PaymentScreen(
+        home: PembayaranFormScreen(
           service: service,
           pembayaran: pembayaran,
           fotoGateway: fotoGateway,
@@ -91,8 +94,10 @@ void main() {
               child: FilledButton(
                 onPressed: () => Navigator.of(context).push(
                   MaterialPageRoute<void>(
-                    builder: (_) =>
-                        PaymentScreen(service: service, pembayaran: pembayaran),
+                    builder: (_) => PembayaranFormScreen(
+                      service: service,
+                      pembayaran: pembayaran,
+                    ),
                   ),
                 ),
                 child: const Text('Buka form'),

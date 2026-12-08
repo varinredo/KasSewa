@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:kassewa/domain/models/penyesuaian.dart';
 import 'package:kassewa/domain/services/kassewa_service.dart';
-import 'package:kassewa/ui/core/foto_bukti_gateway.dart';
+import 'package:kassewa/domain/services/foto_bukti_gateway.dart';
 import 'package:kassewa/ui/core/widgets/confirm_dialog.dart';
 import 'package:kassewa/ui/core/widgets/filter_chip.dart' as ui;
 import 'package:kassewa/ui/core/widgets/foto_bukti_field.dart';
@@ -31,6 +31,9 @@ class _FakeFotoBuktiGateway implements FotoBuktiGateway {
   Future<void> hapus(String path) async {
     dihapus.add(path);
   }
+
+  @override
+  Future<void> bersihkanTidakTerpakai(Set<String> referenced) async {}
 }
 
 void main() {

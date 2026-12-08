@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../domain/models/kewajiban.dart';
 import '../../../domain/models/pembayaran.dart';
 import '../../../domain/services/kassewa_service.dart';
-import '../../core/formatters.dart';
+import '../../../core/formatters.dart';
 import '../../core/tokens.dart';
 import '../../core/widgets/confirm_dialog.dart';
 import '../../core/widgets/empty_state.dart';
@@ -12,7 +12,7 @@ import '../../core/widgets/loading_view.dart';
 import '../../core/widgets/money_text.dart';
 import '../../core/widgets/section_card.dart';
 import '../../core/widgets/success_snack_bar.dart';
-import '../payment/payment_screen.dart';
+import 'pembayaran_form_screen.dart';
 
 class PembayaranListScreen extends StatefulWidget {
   const PembayaranListScreen({super.key, required this.service});
@@ -71,8 +71,10 @@ class _PembayaranListScreenState extends State<PembayaranListScreen> {
   Future<void> _bukaForm({Pembayaran? pembayaran}) async {
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) =>
-            PaymentScreen(service: widget.service, pembayaran: pembayaran),
+        builder: (_) => PembayaranFormScreen(
+          service: widget.service,
+          pembayaran: pembayaran,
+        ),
       ),
     );
     if (!mounted) return;

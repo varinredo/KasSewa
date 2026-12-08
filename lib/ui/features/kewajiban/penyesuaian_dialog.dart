@@ -2,8 +2,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../domain/models/kewajiban.dart';
 import '../../../domain/models/penyesuaian.dart';
-import '../../core/formatters.dart';
-import '../../core/foto_bukti_gateway.dart';
+import '../../../core/formatters.dart';
+import '../../../domain/services/foto_bukti_gateway.dart';
+import '../../../data/foto/file_foto_bukti_gateway.dart';
 import '../../core/tokens.dart';
 import '../../core/widgets/confirm_dialog.dart';
 import '../../core/widgets/date_field.dart';
@@ -58,6 +59,9 @@ class _PenyesuaianDialogState extends State<PenyesuaianDialog> {
   late TipePenyesuaian _tipe;
   late DateTime _tanggal;
   late List<String> _fotos;
+  final List<String> _fotoDihapus = <String>[];
+  late final FotoBuktiGateway _fotoGateway =
+      widget.fotoGateway ?? FileFotoBuktiGateway();
   bool _saving = false;
   String? _error;
 
@@ -135,7 +139,16 @@ class _PenyesuaianDialogState extends State<PenyesuaianDialog> {
           buktiFoto: List.unmodifiable(_fotos),
         ),
       );
-      if (mounted) Navigator.of(context).pop(true);
+      if (mounted) {
+        for (final path in _fotoDihapus) {
+          try {
+            await _fotoGateway.hapus(path);
+          } catch (_) {}
+        }
+        _fotoDihapus.clear();
+        if (!mounted) return;
+        Navigator.of(context).pop(true);
+      }
     } catch (_) {
       if (mounted) {
         setState(() {
@@ -233,7 +246,12 @@ class _PenyesuaianDialogState extends State<PenyesuaianDialog> {
                 fotos: _fotos,
                 gateway: widget.fotoGateway,
                 enabled: !_saving,
-                onChanged: (fotos) => setState(() => _fotos = fotos),
+                onChanged: (dynamic fotos, [dynamic removed]) {
+                  setState(() => _fotos = (fotos as List<String>));
+                  if (removed != null) {
+                    _fotoDihapus.addAll(removed as List<String>);
+                  }
+                },
               ),
               if (_error != null) ...[
                 const SizedBox(height: AppSpacing.sm),

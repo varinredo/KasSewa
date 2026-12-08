@@ -6,6 +6,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../../domain/models/backup_data.dart';
+import '../../domain/models/backup_sumber.dart';
 import '../../domain/services/backup_file_gateway.dart';
 import 'backup_arsip.dart';
 
@@ -18,7 +19,7 @@ class LocalBackupFileGateway implements BackupFileGateway {
   const LocalBackupFileGateway();
 
   @override
-  Future<String?> pilihFileBackup() async {
+  Future<BackupSumber?> pilihFileBackup() async {
     final result = await FilePicker.pickFiles(
       dialogTitle: 'Pilih arsip backup',
       type: FileType.custom,
@@ -30,20 +31,51 @@ class LocalBackupFileGateway implements BackupFileGateway {
 
     final bytes = await File(path).readAsBytes();
     if (path.toLowerCase().endsWith('.json') || _tampakJson(bytes)) {
-      return utf8.decode(bytes);
+      final decoded = utf8.decode(bytes);
+      final backup = BackupData.fromJsonString(decoded);
+      return BackupSumber(backup: backup, arsip: null);
     }
 
+    final arsip = decodeBackupArsip(bytes);
+    return BackupSumber(backup: arsip.backup, arsip: bytes);
+  }
+
+  @override
+  Future<BackupData> pulihkanFoto(BackupSumber sumber) async {
+    final bytes = sumber.arsip == null
+        ? null
+        : Uint8List.fromList(sumber.arsip!);
+    if (bytes == null) return sumber.backup;
+
+    final referenced = sumber.backup.buktiFoto.toSet();
     final folder = await _folderFoto();
     final arsip = decodeBackupArsip(
       bytes,
       tempatkanFoto: (namaEntri, data) {
+        if (!referenced.contains(namaEntri)) return null;
+        // Dedup by bytes.
+        for (final f in folder.listSync().whereType<File>()) {
+          try {
+            if (f.readAsBytesSync().length == data.length &&
+                _bytesSama(f.readAsBytesSync(), data)) {
+              return f.path;
+            }
+          } catch (_) {}
+        }
         final file = _fileFotoBaru(folder, namaEntri);
         file.writeAsBytesSync(data, flush: true);
         return file.path;
       },
     );
-    return const JsonEncoder.withIndent('  ')
-        .convert(Map<String, dynamic>.from(arsip.backup));
+    return arsip.backup;
+  }
+
+  static bool _bytesSama(List<int> a, List<int> b) {
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i] != b[i]) return false;
+    }
+    return true;
   }
 
   @override

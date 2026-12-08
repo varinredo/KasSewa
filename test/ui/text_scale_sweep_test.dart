@@ -1,13 +1,13 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'package:kassewa/app.dart';
+import 'package:kassewa/kas_sewa_app.dart';
 import 'package:kassewa/domain/models/kewajiban.dart';
 import 'package:kassewa/domain/services/kassewa_service.dart';
 import 'package:kassewa/ui/core/app_theme.dart';
 import 'package:kassewa/ui/features/kewajiban/kewajiban_list_screen.dart';
 import 'package:kassewa/ui/features/kewajiban/penyesuaian_dialog.dart';
-import 'package:kassewa/ui/features/payment/payment_screen.dart';
+import 'package:kassewa/ui/features/pembayaran/pembayaran_form_screen.dart';
 import 'package:kassewa/ui/features/pembayaran/pembayaran_list_screen.dart';
 import 'package:kassewa/ui/features/servis/servis_detail_screen.dart';
 import 'package:kassewa/ui/features/servis/servis_form_screen.dart';
@@ -121,7 +121,7 @@ void main() {
   ) async {
     aturTeksDuaKali(tester);
     final service = await serviceAktif();
-    await pumpLayar(tester, PaymentScreen(service: service));
+    await pumpLayar(tester, PembayaranFormScreen(service: service));
   });
 
   testWidgets('Daftar Pembayaran muat pada text scale 200%', (tester) async {

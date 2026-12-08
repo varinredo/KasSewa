@@ -4,8 +4,8 @@ import '../../../domain/models/dashboard_state.dart';
 import '../../../domain/models/kewajiban.dart';
 import '../../../domain/models/penyesuaian.dart';
 import '../../../domain/services/kassewa_service.dart';
-import '../../core/formatters.dart';
-import '../../core/foto_bukti_gateway.dart';
+import '../../../core/formatters.dart';
+import '../../../domain/services/foto_bukti_gateway.dart';
 import '../../core/tokens.dart';
 import '../../core/widgets/confirm_dialog.dart';
 import '../../core/widgets/empty_state.dart';
@@ -71,9 +71,10 @@ class _KewajibanListScreenState extends State<KewajibanListScreen> {
     try {
       final list = await widget.service.ambilKewajiban();
       final dashboard = await widget.service.lihatDashboard();
+      final adjustments = await widget.service.ambilPenyesuaian();
       final map = <String, List<Penyesuaian>>{};
-      for (final k in list) {
-        map[k.id] = await widget.service.ambilPenyesuaian(kewajibanId: k.id);
+      for (final p in adjustments) {
+        (map[p.kewajibanId] ??= <Penyesuaian>[]).add(p);
       }
       if (!mounted) return false;
       final fokus = widget.fokusKewajibanId;
