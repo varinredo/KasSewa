@@ -1037,29 +1037,29 @@ Domain tetap memakai istilah `GLOSSARY.md`. UI memakai padanan sehari-hari ini.
 
 Centang di setiap PR UI.
 
-| # | Cek | Aturan | Cara |
-|---|---|---|---|
-| 1 | Tidak ada warna hardcoded di `lib/ui` | COL-01 | `Script` (`sh scripts/check_ui_tokens.sh`) |
-| 2 | Hanya 4 role teks dan 2 weight | TYP-01, TYP-02 | `Script` |
-| 3 | Tidak ada `fontSize`, `fontFamily`, radius, spacing manual | TYP-04, TYP-06, VIS-01, SPC-01 | `Script` |
-| 4 | Semua uang memakai `formatRupiah` + tabular figures | TYP-03, CPY-01, CPY-05 | `Review` |
-| 5 | Status selalu teks + warna | PRN-03, COL-03, CMP-07 | `Review` |
-| 6 | Kontras light & dark lolos | A11Y-05, COL-06 | `Review` |
-| 7 | Target sentuh ≥ 48 | SPC-04, A11Y-01 | `Review` |
-| 8 | Text scale 200% tanpa overflow | A11Y-06 | `Review` |
-| 9 | Setiap layar punya loading/empty/error/success | SCR-54, SCR-55 | `Review` |
-| 10 | Empty state punya CTA kontekstual | CMP-03, CPY-18 | `Review` |
-| 11 | Aksi destruktif punya konfirmasi | PRN-04, CMP-02, CPY-20 | `Review` |
-| 12 | Tidak ada istilah terlarang | CPY-11 | `Script` |
-| 13 | Alias UI tidak bocor ke domain | DOC-06, CPY-14 | `Review` |
-| 14 | Tidak ada kartu bertingkat | SPC-06, CMP-08 | `Review` |
-| 15 | Tidak ada gradien/glassmorphism | VIS-03 | `Review` |
-| 16 | Motion menghormati reduce motion | MOT-04, A11Y-10 | `Review` |
-| 17 | Ikon adaptive + monochrome valid | AST-01–AST-05 | `Review` |
-| 18 | Tidak ada logo Flutter | AST-03 | `Review` |
-| 19 | `sh scripts/check.sh` hijau | DOC-05 | `Script` |
+| # | Cek | Aturan | Cara | Status |
+|---|---|---|---|---|
+| 1 | Tidak ada warna hardcoded di `lib/ui` | COL-01 | `Script` (`sh scripts/check_ui_tokens.sh`) | [x] |
+| 2 | Hanya 4 role teks dan 2 weight | TYP-01, TYP-02 | `Script` | [x] |
+| 3 | Tidak ada `fontSize`, `fontFamily`, radius, spacing manual | TYP-04, TYP-06, VIS-01, SPC-01 | `Script` | [x] |
+| 4 | Semua uang memakai `formatRupiah` + tabular figures | TYP-03, CPY-01, CPY-05 | `Review` | [x] |
+| 5 | Status selalu teks + warna | PRN-03, COL-03, CMP-07 | `Review` | [x] |
+| 6 | Kontras light & dark lolos | A11Y-05, COL-06 | `Review` | [x] |
+| 7 | Target sentuh ≥ 48 | SPC-04, A11Y-01 | `Review` | [x] |
+| 8 | Text scale 200% tanpa overflow | A11Y-06 | `Review` | [x] |
+| 9 | Setiap layar punya loading/empty/error/success | SCR-54, SCR-55 | `Review` | [x] |
+| 10 | Empty state punya CTA kontekstual | CMP-03, CPY-18 | `Review` | [x] |
+| 11 | Aksi destruktif punya konfirmasi | PRN-04, CMP-02, CPY-20 | `Review` | [x] |
+| 12 | Tidak ada istilah terlarang | CPY-11 | `Script` | [x] |
+| 13 | Alias UI tidak bocor ke domain | DOC-06, CPY-14 | `Review` | [x] |
+| 14 | Tidak ada kartu bertingkat | SPC-06, CMP-08 | `Review` | [x] |
+| 15 | Tidak ada gradien/glassmorphism | VIS-03 | `Review` | [x] |
+| 16 | Motion menghormati reduce motion | MOT-04, A11Y-10 | `Review` | [x] |
+| 17 | Ikon adaptive + monochrome valid | AST-01–AST-05 | `Review` | [x] |
+| 18 | Tidak ada logo Flutter | AST-03 | `Review` | [x] |
+| 19 | `sh scripts/check.sh` hijau | DOC-05 | `Script` | [x] |
 
-`Script` dijalankan otomatis di CI/`check.sh`; `Review` dikerjakan manual di PR.
+`Script` dijalankan otomatis di CI/`check.sh`; `Review` dikerjakan manual di PR. Kolom `Status` mencatat hasil sapuan terakhir dan di-reset saat PR UI berikutnya.
 
 ---
 
