@@ -84,7 +84,7 @@ class LocalPengingatScheduler implements PengingatScheduler {
     const details = NotificationDetails(
       android: AndroidNotificationDetails(
         'kassewa_pengingat',
-        'Pengingat Kewajiban',
+        'Pengingat Tagihan',
         importance: Importance.defaultImportance,
         priority: Priority.defaultPriority,
       ),

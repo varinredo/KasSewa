@@ -23,6 +23,9 @@ class MoneyField extends StatelessWidget {
 
   static const int maxDigits = 9;
 
+  /// Nominal terbesar yang muat di [maxDigits].
+  static final int maksNominal = int.parse('9' * maxDigits);
+
   final TextEditingController controller;
   final String label;
   final String? helperText;
@@ -62,7 +65,7 @@ class MoneyField extends StatelessWidget {
     if (nominal == null || nominal <= 0) {
       return 'Nominal harus lebih dari 0.';
     }
-    if (nominal > 999999999) {
+    if (nominal > maksNominal) {
       return 'Nominal maksimal 9 digit.';
     }
     return null;

@@ -13,6 +13,7 @@ import '../../core/widgets/error_retry.dart';
 import '../../core/widgets/filter_chip.dart';
 import '../../core/widgets/loading_view.dart';
 import '../../core/widgets/money_text.dart';
+import '../../core/widgets/progress_ring.dart';
 import '../../core/widgets/section_card.dart';
 import '../../core/widgets/status_chip.dart';
 import '../../core/widgets/success_snack_bar.dart';
@@ -239,7 +240,7 @@ class _KewajibanListScreenState extends State<KewajibanListScreen> {
       return EmptyState(
         icon: Icons.receipt_long_outlined,
         title: 'Belum ada Tagihan',
-        description: 'Tagihan muncul otomatis untuk setiap Periode Sewa.',
+        description: 'Tagihan muncul otomatis untuk setiap Periode.',
         ctaLabel: 'Muat ulang',
         onCta: () => _muat(tampilkanLoading: true),
       );
@@ -366,7 +367,18 @@ class _KewajibanListScreenState extends State<KewajibanListScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Penyesuaian', style: theme.textTheme.titleMedium),
+          Row(
+            children: [
+              ProgressRing(
+                terbayar: k.totalDialokasikan,
+                total: k.totalJatuhTempo,
+              ),
+              const SizedBox(width: AppSpacing.md),
+              Expanded(
+                child: Text('Penyesuaian', style: theme.textTheme.titleMedium),
+              ),
+            ],
+          ),
           const SizedBox(height: AppSpacing.xs),
           if (list.isEmpty)
             const Text('Belum ada Penyesuaian')
@@ -435,6 +447,7 @@ class _KewajibanListScreenState extends State<KewajibanListScreen> {
       builder: (_) => PenyesuaianDialog(
         kewajiban: kewajiban,
         penyesuaian: awal,
+        hariIni: widget.service.clock.today(),
         fotoGateway: widget.fotoGateway,
         onSimpan: simpan,
       ),

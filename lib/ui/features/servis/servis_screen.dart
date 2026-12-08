@@ -50,18 +50,12 @@ class _ServisScreenState extends State<ServisScreen> {
     }
     try {
       final servis = await widget.service.ambilRiwayatServis();
-      final kewajiban = await widget.service.ambilKewajiban();
-      final penyesuaian = await widget.service.ambilPenyesuaian();
+      final tautan = await widget.service.ambilTautanServis();
       final dashboard = await widget.service.lihatDashboard();
-      final nomorByKewajibanId = {
-        for (final k in kewajiban) k.id: k.nomorPeriode,
-      };
       final periodeByServisId = <String, int>{};
-      for (final p in penyesuaian) {
-        final servisId = p.servisId;
-        if (servisId == null) continue;
-        final nomor = nomorByKewajibanId[p.kewajibanId];
-        if (nomor != null) periodeByServisId[servisId] = nomor;
+      for (final entry in tautan.entries) {
+        final nomor = entry.value.kewajiban?.nomorPeriode;
+        if (nomor != null) periodeByServisId[entry.key] = nomor;
       }
       if (!mounted) return false;
       setState(() {

@@ -56,7 +56,7 @@ void main() {
     expect(find.text('Aktif'), findsOneWidget);
     expect(find.text('Mulai'), findsOneWidget);
     expect(find.text('1 Jan 2026'), findsOneWidget);
-    expect(find.text('Rp 600.000 / Periode Sewa'), findsOneWidget);
+    expect(find.text('Rp 600.000 / Periode'), findsOneWidget);
     expect(find.text('Edit Sewa'), findsOneWidget);
     expect(find.text('Ubah Tarif'), findsOneWidget);
     expect(find.text('Nonaktifkan Sewa'), findsOneWidget);
@@ -77,7 +77,7 @@ void main() {
     expect(find.text('Nonaktif'), findsOneWidget);
     expect(find.text('Berakhir'), findsOneWidget);
     expect(find.text('10 Jan 2026'), findsOneWidget);
-    expect(find.text('Rp 600.000 / Periode Sewa'), findsOneWidget);
+    expect(find.text('Rp 600.000 / Periode'), findsOneWidget);
     expect(find.textContaining('Sewa sudah nonaktif'), findsOneWidget);
     // Tidak ada tawaran reaktivasi (SCR-41).
     expect(find.textContaining('Aktifkan Sewa'), findsNothing);
@@ -180,7 +180,7 @@ void main() {
 
     expect(find.byType(AlertDialog), findsNothing);
     expect(find.text('Tarif berhasil diubah.'), findsOneWidget);
-    expect(find.text('Rp 750.000 / Periode Sewa'), findsOneWidget);
+    expect(find.text('Rp 750.000 / Periode'), findsOneWidget);
 
     final dashboard = await service.lihatDashboard() as DashboardAktif;
     expect(dashboard.perjanjian.tarifPerPeriode, 750000);
@@ -453,7 +453,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Backup versi 1 dipulihkan.'), findsOneWidget);
-    expect(find.text('Rp 900.000 / Periode Sewa'), findsOneWidget);
+    expect(find.text('Rp 900.000 / Periode'), findsOneWidget);
 
     await _ketukTab(tester, 'Beranda');
     await tester.scrollUntilVisible(find.text('Rp 900.000 / Periode'), 300);

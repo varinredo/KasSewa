@@ -1,10 +1,9 @@
-import 'dart:io';
-
 import 'package:material_ui/material_ui.dart';
 
 import '../../../data/foto/file_foto_bukti_gateway.dart';
 import '../foto_bukti_gateway.dart';
 import '../tokens.dart';
+import 'foto_thumbnail.dart';
 import 'inline_error.dart';
 
 /// Field foto bukti: maksimal [maxFotos], thumbnail 64, hapus sebelum simpan.
@@ -32,8 +31,6 @@ class FotoBuktiField extends StatefulWidget {
 }
 
 class _FotoBuktiFieldState extends State<FotoBuktiField> {
-  static const double _thumbnail = 64;
-
   late List<String> _fotos = List.of(widget.fotos);
   late final FotoBuktiGateway _gateway =
       widget.gateway ?? FileFotoBuktiGateway();
@@ -123,7 +120,13 @@ class _FotoBuktiFieldState extends State<FotoBuktiField> {
             spacing: AppSpacing.sm,
             runSpacing: AppSpacing.sm,
             children: [
-              for (var i = 0; i < _fotos.length; i++) _thumbnailWidget(i),
+              for (var i = 0; i < _fotos.length; i++)
+                FotoThumbnail(
+                  path: _fotos[i],
+                  nomor: i + 1,
+                  onHapus: () => _hapus(i),
+                  hapusEnabled: widget.enabled,
+                ),
             ],
           ),
           const SizedBox(height: AppSpacing.sm),
@@ -146,50 +149,6 @@ class _FotoBuktiFieldState extends State<FotoBuktiField> {
           InlineError(_error!),
         ],
       ],
-    );
-  }
-
-  Widget _thumbnailWidget(int index) {
-    final scheme = Theme.of(context).colorScheme;
-    return SizedBox.square(
-      dimension: _thumbnail,
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          Semantics(
-            label: 'Foto bukti ${index + 1}',
-            image: true,
-            child: ExcludeSemantics(
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(AppRadius.control),
-                child: Image.file(
-                  File(_fotos[index]),
-                  fit: BoxFit.cover,
-                  errorBuilder: (context, error, stackTrace) => ColoredBox(
-                    color: scheme.surfaceContainerHighest,
-                    child: Icon(
-                      Icons.broken_image_outlined,
-                      color: scheme.onSurfaceVariant,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-          Positioned(
-            top: 0,
-            right: 0,
-            child: IconButton(
-              tooltip: 'Hapus foto ${index + 1}',
-              onPressed: widget.enabled ? () => _hapus(index) : null,
-              icon: const Icon(Icons.close),
-              style: IconButton.styleFrom(
-                backgroundColor: scheme.surfaceContainerHigh,
-              ),
-            ),
-          ),
-        ],
-      ),
     );
   }
 }

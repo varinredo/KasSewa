@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../domain/models/kewajiban.dart';
@@ -40,6 +41,11 @@ class _PaymentScreenState extends State<PaymentScreen> {
   final Map<String, TextEditingController> _alokasiControllers = {};
   late DateTime _tanggal;
   late List<String> _fotoBukti;
+  late final DateTime _awalTanggal;
+  late final int _awalNominal;
+  late final String _awalCatatan;
+  late final List<String> _awalFoto;
+  late final Map<String, int> _awalAlokasi;
   List<Kewajiban> _kewajiban = const [];
   bool _loading = true;
   bool _saving = false;
@@ -48,7 +54,35 @@ class _PaymentScreenState extends State<PaymentScreen> {
 
   bool get _isEdit => widget.pembayaran != null;
 
-  DateTime _hariIni() => tanggalSaja(DateTime.now());
+  /// SCR-24/DESIGN §6.5: ada isian yang berbeda dari data awal.
+  bool get _adaPerubahan {
+    if (_loading) return false;
+    if (_tanggal != _awalTanggal) return true;
+    if ((parseRupiah(_nominalController.text) ?? 0) != _awalNominal) {
+      return true;
+    }
+    if (_catatanController.text != _awalCatatan) return true;
+    if (!listEquals(_fotoBukti, _awalFoto)) return true;
+    final alokasiSekarang = <String, int>{};
+    for (final k in _kewajibanTampil) {
+      final nilai = _nilaiAlokasi(k);
+      if (nilai > 0) alokasiSekarang[k.id] = nilai;
+    }
+    return !mapEquals(alokasiSekarang, _awalAlokasi);
+  }
+
+  Future<void> _konfirmasiBuang() async {
+    final buang = await ConfirmDialog.show(
+      context,
+      title: 'Buang pengisian?',
+      message: 'Data belum tersimpan.',
+      confirmLabel: 'Buang',
+      destructive: true,
+    );
+    if (buang && mounted) Navigator.of(context).pop();
+  }
+
+  DateTime _hariIni() => tanggalSaja(widget.service.clock.today());
 
   List<Kewajiban> get _kewajibanTampil {
     final dialokasikanIds =
@@ -93,7 +127,19 @@ class _PaymentScreenState extends State<PaymentScreen> {
       _nominalController.text = formatRibuan(pembayaran.nominal);
       _catatanController.text = pembayaran.catatan ?? '';
     }
+    _awalTanggal = _tanggal;
+    _awalNominal = pembayaran?.nominal ?? 0;
+    _awalCatatan = _catatanController.text;
+    _awalFoto = List.of(_fotoBukti);
+    final awalAlokasi = <String, int>{};
+    for (final a in pembayaran?.alokasi ?? const <Alokasi>[]) {
+      if (a.nominal <= 0) continue;
+      awalAlokasi[a.kewajibanId] =
+          (awalAlokasi[a.kewajibanId] ?? 0) + a.nominal;
+    }
+    _awalAlokasi = awalAlokasi;
     _nominalController.addListener(_recompute);
+    _catatanController.addListener(_recompute);
     _muatKewajiban();
   }
 
@@ -152,6 +198,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
   void dispose() {
     _nominalController.removeListener(_recompute);
     _nominalController.dispose();
+    _catatanController.removeListener(_recompute);
     _catatanController.dispose();
     for (final controller in _alokasiControllers.values) {
       controller.removeListener(_recompute);
@@ -287,7 +334,9 @@ class _PaymentScreenState extends State<PaymentScreen> {
           tanggalBayar: _tanggal,
           nominal: nominal,
           catatan: _catatanController.text,
-          alokasi: alokasi.isEmpty ? null : alokasi,
+          // Saat edit, daftar kosong berarti "hapus semua rincian", bukan
+          // "pertahankan rincian lama" (SCR-24).
+          alokasi: alokasi,
           buktiFoto: _fotoBukti,
         );
       } else {
@@ -313,21 +362,27 @@ class _PaymentScreenState extends State<PaymentScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(_isEdit ? 'Edit Pembayaran' : 'Catat Pembayaran'),
-      ),
-      body: SafeArea(
-        child: ContentWidth(
-          child: _loading
-              ? const LoadingView(message: 'Memuat Tagihan...')
-              : _loadError != null
-              ? ErrorRetry(
-                  message: 'Gagal memuat Tagihan.',
-                  details: _loadError,
-                  onRetry: _muatKewajiban,
-                )
-              : _buildForm(),
+    return PopScope(
+      canPop: !_adaPerubahan,
+      onPopInvokedWithResult: (didPop, result) {
+        if (!didPop) _konfirmasiBuang();
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text(_isEdit ? 'Edit Pembayaran' : 'Catat Pembayaran'),
+        ),
+        body: SafeArea(
+          child: ContentWidth(
+            child: _loading
+                ? const LoadingView(message: 'Memuat Tagihan...')
+                : _loadError != null
+                ? ErrorRetry(
+                    message: 'Gagal memuat Tagihan.',
+                    details: _loadError,
+                    onRetry: _muatKewajiban,
+                  )
+                : _buildForm(),
+          ),
         ),
       ),
     );

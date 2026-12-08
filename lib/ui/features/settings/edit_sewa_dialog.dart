@@ -125,9 +125,8 @@ class _EditSewaDialogState extends State<EditSewaDialog> {
         FilledButton(
           onPressed: _menyimpan ? null : _simpan,
           child: _menyimpan
-              ? const SizedBox(
-                  height: 20,
-                  width: 20,
+              ? const SizedBox.square(
+                  dimension: AppSpacing.lg,
                   child: CircularProgressIndicator(strokeWidth: 2),
                 )
               : const Text('Simpan'),

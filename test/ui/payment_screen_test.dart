@@ -137,7 +137,7 @@ void main() {
       final service = await setupService();
       await pumpForm(tester, service);
 
-      final hariIni = tanggalSaja(DateTime.now());
+      final hariIni = tanggalSaja(DateTime(2026, 1, 15));
       expect(find.text('Tanggal bayar'), findsOneWidget);
       expect(find.text(formatTanggal(hariIni)), findsOneWidget);
 
@@ -463,6 +463,63 @@ void main() {
 
     final tersimpan = (await service.ambilRiwayatPembayaran()).single;
     expect(tersimpan.buktiFoto, ['/tmp/bukti.jpg']);
+  });
+
+  testWidgets(
+    'edit lalu kosongkan semua rincian benar-benar menghapus Alokasi',
+    (tester) async {
+      final service = await setupService();
+      await service.catatPembayaran(
+        tanggalBayar: DateTime(2026, 1, 10),
+        nominal: 600000,
+      );
+      final pembayaran = (await service.ambilRiwayatPembayaran()).first;
+
+      await pumpForm(tester, service, pembayaran: pembayaran);
+      await isiRincian(tester, 1, '');
+      await tapSimpan(tester);
+
+      final tersimpan = (await service.ambilRiwayatPembayaran()).single;
+      expect(tersimpan.alokasi, isEmpty);
+      expect((await service.ambilKewajiban()).first.totalDialokasikan, 0);
+    },
+  );
+
+  testWidgets('back dengan isian berubah meminta konfirmasi buang', (
+    tester,
+  ) async {
+    final service = await setupService();
+    await pumpFormLewatNavigasi(tester, service);
+
+    await isiNominal(tester, '600000');
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    expect(find.text('Buang pengisian?'), findsOneWidget);
+    expect(find.text('Data belum tersimpan.'), findsOneWidget);
+
+    await tester.tap(find.widgetWithText(TextButton, 'Batal'));
+    await tester.pumpAndSettle();
+    expect(find.text('Catat Pembayaran'), findsOneWidget);
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Buang'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Buka form'), findsOneWidget);
+    expect(await service.ambilRiwayatPembayaran(), isEmpty);
+  });
+
+  testWidgets('back tanpa perubahan langsung keluar', (tester) async {
+    final service = await setupService();
+    await pumpFormLewatNavigasi(tester, service);
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+
+    expect(find.text('Buang pengisian?'), findsNothing);
+    expect(find.text('Buka form'), findsOneWidget);
   });
 
   testWidgets('gagal memuat Tagihan menampilkan ErrorRetry yang bisa dicoba', (

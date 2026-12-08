@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../domain/models/catatan_servis.dart';
@@ -45,6 +46,11 @@ class _ServisFormScreenState extends State<ServisFormScreen> {
   final _biayaController = TextEditingController();
   final _keteranganController = TextEditingController();
   late DateTime _tanggal;
+  late final DateTime _awalTanggal;
+  late final String _awalJenis;
+  late final int _awalBiaya;
+  late final String _awalKeterangan;
+  late final List<String> _awalFoto;
   List<String> _foto = const [];
   List<Kewajiban> _kewajiban = const [];
   Penyesuaian? _penyesuaianTertaut;
@@ -58,6 +64,29 @@ class _ServisFormScreenState extends State<ServisFormScreen> {
 
   bool get _isEdit => widget.servis != null;
 
+  /// DESIGN §6.6: ada isian yang berbeda dari data awal.
+  bool get _adaPerubahan {
+    if (_loading) return false;
+    if (_tanggal != _awalTanggal) return true;
+    if (_jenisController.text != _awalJenis) return true;
+    if ((parseRupiah(_biayaController.text) ?? 0) != _awalBiaya) return true;
+    if (_keteranganController.text != _awalKeterangan) return true;
+    if (!listEquals(_foto, _awalFoto)) return true;
+    if (!_isEdit && (_tautkan || _kewajibanTertaut != null)) return true;
+    return false;
+  }
+
+  Future<void> _konfirmasiBuang() async {
+    final buang = await ConfirmDialog.show(
+      context,
+      title: 'Buang pengisian?',
+      message: 'Data belum tersimpan.',
+      confirmLabel: 'Buang',
+      destructive: true,
+    );
+    if (buang && mounted) Navigator.of(context).pop();
+  }
+
   @override
   void initState() {
     super.initState();
@@ -69,14 +98,29 @@ class _ServisFormScreenState extends State<ServisFormScreen> {
       _keteranganController.text = servis.keterangan ?? '';
       _foto = List.of(servis.buktiFoto);
     } else {
-      final now = DateTime.now();
+      final now = widget.service.clock.today();
       _tanggal = DateTime(now.year, now.month, now.day);
     }
+    _awalTanggal = _tanggal;
+    _awalJenis = _jenisController.text;
+    _awalBiaya = parseRupiah(_biayaController.text) ?? 0;
+    _awalKeterangan = _keteranganController.text;
+    _awalFoto = List.of(_foto);
+    _jenisController.addListener(_onFieldChanged);
+    _biayaController.addListener(_onFieldChanged);
+    _keteranganController.addListener(_onFieldChanged);
     _muatKewajiban();
+  }
+
+  void _onFieldChanged() {
+    if (mounted) setState(() {});
   }
 
   @override
   void dispose() {
+    _jenisController.removeListener(_onFieldChanged);
+    _biayaController.removeListener(_onFieldChanged);
+    _keteranganController.removeListener(_onFieldChanged);
     _jenisController.dispose();
     _biayaController.dispose();
     _keteranganController.dispose();
@@ -94,21 +138,9 @@ class _ServisFormScreenState extends State<ServisFormScreen> {
       Kewajiban? tagihanTertaut;
       final servis = widget.servis;
       if (servis != null) {
-        final semua = await widget.service.ambilPenyesuaian();
-        for (final p in semua) {
-          if (p.servisId == servis.id) {
-            penyesuaianTertaut = p;
-            break;
-          }
-        }
-        if (penyesuaianTertaut != null) {
-          for (final k in list) {
-            if (k.id == penyesuaianTertaut.kewajibanId) {
-              tagihanTertaut = k;
-              break;
-            }
-          }
-        }
+        final tautan = (await widget.service.ambilTautanServis())[servis.id];
+        penyesuaianTertaut = tautan?.penyesuaian;
+        tagihanTertaut = tautan?.kewajiban;
       }
       if (!mounted) return;
       setState(() {
@@ -242,19 +274,25 @@ class _ServisFormScreenState extends State<ServisFormScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: Text(_isEdit ? 'Edit Servis' : 'Catat Servis')),
-      body: SafeArea(
-        child: ContentWidth(
-          child: _loading
-              ? const LoadingView(message: 'Memuat Tagihan...')
-              : _loadError != null
-              ? ErrorRetry(
-                  message: 'Gagal memuat Tagihan.',
-                  details: _loadError,
-                  onRetry: _muatKewajiban,
-                )
-              : _buildForm(),
+    return PopScope(
+      canPop: !_adaPerubahan,
+      onPopInvokedWithResult: (didPop, result) {
+        if (!didPop) _konfirmasiBuang();
+      },
+      child: Scaffold(
+        appBar: AppBar(title: Text(_isEdit ? 'Edit Servis' : 'Catat Servis')),
+        body: SafeArea(
+          child: ContentWidth(
+            child: _loading
+                ? const LoadingView(message: 'Memuat Tagihan...')
+                : _loadError != null
+                ? ErrorRetry(
+                    message: 'Gagal memuat Tagihan.',
+                    details: _loadError,
+                    onRetry: _muatKewajiban,
+                  )
+                : _buildForm(),
+          ),
         ),
       ),
     );
@@ -361,9 +399,8 @@ class _ServisFormScreenState extends State<ServisFormScreen> {
             FilledButton(
               onPressed: _saving ? null : _simpan,
               child: _saving
-                  ? const SizedBox(
-                      height: 20,
-                      width: 20,
+                  ? const SizedBox.square(
+                      dimension: AppSpacing.lg,
                       child: CircularProgressIndicator(strokeWidth: 2),
                     )
                   : const Text('Simpan Servis'),

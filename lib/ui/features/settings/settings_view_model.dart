@@ -5,6 +5,7 @@ import '../../../domain/models/kewajiban.dart';
 import '../../../domain/models/pengaturan_pengingat.dart';
 import '../../../domain/models/perjanjian_sewa.dart';
 import '../../../domain/services/kassewa_service.dart';
+import '../../core/pesan_error.dart';
 
 class SettingsViewModel extends ChangeNotifier {
   SettingsViewModel({required KasSewaService service}) : _service = service;
@@ -42,7 +43,7 @@ class SettingsViewModel extends ChangeNotifier {
       };
       _pengaturan = await _service.ambilPengaturanPengingat();
     } catch (e) {
-      _loadError = _pesanRamah(e);
+      _loadError = pesanRamah(e);
     } finally {
       _loading = false;
       notifyListeners();
@@ -65,7 +66,7 @@ class SettingsViewModel extends ChangeNotifier {
       await muat(tampilkanLoading: false);
       return null;
     } catch (e) {
-      return _pesanRamah(e);
+      return pesanRamah(e);
     }
   }
 
@@ -81,7 +82,7 @@ class SettingsViewModel extends ChangeNotifier {
       await muat(tampilkanLoading: false);
       return null;
     } catch (e) {
-      return _pesanRamah(e);
+      return pesanRamah(e);
     }
   }
 
@@ -95,7 +96,7 @@ class SettingsViewModel extends ChangeNotifier {
       await muat(tampilkanLoading: false);
       return null;
     } catch (e) {
-      return _pesanRamah(e);
+      return pesanRamah(e);
     }
   }
 
@@ -110,21 +111,7 @@ class SettingsViewModel extends ChangeNotifier {
       notifyListeners();
       return null;
     } catch (e) {
-      return _pesanRamah(e);
+      return pesanRamah(e);
     }
-  }
-
-  static String _pesanRamah(Object error) {
-    if (error is ArgumentError) {
-      final message = error.message;
-      if (message != null && message.toString().trim().isNotEmpty) {
-        return message.toString();
-      }
-      return 'Data tidak valid.';
-    }
-    if (error is StateError) {
-      return error.message;
-    }
-    return 'Gagal memproses permintaan. Coba lagi.';
   }
 }

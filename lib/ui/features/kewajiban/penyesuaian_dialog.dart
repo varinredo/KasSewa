@@ -35,12 +35,14 @@ class PenyesuaianDialog extends StatefulWidget {
     super.key,
     required this.kewajiban,
     required this.onSimpan,
+    required this.hariIni,
     this.penyesuaian,
     this.fotoGateway,
   });
 
   final Kewajiban kewajiban;
   final Penyesuaian? penyesuaian;
+  final DateTime hariIni;
   final Future<void> Function(PenyesuaianDraft draft) onSimpan;
   final FotoBuktiGateway? fotoGateway;
 
@@ -79,18 +81,13 @@ class _PenyesuaianDialogState extends State<PenyesuaianDialog> {
     super.initState();
     final awal = widget.penyesuaian;
     _tipe = awal?.tipe ?? TipePenyesuaian.potongan;
-    _tanggal = awal?.tanggalPenyesuaian ?? _hariIni();
+    _tanggal = awal?.tanggalPenyesuaian ?? tanggalSaja(widget.hariIni);
     _fotos = List.of(awal?.buktiFoto ?? const <String>[]);
     _nominalController = TextEditingController(
       text: awal == null ? '' : formatRibuan(awal.nominal),
     );
     _alasanController = TextEditingController(text: awal?.alasan ?? '');
     _catatanController = TextEditingController(text: awal?.catatan ?? '');
-  }
-
-  static DateTime _hariIni() {
-    final now = DateTime.now();
-    return DateTime(now.year, now.month, now.day);
   }
 
   @override

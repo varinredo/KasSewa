@@ -6,6 +6,7 @@ import 'package:kassewa/domain/services/kassewa_service.dart';
 import 'package:kassewa/ui/core/app_theme.dart';
 import 'package:kassewa/ui/core/widgets/foto_bukti_field.dart';
 import 'package:kassewa/ui/core/widgets/money_field.dart';
+import 'package:kassewa/ui/features/servis/servis_form_screen.dart';
 import 'package:kassewa/ui/features/servis/servis_screen.dart';
 
 import '../helpers/fakes.dart';
@@ -96,6 +97,44 @@ void main() {
 
     final foto = tester.widget<FotoBuktiField>(find.byType(FotoBuktiField));
     expect(foto.maxFotos, 3);
+  });
+
+  testWidgets('back dengan isian berubah meminta konfirmasi buang', (
+    tester,
+  ) async {
+    final service = await buatService();
+    await bukaForm(tester, service);
+
+    await tester.enterText(find.byType(TextFormField).first, 'Ganti oli');
+    await tester.pump();
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    expect(find.text('Buang pengisian?'), findsOneWidget);
+    expect(find.text('Data belum tersimpan.'), findsOneWidget);
+
+    await tester.tap(find.widgetWithText(TextButton, 'Batal'));
+    await tester.pumpAndSettle();
+    expect(find.byType(ServisFormScreen), findsOneWidget);
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Buang'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(ServisFormScreen), findsNothing);
+    expect(await service.ambilRiwayatServis(), isEmpty);
+  });
+
+  testWidgets('back tanpa perubahan langsung keluar', (tester) async {
+    final service = await buatService();
+    await bukaForm(tester, service);
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+
+    expect(find.text('Buang pengisian?'), findsNothing);
+    expect(find.byType(ServisFormScreen), findsNothing);
   });
 
   testWidgets('memilih Tagihan Lunas meminta konfirmasi lalu menyimpan', (

@@ -80,8 +80,9 @@ class _SetupScreenState extends State<SetupScreen> {
       final status = await _izin.minta();
       if (!mounted) return;
       if (status != StatusIzinNotifikasi.diizinkan) {
+        // SCR-03: izin ditolak tetap menyelesaikan alur dengan pengingat
+        // nonaktif, tanpa meminta pengguna menekan `Mulai` dua kali.
         _vm.catatIzinDitolak();
-        return;
       }
     }
 
@@ -259,7 +260,7 @@ class _SetupScreenState extends State<SetupScreen> {
         if (mulai != null && akhir != null) ...[
           const SizedBox(height: AppSpacing.sm),
           Text(
-            '7 hari pertama: ${_rentangTanggal(mulai, akhir)}',
+            '7 hari pertama: ${formatRentangTanggal(mulai, akhir)}',
             style: theme.textTheme.bodyMedium?.copyWith(
               color: theme.colorScheme.onSurfaceVariant,
             ),
@@ -325,9 +326,8 @@ class _SetupScreenState extends State<SetupScreen> {
             child: FilledButton(
               onPressed: _vm.saving ? null : (terakhir ? _mulai : _lanjut),
               child: _vm.saving
-                  ? const SizedBox(
-                      height: 20,
-                      width: 20,
+                  ? const SizedBox.square(
+                      dimension: AppSpacing.lg,
                       child: CircularProgressIndicator(strokeWidth: 2),
                     )
                   : Text(terakhir ? 'Mulai' : 'Lanjut'),
@@ -372,11 +372,4 @@ class _ProgressDots extends StatelessWidget {
       ),
     );
   }
-}
-
-String _rentangTanggal(DateTime mulai, DateTime selesai) {
-  if (mulai.year == selesai.year && mulai.month == selesai.month) {
-    return '${mulai.day}–${formatTanggal(selesai)}';
-  }
-  return '${formatTanggal(mulai)} – ${formatTanggal(selesai)}';
 }

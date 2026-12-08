@@ -10,6 +10,7 @@ import '../../../domain/services/kassewa_service.dart';
 
 import '../../core/app_info.dart';
 import '../../core/formatters.dart';
+import '../../core/pesan_error.dart';
 import '../../core/tokens.dart';
 import '../../core/widgets/confirm_dialog.dart';
 import '../../core/widgets/error_retry.dart';
@@ -226,7 +227,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(_pesanRamah(e))));
+          .showSnackBar(SnackBar(content: Text(pesanRamah(e))));
     }
   }
 
@@ -255,25 +256,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(_pesanRamah(e))));
+          .showSnackBar(SnackBar(content: Text(pesanRamah(e))));
     }
-  }
-
-  static String _pesanRamah(Object error) {
-    if (error is ArgumentError) {
-      final message = error.message;
-      if (message != null && message.toString().trim().isNotEmpty) {
-        return message.toString();
-      }
-      return 'Data tidak valid.';
-    }
-    if (error is StateError) {
-      return error.message;
-    }
-    if (error is FormatException) {
-      return 'File backup tidak valid.';
-    }
-    return 'Gagal memproses permintaan. Coba lagi.';
   }
 
   @override
@@ -358,7 +342,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     return SectionCard(
       title: 'Sewa',
       child: perjanjian == null
-          ? const Text('Belum ada Perjanjian Sewa.')
+          ? const Text('Belum ada Sewa.')
           : _buildIsiPerjanjian(perjanjian),
     );
   }
@@ -388,7 +372,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           _baris('Berakhir', formatTanggal(perjanjian.tanggalBerakhir!)),
         _baris(
           'Tarif',
-          '${formatRupiah(perjanjian.tarifPerPeriode)} / Periode Sewa',
+          '${formatRupiah(perjanjian.tarifPerPeriode)} / Periode',
           amount: true,
         ),
         const SizedBox(height: AppSpacing.lg),

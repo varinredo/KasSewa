@@ -340,12 +340,12 @@ void main() {
 
     await tester.tap(find.text('Detail'));
     await tester.pumpAndSettle();
-    expect(find.text('Gagal memuat nama Kewajiban.'), findsOneWidget);
+    expect(find.text('Gagal memuat nama Tagihan.'), findsOneWidget);
 
     repo.gagal = false;
     await tester.tap(find.text('Coba lagi'));
     await tester.pumpAndSettle();
-    expect(find.text('Gagal memuat nama Kewajiban.'), findsNothing);
+    expect(find.text('Gagal memuat nama Tagihan.'), findsNothing);
     expect(find.text('Periode 1'), findsOneWidget);
   });
 }

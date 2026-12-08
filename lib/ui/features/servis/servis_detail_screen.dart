@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:material_ui/material_ui.dart';
 
 import '../../../domain/models/catatan_servis.dart';
@@ -12,6 +10,7 @@ import '../../core/foto_bukti_gateway.dart';
 import '../../core/tokens.dart';
 import '../../core/widgets/confirm_dialog.dart';
 import '../../core/widgets/error_retry.dart';
+import '../../core/widgets/foto_thumbnail.dart';
 import '../../core/widgets/loading_view.dart';
 import '../../core/widgets/money_text.dart';
 import '../../core/widgets/section_card.dart';
@@ -64,34 +63,18 @@ class _ServisDetailScreenState extends State<ServisDetailScreen> {
     try {
       final dashboard = await widget.service.lihatDashboard();
       final riwayat = await widget.service.ambilRiwayatServis();
-      final penyesuaian = await widget.service.ambilPenyesuaian();
-      final kewajiban = await widget.service.ambilKewajiban();
+      final tautan = await widget.service.ambilTautanServis();
 
       final servis = riwayat.firstWhere(
         (s) => s.id == widget.servis.id,
         orElse: () => _servis,
       );
-      Penyesuaian? terkait;
-      for (final p in penyesuaian) {
-        if (p.servisId == servis.id) {
-          terkait = p;
-          break;
-        }
-      }
-      Kewajiban? tagihan;
-      if (terkait != null) {
-        for (final k in kewajiban) {
-          if (k.id == terkait.kewajibanId) {
-            tagihan = k;
-            break;
-          }
-        }
-      }
+      final terkait = tautan[servis.id];
       if (!mounted) return;
       setState(() {
         _servis = servis;
-        _penyesuaian = terkait;
-        _kewajiban = tagihan;
+        _penyesuaian = terkait?.penyesuaian;
+        _kewajiban = terkait?.kewajiban;
         _readOnly = dashboard is DashboardNonaktif;
         _loadError = null;
       });
@@ -174,6 +157,9 @@ class _ServisDetailScreenState extends State<ServisDetailScreen> {
         const SizedBox(height: AppSpacing.xs),
         Text(
           '${formatTanggal(servis.tanggalServis)} · ${formatRupiah(servis.biaya)}',
+          style: AppTypography.tabularFigures(
+            theme.textTheme.bodyMedium ?? const TextStyle(),
+          ),
         ),
         if (_aksiError != null) ...[
           const SizedBox(height: AppSpacing.sm),
@@ -199,7 +185,7 @@ class _ServisDetailScreenState extends State<ServisDetailScreen> {
             runSpacing: AppSpacing.sm,
             children: [
               for (var i = 0; i < servis.buktiFoto.length; i++)
-                _FotoThumbnail(path: servis.buktiFoto[i], nomor: i + 1),
+                FotoThumbnail(path: servis.buktiFoto[i], nomor: i + 1),
             ],
           ),
         ],
@@ -248,43 +234,6 @@ class _ServisDetailScreenState extends State<ServisDetailScreen> {
           ),
         ],
       ],
-    );
-  }
-}
-
-class _FotoThumbnail extends StatelessWidget {
-  const _FotoThumbnail({required this.path, required this.nomor});
-
-  static const double _ukuran = 64;
-
-  final String path;
-  final int nomor;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Semantics(
-      label: 'Foto bukti $nomor',
-      image: true,
-      child: ExcludeSemantics(
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(AppRadius.control),
-          child: SizedBox.square(
-            dimension: _ukuran,
-            child: Image.file(
-              File(path),
-              fit: BoxFit.cover,
-              errorBuilder: (context, error, stackTrace) => ColoredBox(
-                color: scheme.surfaceContainerHighest,
-                child: Icon(
-                  Icons.broken_image_outlined,
-                  color: scheme.onSurfaceVariant,
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
     );
   }
 }

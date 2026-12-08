@@ -9,6 +9,7 @@ import 'package:kassewa/ui/core/widgets/filter_chip.dart' as ui;
 import 'package:kassewa/ui/core/widgets/foto_bukti_field.dart';
 import 'package:kassewa/ui/core/widgets/money_field.dart';
 import 'package:kassewa/ui/core/widgets/money_text.dart';
+import 'package:kassewa/ui/core/widgets/progress_ring.dart';
 import 'package:kassewa/ui/core/widgets/status_chip.dart';
 import 'package:kassewa/ui/features/kewajiban/kewajiban_list_screen.dart';
 import 'package:kassewa/ui/features/kewajiban/penyesuaian_dialog.dart';
@@ -228,6 +229,10 @@ void main() {
     expect(moneyText(50000), findsOneWidget);
     expect(find.byTooltip('Edit Penyesuaian'), findsOneWidget);
     expect(find.byTooltip('Hapus Penyesuaian'), findsOneWidget);
+    // DESIGN §4.1: ProgressRing ada di detail Tagihan.
+    final ring = tester.widget<ProgressRing>(find.byType(ProgressRing));
+    expect(ring.terbayar, 0);
+    expect(ring.total, 550000);
 
     await tester.tap(find.text('Tutup').first);
     await tester.pumpAndSettle();

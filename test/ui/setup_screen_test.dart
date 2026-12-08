@@ -194,12 +194,7 @@ void main() {
         find.byType(SwitchListTile),
       );
       expect(switchTile.value, isFalse);
-      expect(await repo.ambilPerjanjianAktif(), isNull);
-      expect(selesai, isFalse);
-
-      await tester.tap(find.widgetWithText(FilledButton, 'Mulai'));
-      await tester.pumpAndSettle();
-
+      // SCR-03: satu tap tetap menyelesaikan alur.
       expect(selesai, isTrue);
       expect(await repo.ambilPerjanjianAktif(), isNotNull);
       expect((await repo.ambilPengaturanPengingat())?.aktif, isFalse);

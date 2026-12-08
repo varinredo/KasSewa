@@ -375,9 +375,7 @@ class _PembayaranListScreenState extends State<PembayaranListScreen> {
 
   String _labelKewajiban(String id) {
     final kewajiban = _kewajibanById[id];
-    return kewajiban == null
-        ? 'Kewajiban'
-        : 'Periode ${kewajiban.nomorPeriode}';
+    return kewajiban == null ? 'Tagihan' : 'Periode ${kewajiban.nomorPeriode}';
   }
 
   Widget _buildRincian(Pembayaran p, TextStyle barisStyle) {
@@ -405,7 +403,7 @@ class _PembayaranListScreenState extends State<PembayaranListScreen> {
           const SizedBox(height: AppSpacing.xs),
           if (_gagalMemuatKewajiban) ...[
             Text(
-              'Gagal memuat nama Kewajiban.',
+              'Gagal memuat nama Tagihan.',
               style: theme.textTheme.bodyMedium?.copyWith(
                 color: theme.colorScheme.error,
               ),

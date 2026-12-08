@@ -164,7 +164,7 @@ class _UbahTarifDialogState extends State<UbahTarifDialog> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(
-                'Tarif saat ini ${formatRupiah(widget.perjanjian.tarifPerPeriode)} per Periode Sewa.',
+                'Tarif saat ini ${formatRupiah(widget.perjanjian.tarifPerPeriode)} per Periode.',
                 style: theme.textTheme.bodyMedium?.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
                 ),
@@ -173,7 +173,7 @@ class _UbahTarifDialogState extends State<UbahTarifDialog> {
               MoneyField(
                 controller: _tarifController,
                 label: 'Tarif baru',
-                helperText: 'Berlaku untuk Periode Sewa mulai tanggal dipilih.',
+                helperText: 'Berlaku untuk Periode mulai tanggal dipilih.',
                 enabled: !_menyimpan,
                 onChanged: (_) => setState(() {}),
               ),
@@ -233,9 +233,8 @@ class _UbahTarifDialogState extends State<UbahTarifDialog> {
         FilledButton(
           onPressed: _menyimpan ? null : _simpan,
           child: _menyimpan
-              ? const SizedBox(
-                  height: 20,
-                  width: 20,
+              ? const SizedBox.square(
+                  dimension: AppSpacing.lg,
                   child: CircularProgressIndicator(strokeWidth: 2),
                 )
               : const Text('Simpan'),
