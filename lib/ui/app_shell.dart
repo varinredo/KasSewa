@@ -94,22 +94,29 @@ class _AppShellState extends State<AppShell> {
     _muatTunggakan();
   }
 
+  void _muatUlangSemuaTab() {
+    setState(() => _reloadEpoch += 1);
+    _muatTunggakan();
+  }
+
   Widget _buildTab() {
     return switch (_tab) {
       AppTab.beranda => HomeScreen(
         service: widget.service,
         onPilihTab: _pilihTab,
+        izinNotifikasi: widget.izinNotifikasi,
       ),
       AppTab.tagihan => KewajibanListScreen(
         service: widget.service,
         fokusKewajibanId: _fokusKewajibanId,
       ),
       AppTab.pembayaran => PembayaranListScreen(service: widget.service),
-      AppTab.servis => const ServisScreen(),
+      AppTab.servis => ServisScreen(service: widget.service),
       AppTab.pengaturan => SettingsScreen(
         service: widget.service,
         gateway: widget.gateway,
         izinNotifikasi: widget.izinNotifikasi,
+        onDataImported: _muatUlangSemuaTab,
       ),
     };
   }

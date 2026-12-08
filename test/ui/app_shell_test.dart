@@ -134,7 +134,7 @@ void main() {
     );
   });
 
-  testWidgets('tab Servis menampilkan empty state sementara tanpa FAB', (
+  testWidgets('tab Servis menampilkan daftar dengan FAB Catat Servis', (
     tester,
   ) async {
     await pumpApp(tester, await buatService());
@@ -143,7 +143,8 @@ void main() {
 
     expect(find.widgetWithText(AppBar, 'Servis'), findsOneWidget);
     expect(find.text('Belum ada Servis'), findsOneWidget);
-    expect(find.byType(FloatingActionButton), findsNothing);
+    expect(find.byType(FloatingActionButton), findsOneWidget);
+    expect(find.byTooltip('Catat Servis'), findsOneWidget);
   });
 
   testWidgets('AppBar root mengikuti NAV-06', (tester) async {

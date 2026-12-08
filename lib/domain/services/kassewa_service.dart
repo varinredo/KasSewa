@@ -1463,27 +1463,26 @@ class KasSewaService {
       backup['dieksporPada'] =
           '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
     }
-    if (backup['versi'] == null) {
-      backup['versi'] = 1;
-    }
+    backup['versi'] = BackupData.versiTerbaru;
     return backup;
   }
 
   Future<void> imporBackup(BackupData backup) async {
-    // Validate payload before replacing (fail-safe).
-    final perjanjian = backup.perjanjianAktif;
-    final kewajiban = backup.kewajiban;
-    final pembayaran = backup.pembayaran;
-    final penyesuaian = backup.penyesuaian;
-    final bukti = backup.buktiFoto;
+    // Validasi versi + payload sebelum replace-all (fail-safe).
+    final payload = backup.migrasikan();
+    final perjanjian = payload.perjanjianAktif;
+    final kewajiban = payload.kewajiban;
+    final pembayaran = payload.pembayaran;
+    final penyesuaian = payload.penyesuaian;
+    final bukti = payload.buktiFoto;
     if (perjanjian == null &&
         kewajiban.isEmpty &&
         pembayaran.isEmpty &&
         penyesuaian.isEmpty &&
         bukti.isEmpty) {
-      // allow empty restore? still proceed
+      // Backup kosong tetap sah: replace-all menjadi data kosong.
     }
-    await _repository.gantiSemuaData(backup);
+    await _repository.gantiSemuaData(payload);
     await sinkronkanPengingat();
   }
 }

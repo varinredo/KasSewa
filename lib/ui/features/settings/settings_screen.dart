@@ -19,6 +19,7 @@ import '../../core/widgets/section_card.dart';
 import '../../core/widgets/success_snack_bar.dart';
 import '../../core/widgets/time_field.dart';
 import 'edit_sewa_dialog.dart';
+import 'import_backup_dialog.dart';
 import 'settings_view_model.dart';
 import 'ubah_tarif_dialog.dart';
 
@@ -28,11 +29,15 @@ class SettingsScreen extends StatefulWidget {
     required this.service,
     this.gateway,
     this.izinNotifikasi,
+    this.onDataImported,
   });
 
   final KasSewaService service;
   final BackupFileGateway? gateway;
   final IzinNotifikasiGateway? izinNotifikasi;
+
+  /// Dipanggil setelah replace-all sukses agar seluruh tab dimuat ulang.
+  final VoidCallback? onDataImported;
 
   BackupFileGateway get _gateway => gateway ?? const _NoopBackupFileGateway();
 
@@ -217,18 +222,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       final backup = await widget.service.eksporBackup();
       await widget._gateway.simpanBackup(backup);
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Row(
-            children: [
-              const ExcludeSemantics(child: Icon(Icons.check_circle_outline)),
-              const SizedBox(width: AppSpacing.sm),
-              Text('Backup diekspor: ${backup.versi}'),
-            ],
-          ),
-          duration: AppMotion.snackBar,
-        ),
-      );
+      SuccessSnackBar.show(context, 'Backup tersimpan.');
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context)
@@ -241,67 +235,23 @@ class _SettingsScreenState extends State<SettingsScreen> {
       final picked = await widget._gateway.pilihFileBackup();
       if (picked == null) return;
       final trimmed = picked.trim();
-      String content;
+      final String content;
       if (trimmed.startsWith('{') || trimmed.startsWith('[')) {
         content = picked;
       } else {
         content = await File(picked).readAsString();
       }
-      BackupData backup;
-      try {
-        backup = BackupData.fromJsonString(content);
-      } catch (_) {
-        throw const FormatException('File backup tidak valid.');
-      }
+      final backup = BackupData.fromJsonString(content);
       if (!mounted) return;
-      final confirmed = await showDialog<bool>(
-        context: context,
-        builder: (ctx) => AlertDialog(
-          title: const Text('Impor Backup'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('Versi: ${backup.versi}'),
-              Text('Kewajiban: ${backup.kewajiban.length}'),
-              Text('Pembayaran: ${backup.pembayaran.length}'),
-              Text('Penyesuaian: ${backup.penyesuaian.length}'),
-              Text('Bukti foto: ${backup.buktiFoto.length}'),
-              const SizedBox(height: AppSpacing.sm),
-              const Text('Seluruh data saat ini akan diganti.'),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(ctx).pop(false),
-              child: const Text('Batal'),
-            ),
-            FilledButton(
-              style: FilledButton.styleFrom(
-                backgroundColor: Theme.of(context).colorScheme.error,
-              ),
-              onPressed: () => Navigator.of(ctx).pop(true),
-              child: const Text('Impor'),
-            ),
-          ],
-        ),
-      );
-      if (confirmed != true || !mounted) return;
+
+      final confirmed = await ImportBackupDialog.show(context, backup: backup);
+      if (!confirmed || !mounted) return;
+
       await widget.service.imporBackup(backup);
       await _vm.muat(tampilkanLoading: false);
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Row(
-            children: [
-              const ExcludeSemantics(child: Icon(Icons.check_circle_outline)),
-              const SizedBox(width: AppSpacing.sm),
-              Text('Backup berhasil diimpor: ${backup.versi}'),
-            ],
-          ),
-          duration: AppMotion.snackBar,
-        ),
-      );
+      SuccessSnackBar.show(context, 'Backup versi ${backup.versi} dipulihkan.');
+      widget.onDataImported?.call();
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context)

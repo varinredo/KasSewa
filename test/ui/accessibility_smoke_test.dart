@@ -49,7 +49,7 @@ void main() {
     await tester.pumpAndSettle();
 
     final button = tester.getSize(
-      find.widgetWithText(FilledButton, 'Buat Perjanjian Sewa'),
+      find.widgetWithText(FilledButton, 'Buat Sewa'),
     );
     expect(button.width, greaterThanOrEqualTo(48));
     expect(button.height, greaterThanOrEqualTo(48));
