@@ -4,7 +4,7 @@ import 'package:kassewa/domain/services/kassewa_service.dart';
 import '../helpers/fakes.dart';
 
 void main() {
-  group('Issue 07 - siklus hidup perjanjian & perubahan tarif', () {
+  group('siklus hidup Perjanjian Sewa & perubahan tarif', () {
     test(
       'nonaktif menghentikan generate periode setelah tanggal berakhir',
       () async {
@@ -40,6 +40,63 @@ void main() {
       );
       final ks = await service.ambilKewajiban(perjanjianId: p.id);
       expect(ks, isNotEmpty);
+    });
+
+    test('nonaktif menolak tanggal berakhir sebelum tanggal mulai', () async {
+      final service = KasSewaService(
+        repository: InMemoryKasSewaRepository(),
+        clock: FakeClock(DateTime(2026, 1, 15)),
+      );
+      await service.buatPerjanjianSewa(
+        tanggalMulai: DateTime(2026, 1, 10),
+        tarifPerPeriode: 600000,
+      );
+
+      expect(
+        () => service.nonaktifkanPerjanjianSewa(
+          tanggalBerakhir: DateTime(2026, 1, 9),
+        ),
+        throwsArgumentError,
+      );
+    });
+
+    test('nonaktif menolak tanggal berakhir setelah hari ini', () async {
+      final service = KasSewaService(
+        repository: InMemoryKasSewaRepository(),
+        clock: FakeClock(DateTime(2026, 1, 15)),
+      );
+      await service.buatPerjanjianSewa(
+        tanggalMulai: DateTime(2026, 1, 1),
+        tarifPerPeriode: 600000,
+      );
+
+      expect(
+        () => service.nonaktifkanPerjanjianSewa(
+          tanggalBerakhir: DateTime(2026, 1, 16),
+        ),
+        throwsArgumentError,
+      );
+    });
+
+    test('nonaktif mempertahankan Periode yang sudah ada', () async {
+      final service = KasSewaService(
+        repository: InMemoryKasSewaRepository(),
+        clock: FakeClock(DateTime(2026, 1, 15)),
+      );
+      final p = await service.buatPerjanjianSewa(
+        tanggalMulai: DateTime(2026, 1, 1),
+        tarifPerPeriode: 600000,
+      );
+      final sebelum = await service.ambilKewajiban(perjanjianId: p.id);
+      expect(sebelum, hasLength(3));
+
+      await service.nonaktifkanPerjanjianSewa(
+        tanggalBerakhir: DateTime(2026, 1, 10),
+      );
+
+      final sesudah = await service.ambilKewajiban(perjanjianId: p.id);
+      expect(sesudah, hasLength(3));
+      expect(sesudah.map((k) => k.nomorPeriode), containsAll(<int>[1, 2, 3]));
     });
 
     test('perubahan tarif ke depan menjaga snapshot lama', () async {

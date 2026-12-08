@@ -7,7 +7,7 @@ Aplikasi Flutter offline untuk mencatat **Perjanjian Sewa**, **Kewajiban**, **Pe
 - `AGENTS.md` — aturan kerja agent, seam domain, dan guardrail.
 - `GLOSSARY.md` — kosakata domain kanonik.
 - `docs/canonical-api.md` — nama API/model/repository/service yang boleh dipakai.
-- `docs/ui-ux-design.md` — arah UI/UX, token, komponen, dan state layar.
+- `DESIGN.md` — design system target: prinsip, token, komponen, navigasi, state layar, dan aksesibilitas.
 - `docs/agents/issue-tracker.md` — format spec/ticket di `.scratch/`.
 - `docs/adr/` — keputusan arsitektur.
 
@@ -22,14 +22,10 @@ git config core.hooksPath .githooks
 
 ```sh
 dart format .
-sh scripts/check_no_speculative_aliases.sh
-sh scripts/check_issue_canonical_api.sh
-sh scripts/check_ui_imports.sh
-flutter analyze
-flutter test
+sh scripts/check.sh
 ```
 
-Pre-commit menjalankan urutan yang sama; CI tetap menjadi gate utama.
+Pre-commit menjalankan `sh scripts/check.sh --fast` (tanpa test); CI tetap menjadi gate utama.
 
 ## Menjalankan
 

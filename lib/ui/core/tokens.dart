@@ -15,6 +15,7 @@ abstract final class AppRadius {
   static const double button = 12;
   static const double input = 12;
   static const double chip = 999;
+  static const double control = 4;
 }
 
 abstract final class AppMotion {
@@ -22,6 +23,11 @@ abstract final class AppMotion {
   static const Duration expand = Duration(milliseconds: 220);
   static const Duration snackBar = Duration(seconds: 3);
   static const Curve expandCurve = Curves.easeOutCubic;
+
+  /// MOT-04/A11Y-10: semua durasi menjadi nol saat reduce motion aktif.
+  static Duration hormati(BuildContext context, Duration duration) {
+    return MediaQuery.disableAnimationsOf(context) ? Duration.zero : duration;
+  }
 }
 
 abstract final class AppTypography {

@@ -8,12 +8,12 @@
 
 ## Acceptance criteria
 
-- [ ] Pengguna bisa membuat Penyesuaian tipe Potongan dan Biaya Tambahan pada Kewajiban dengan nominal, alasan, dan tanggal/catatan.
-- [ ] Total tagihan Kewajiban = nominal dasar - total Potongan + total Biaya Tambahan; nominal dasar tetap terlihat.
-- [ ] Status/sisa Kewajiban dihitung ulang setelah tambah/edit/hapus Penyesuaian.
-- [ ] Periode dibebaskan dapat dicatat (total tagihan 0) dengan catatan alasan, dan tampil jelas di UI.
-- [ ] Pengguna bisa mengedit/hapus Penyesuaian dan hasil perhitungan kembali benar.
-- [ ] Tes domain mencakup potongan, biaya tambahan, kombinasi keduanya, periode nol/dibebaskan, dan recalculation.
+- [x] Pengguna bisa membuat Penyesuaian tipe Potongan dan Biaya Tambahan pada Kewajiban dengan nominal, alasan, dan tanggal/catatan.
+- [x] Total tagihan Kewajiban = nominal dasar - total Potongan + total Biaya Tambahan; nominal dasar tetap terlihat.
+- [x] Status/sisa Kewajiban dihitung ulang setelah tambah/edit/hapus Penyesuaian.
+- [x] Periode dibebaskan dapat dicatat (total tagihan 0) dengan catatan alasan, dan tampil jelas di UI.
+- [x] Pengguna bisa mengedit/hapus Penyesuaian dan hasil perhitungan kembali benar.
+- [x] Tes domain mencakup potongan, biaya tambahan, kombinasi keduanya, periode nol/dibebaskan, dan recalculation.
 
 ## Canonical API
 - Model: `Penyesuaian` (`lib/domain/models/penyesuaian.dart`).

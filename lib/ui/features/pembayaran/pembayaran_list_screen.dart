@@ -9,7 +9,9 @@ import '../../core/widgets/confirm_dialog.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/error_retry.dart';
 import '../../core/widgets/loading_view.dart';
+import '../../core/widgets/money_text.dart';
 import '../../core/widgets/section_card.dart';
+import '../../core/widgets/success_snack_bar.dart';
 import '../payment/payment_screen.dart';
 
 class PembayaranListScreen extends StatefulWidget {
@@ -30,6 +32,9 @@ class _PembayaranListScreenState extends State<PembayaranListScreen> {
   bool _sedangMemuatKewajiban = false;
   bool _gagalMemuatKewajiban = false;
   String? _error;
+
+  int get _totalPembayaran =>
+      _items.fold<int>(0, (total, pembayaran) => total + pembayaran.nominal);
 
   @override
   void initState() {
@@ -118,7 +123,7 @@ class _PembayaranListScreenState extends State<PembayaranListScreen> {
       context,
       title: 'Hapus Pembayaran?',
       message:
-          'Pembayaran ${formatTanggal(p.tanggalBayar)} sebesar ${formatRupiah(p.nominal)} beserta alokasinya akan dihapus. Tindakan ini tidak dapat dibatalkan.',
+          'Pembayaran ${formatTanggal(p.tanggalBayar)} sebesar ${formatRupiah(p.nominal)} beserta rinciannya akan dihapus. Tindakan ini tidak dapat dibatalkan.',
       confirmLabel: 'Hapus',
       destructive: true,
     );
@@ -128,13 +133,15 @@ class _PembayaranListScreenState extends State<PembayaranListScreen> {
       await widget.service.hapusPembayaran(id: p.id);
       _expanded.remove(p.id);
       _memproses.remove(p.id);
-      if (await _muat()) _snackBarSukses('Pembayaran dihapus');
+      if (await _muat() && mounted) {
+        SuccessSnackBar.show(context, 'Pembayaran dihapus.');
+      }
     } catch (_) {
       if (mounted) _snackBarPesan('Gagal menghapus Pembayaran.');
     }
   }
 
-  Future<void> _alokasikanSisa(Pembayaran p) async {
+  Future<void> _bagikanSisa(Pembayaran p) async {
     if (_memproses.contains(p.id)) return;
     setState(() => _memproses.add(p.id));
     try {
@@ -146,49 +153,30 @@ class _PembayaranListScreenState extends State<PembayaranListScreen> {
       final termuat = await _muatDanLabelTerbuka();
       if (!mounted) return;
       if (sisaAkhir >= sisaAwal) {
-        _snackBarPesan('Tidak ada Kewajiban terbuka untuk dialokasikan.');
+        _snackBarPesan('Tidak ada Tagihan terbuka.');
       } else if (termuat) {
-        _snackBarSukses(
-          sisaAkhir == 0
-              ? 'Sisa Pembayaran berhasil dialokasikan'
-              : 'Sebagian sisa Pembayaran berhasil dialokasikan',
-        );
+        SuccessSnackBar.show(context, 'Sisa berhasil dibagikan.');
       }
     } catch (_) {
       if (mounted) {
-        _snackBarPesan('Gagal mengalokasikan sisa Pembayaran.');
+        _snackBarPesan('Gagal membagikan sisa Pembayaran.');
       }
     } finally {
       if (mounted) setState(() => _memproses.remove(p.id));
     }
   }
 
-  void _snackBarSukses(String message) {
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Row(
-          children: [
-            const ExcludeSemantics(child: Icon(Icons.check_circle_outline)),
-            const SizedBox(width: AppSpacing.sm),
-            Text(message),
-          ],
-        ),
-        duration: AppMotion.snackBar,
-      ),
-    );
-  }
-
   void _snackBarPesan(String message) {
     if (!mounted) return;
     ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(message)));
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Riwayat Pembayaran')),
+      appBar: AppBar(title: const Text('Pembayaran')),
       body: SafeArea(child: _buildBody()),
       floatingActionButton: FloatingActionButton(
         tooltip: 'Catat Pembayaran',
@@ -222,8 +210,29 @@ class _PembayaranListScreenState extends State<PembayaranListScreen> {
     return RefreshIndicator(
       onRefresh: _muatDanLabelTerbuka,
       child: ListView.builder(
-        itemCount: _items.length,
-        itemBuilder: (context, i) => _buildCard(_items[i]),
+        itemCount: _items.length + 1,
+        itemBuilder: (context, i) =>
+            i == 0 ? _buildTotalHeader() : _buildCard(_items[i - 1]),
+      ),
+    );
+  }
+
+  Widget _buildTotalHeader() {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.lg,
+        AppSpacing.md,
+        AppSpacing.lg,
+        AppSpacing.sm,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Total dibayar', style: theme.textTheme.labelSmall),
+          const SizedBox(height: AppSpacing.xs),
+          MoneyText(_totalPembayaran, hero: true),
+        ],
       ),
     );
   }
@@ -231,7 +240,7 @@ class _PembayaranListScreenState extends State<PembayaranListScreen> {
   Widget _buildCard(Pembayaran p) {
     final theme = Theme.of(context);
     final nominalStyle = AppTypography.tabularFigures(
-      theme.textTheme.headlineMedium ?? const TextStyle(),
+      theme.textTheme.titleMedium ?? const TextStyle(),
     );
     final barisStyle = AppTypography.tabularFigures(
       theme.textTheme.bodyMedium ?? const TextStyle(),
@@ -247,47 +256,54 @@ class _PembayaranListScreenState extends State<PembayaranListScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            InkWell(
-              onTap: () => _toggleExpanded(p),
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(minHeight: 48),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    Expanded(
-                      child: Text(
+            Semantics(
+              button: true,
+              expanded: expanded,
+              label: 'Detail Pembayaran ${formatTanggal(p.tanggalBayar)}',
+              child: InkWell(
+                onTap: () => _toggleExpanded(p),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 48),
+                  child: Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: AppSpacing.sm,
+                    runSpacing: AppSpacing.xs,
+                    children: [
+                      Text(
                         formatTanggal(p.tanggalBayar),
                         style: theme.textTheme.titleMedium,
                       ),
-                    ),
-                    const SizedBox(width: AppSpacing.sm),
-                    Flexible(
-                      child: Text(
+                      Text(
                         formatRupiah(p.nominal),
                         style: nominalStyle,
                         textAlign: TextAlign.end,
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),
             const SizedBox(height: AppSpacing.xs),
-            Text(
-              'Teralokasi: ${formatRupiah(p.totalDialokasikan)}',
-              style: barisStyle,
-            ),
-            Text(
-              'Sisa: ${formatRupiah(p.sisaBelumDialokasikan)}',
-              style: barisStyle,
-            ),
+            _barisNilai('Teralokasi', p.totalDialokasikan, barisStyle),
+            _barisNilai('Sisa', p.sisaBelumDialokasikan, barisStyle),
             if (p.catatan != null && p.catatan!.isNotEmpty) ...[
-              const SizedBox(height: AppSpacing.xs),
-              Text('Catatan: ${p.catatan}'),
+              const SizedBox(height: AppSpacing.sm),
+              Text(
+                'Catatan: ${p.catatan}',
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+                maxLines: expanded ? null : 2,
+                overflow: expanded
+                    ? TextOverflow.visible
+                    : TextOverflow.ellipsis,
+              ),
             ],
-            const SizedBox(height: AppSpacing.xs),
+            const SizedBox(height: AppSpacing.sm),
             Wrap(
               alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
               spacing: AppSpacing.sm,
               runSpacing: AppSpacing.xs,
               children: [
@@ -313,13 +329,19 @@ class _PembayaranListScreenState extends State<PembayaranListScreen> {
               Align(
                 alignment: Alignment.centerLeft,
                 child: TextButton.icon(
-                  onPressed: memproses ? null : () => _alokasikanSisa(p),
-                  icon: const Icon(Icons.playlist_add_check),
-                  label: const Text('Alokasikan sisa'),
+                  onPressed: memproses ? null : () => _bagikanSisa(p),
+                  icon: memproses
+                      ? const SizedBox(
+                          width: AppSpacing.lg,
+                          height: AppSpacing.lg,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.playlist_add_check),
+                  label: const Text('Bagikan sisa'),
                 ),
               ),
             AnimatedSize(
-              duration: AppMotion.expand,
+              duration: AppMotion.hormati(context, AppMotion.expand),
               curve: AppMotion.expandCurve,
               child: expanded
                   ? _buildRincian(p, barisStyle)
@@ -331,11 +353,29 @@ class _PembayaranListScreenState extends State<PembayaranListScreen> {
     );
   }
 
+  Widget _barisNilai(String label, int nilai, TextStyle style) {
+    return Padding(
+      padding: const EdgeInsets.only(top: AppSpacing.xs),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(child: Text(label)),
+          const SizedBox(width: AppSpacing.sm),
+          Flexible(
+            child: Text(
+              formatRupiah(nilai),
+              style: style,
+              textAlign: TextAlign.end,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   String _labelKewajiban(String id) {
     final kewajiban = _kewajibanById[id];
-    return kewajiban == null
-        ? 'Kewajiban'
-        : 'Periode ${kewajiban.nomorPeriode}';
+    return kewajiban == null ? 'Tagihan' : 'Periode ${kewajiban.nomorPeriode}';
   }
 
   Widget _buildRincian(Pembayaran p, TextStyle barisStyle) {
@@ -359,11 +399,11 @@ class _PembayaranListScreenState extends State<PembayaranListScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Rincian Alokasi', style: theme.textTheme.titleMedium),
+          Text('Rincian', style: theme.textTheme.titleMedium),
           const SizedBox(height: AppSpacing.xs),
           if (_gagalMemuatKewajiban) ...[
             Text(
-              'Gagal memuat nama Kewajiban.',
+              'Gagal memuat nama Tagihan.',
               style: theme.textTheme.bodyMedium?.copyWith(
                 color: theme.colorScheme.error,
               ),
@@ -374,15 +414,23 @@ class _PembayaranListScreenState extends State<PembayaranListScreen> {
             ),
           ],
           if (entries.isEmpty)
-            const Text('Belum ada Alokasi')
+            const Text('Belum ada Rincian')
           else
             for (final entry in entries)
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
                 child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Expanded(child: Text(_labelKewajiban(entry.key))),
-                    Text(formatRupiah(entry.value), style: barisStyle),
+                    const SizedBox(width: AppSpacing.sm),
+                    Flexible(
+                      child: Text(
+                        formatRupiah(entry.value),
+                        style: barisStyle,
+                        textAlign: TextAlign.end,
+                      ),
+                    ),
                   ],
                 ),
               ),

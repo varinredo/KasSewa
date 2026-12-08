@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kassewa/domain/models/kewajiban.dart';
+import 'package:kassewa/domain/models/penyesuaian.dart';
 import 'package:kassewa/domain/models/pengaturan_pengingat.dart';
 import 'package:kassewa/domain/services/kassewa_service.dart';
 
@@ -101,6 +102,118 @@ void main() {
         await service.eligibilitasPengingat(k, DateTime(2026, 1, 7)),
         isFalse,
       );
+    });
+  });
+
+  group('Sinkronisasi jadwal pengingat', () {
+    late KasSewaService service;
+    late FakePengingatScheduler scheduler;
+
+    Future<void> buatService(DateTime hariIni) async {
+      scheduler = FakePengingatScheduler();
+      service = KasSewaService(
+        repository: InMemoryKasSewaRepository(),
+        clock: FakeClock(hariIni),
+        scheduler: scheduler,
+      );
+      await service.buatPerjanjianSewa(
+        tanggalMulai: DateTime(2026, 1, 1),
+        tarifPerPeriode: 600000,
+      );
+      scheduler.dijadwalkan.clear();
+      scheduler.dibatalkan.clear();
+    }
+
+    Future<Kewajiban> periode(int nomor) async {
+      final list = await service.ambilKewajiban();
+      return list.firstWhere((k) => k.nomorPeriode == nomor);
+    }
+
+    test('hanya menjadwalkan Tagihan yang jatuh tempo hari ini', () async {
+      await buatService(DateTime(2026, 1, 7));
+      await service.sinkronkanPengingat();
+
+      expect(scheduler.dijadwalkan.map((k) => k.nomorPeriode), [1]);
+      expect(scheduler.pengaturanTerakhir?.jam, PengaturanPengingat.jamDefault);
+    });
+
+    test(
+      'membatalkan Tagihan lewat jatuh tempo, menjadwalkan yang hari ini',
+      () async {
+        await buatService(DateTime(2026, 1, 14));
+        final p1 = await periode(1);
+        await service.sinkronkanPengingat();
+
+        expect(scheduler.dijadwalkan.map((k) => k.nomorPeriode), [2]);
+        expect(scheduler.dibatalkan, contains(p1.id));
+      },
+    );
+
+    test('membatalkan pengingat saat Tagihan menjadi lunas', () async {
+      await buatService(DateTime(2026, 1, 7));
+      final p1 = await periode(1);
+      await service.sinkronkanPengingat();
+
+      await service.catatPembayaran(
+        tanggalBayar: DateTime(2026, 1, 7),
+        nominal: 600000,
+      );
+
+      expect(scheduler.dibatalkan, contains(p1.id));
+    });
+
+    test('membatalkan pengingat saat pengaturan dinonaktifkan', () async {
+      await buatService(DateTime(2026, 1, 7));
+      final p1 = await periode(1);
+
+      await service.aturPengingat(aktif: false);
+
+      expect(scheduler.dibatalkan, contains(p1.id));
+    });
+
+    test('menyinkronkan ulang setelah Penyesuaian berubah', () async {
+      await buatService(DateTime(2026, 1, 7));
+      final p1 = await periode(1);
+
+      await service.tambahPenyesuaian(
+        kewajiban: p1,
+        tipe: TipePenyesuaian.biayaTambahan,
+        nominal: 50000,
+        alasan: 'Servis AC',
+      );
+
+      expect(scheduler.dijadwalkan.map((k) => k.id), contains(p1.id));
+    });
+
+    test('menyinkronkan ulang setelah tarif berubah', () async {
+      await buatService(DateTime(2026, 1, 7));
+
+      await service.ubahTarif(
+        tarifBaru: 700000,
+        tanggalBerlaku: DateTime(2026, 1, 7),
+      );
+
+      expect(scheduler.dijadwalkan, isNotEmpty);
+    });
+
+    test('menyinkronkan ulang setelah Perjanjian Sewa diedit', () async {
+      await buatService(DateTime(2026, 1, 7));
+
+      await service.editPerjanjianSewa(namaPemberiSewa: 'Budi');
+
+      expect(scheduler.dijadwalkan, isNotEmpty);
+    });
+
+    test('menyinkronkan ulang setelah Sewa dinonaktifkan', () async {
+      await buatService(DateTime(2026, 1, 14));
+      final p2 = await periode(2);
+
+      await service.nonaktifkanPerjanjianSewa(
+        tanggalBerakhir: DateTime(2026, 1, 14),
+      );
+
+      expect(scheduler.dijadwalkan, isEmpty);
+      expect(scheduler.dibatalkan, contains(p2.id));
     });
   });
 }

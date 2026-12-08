@@ -10,4 +10,10 @@ abstract class PengingatScheduler {
   });
 
   Future<void> batalkanPengingat(String kewajibanId);
+
+  /// Id Kewajiban dari notifikasi pengingat yang diketuk pengguna.
+  ///
+  /// Default kosong agar implementasi yang tidak mendukung interaksi notifikasi
+  /// (mis. fake di test) tetap valid.
+  Stream<String> get ketukanPengingat => const Stream.empty();
 }

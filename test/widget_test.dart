@@ -19,8 +19,8 @@ void main() {
     await tester.pumpWidget(KasSewaApp(service: service));
     await tester.pumpAndSettle();
 
-    expect(find.text('Belum ada Perjanjian Sewa'), findsOneWidget);
-    expect(find.text('Buat Perjanjian Sewa'), findsOneWidget);
+    expect(find.text('Belum ada Sewa'), findsOneWidget);
+    expect(find.text('Buat Sewa'), findsOneWidget);
   });
 
   testWidgets('menampilkan kewajiban periode berjalan dan tunggakan', (
@@ -46,7 +46,7 @@ void main() {
     expect(find.textContaining('Rp 1.200.000'), findsOneWidget);
   });
 
-  testWidgets('bottom navigation menampilkan empat tab dan berpindah layar', (
+  testWidgets('bottom navigation menampilkan lima tab dan berpindah layar', (
     WidgetTester tester,
   ) async {
     final service = KasSewaService(
@@ -59,7 +59,13 @@ void main() {
 
     final navigationBar = find.byType(NavigationBar);
     expect(navigationBar, findsOneWidget);
-    for (final label in ['Beranda', 'Kewajiban', 'Pembayaran', 'Pengaturan']) {
+    for (final label in [
+      'Beranda',
+      'Tagihan',
+      'Pembayaran',
+      'Servis',
+      'Pengaturan',
+    ]) {
       expect(
         find.descendant(of: navigationBar, matching: find.text(label)),
         findsOneWidget,
@@ -67,11 +73,14 @@ void main() {
     }
     expect(find.widgetWithText(AppBar, 'KasSewa'), findsOneWidget);
 
-    await _ketukTab(tester, 'Kewajiban');
-    expect(find.widgetWithText(AppBar, 'Riwayat Kewajiban'), findsOneWidget);
+    await _ketukTab(tester, 'Tagihan');
+    expect(find.widgetWithText(AppBar, 'Tagihan'), findsOneWidget);
 
     await _ketukTab(tester, 'Pembayaran');
-    expect(find.widgetWithText(AppBar, 'Riwayat Pembayaran'), findsOneWidget);
+    expect(find.widgetWithText(AppBar, 'Pembayaran'), findsOneWidget);
+
+    await _ketukTab(tester, 'Servis');
+    expect(find.widgetWithText(AppBar, 'Servis'), findsOneWidget);
 
     await _ketukTab(tester, 'Pengaturan');
     expect(find.widgetWithText(AppBar, 'Pengaturan'), findsOneWidget);
@@ -98,10 +107,11 @@ void main() {
 
     final pembacaanAwal = repo.pembacaanPembayaran;
     await _ketukTab(tester, 'Pembayaran');
-    expect(repo.pembacaanPembayaran, pembacaanAwal + 1);
+    // Shell juga membaca dashboard untuk badge, jadi hitung pertambahan.
+    expect(repo.pembacaanPembayaran, greaterThan(pembacaanAwal));
     expect(find.text('Belum ada Pembayaran'), findsOneWidget);
 
-    await _ketukTab(tester, 'Kewajiban');
+    await _ketukTab(tester, 'Tagihan');
     await service.catatPembayaran(
       tanggalBayar: DateTime(2026, 1, 10),
       nominal: 600000,
@@ -109,13 +119,13 @@ void main() {
 
     final sebelumKembali = repo.pembacaanPembayaran;
     await _ketukTab(tester, 'Pembayaran');
-    expect(repo.pembacaanPembayaran, sebelumKembali + 1);
+    expect(repo.pembacaanPembayaran, greaterThan(sebelumKembali));
     expect(find.textContaining('Rp 600.000'), findsWidgets);
     expect(find.text('Belum ada Pembayaran'), findsNothing);
 
     final sebelumPilihUlang = repo.pembacaanPembayaran;
     await _ketukTab(tester, 'Pembayaran');
-    expect(repo.pembacaanPembayaran, sebelumPilihUlang + 1);
+    expect(repo.pembacaanPembayaran, greaterThan(sebelumPilihUlang));
   });
 
   testWidgets('hapus Pembayaran meminta konfirmasi', (
@@ -174,10 +184,10 @@ void main() {
     await tester.pumpWidget(KasSewaApp(service: service));
     await tester.pumpAndSettle();
 
-    expect(find.text('Perjanjian Sewa Nonaktif'), findsOneWidget);
-    expect(find.text('Riwayat Kewajiban'), findsOneWidget);
-    expect(find.text('Riwayat Pembayaran'), findsOneWidget);
-    expect(find.text('Buat Perjanjian Sewa'), findsNothing);
+    expect(find.text('Sewa Nonaktif'), findsOneWidget);
+    expect(find.text('Lihat Tagihan'), findsOneWidget);
+    expect(find.text('Lihat Pembayaran'), findsOneWidget);
+    expect(find.text('Buat Sewa'), findsNothing);
   });
 }
 

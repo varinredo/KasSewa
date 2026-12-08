@@ -56,20 +56,59 @@ void main() {
       expect(riw.length, 0);
     });
 
-    test(
-      'sisa belum dialokasikan tampil dan bisa dialokasikan kemudian',
-      () async {
-        await setup();
-        final p = await service.catatPembayaran(
-          tanggalBayar: DateTime(2026, 1, 16),
-          nominal: 5000000,
-        );
-        expect(p.sisaBelumDialokasikan, 3200000);
-        final riw = await service.ambilRiwayatPembayaran();
-        expect(riw.first.sisaBelumDialokasikan, 3200000);
-        final updated = await service.alokasikanSisa(id: p.id);
-        expect(updated.sisaBelumDialokasikan, 0);
-      },
-    );
+    test('sisa yang tidak muat di Tagihan yang ada tetap tersimpan', () async {
+      await setup();
+      final jumlahAwal = (await service.ambilKewajiban()).length;
+      final p = await service.catatPembayaran(
+        tanggalBayar: DateTime(2026, 1, 16),
+        nominal: 5000000,
+      );
+      expect(p.sisaBelumDialokasikan, 3200000);
+      final riw = await service.ambilRiwayatPembayaran();
+      expect(riw.first.sisaBelumDialokasikan, 3200000);
+
+      final updated = await service.alokasikanSisa(id: p.id);
+
+      expect(updated.sisaBelumDialokasikan, 3200000);
+      final kewajiban = await service.ambilKewajiban();
+      // Tanpa Periode baru.
+      expect(kewajiban.length, jumlahAwal);
+      expect(kewajiban.every((k) => k.status == StatusKewajiban.lunas), isTrue);
+    });
+
+    test('sisa dibagikan FIFO ke Tagihan yang ada', () async {
+      await setup();
+      final jumlahAwal = (await service.ambilKewajiban()).length;
+      final p = await service.catatPembayaran(
+        tanggalBayar: DateTime(2026, 1, 16),
+        nominal: 900000,
+        alokasi: const [],
+      );
+
+      final updated = await service.alokasikanSisa(id: p.id);
+
+      expect(updated.sisaBelumDialokasikan, 0);
+      final kewajiban = await service.ambilKewajiban();
+      // Tanpa Periode baru.
+      expect(kewajiban.length, jumlahAwal);
+      expect(kewajiban[0].totalDialokasikan, 600000);
+      expect(kewajiban[1].totalDialokasikan, 300000);
+      expect(kewajiban[2].totalDialokasikan, 0);
+    });
+
+    test('edit dengan alokasi kosong menghapus semua rincian', () async {
+      await setup();
+      final p = await service.catatPembayaran(
+        tanggalBayar: DateTime(2026, 1, 16),
+        nominal: 600000,
+      );
+      expect((await service.ambilKewajiban()).first.totalDialokasikan, 600000);
+
+      await service.editPembayaran(id: p.id, alokasi: const []);
+
+      final tersimpan = (await service.ambilRiwayatPembayaran()).single;
+      expect(tersimpan.alokasi, isEmpty);
+      expect((await service.ambilKewajiban()).first.totalDialokasikan, 0);
+    });
   });
 }

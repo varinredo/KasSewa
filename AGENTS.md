@@ -14,15 +14,19 @@ Single-context domain docs (`GLOSSARY.md` + `docs/adr/` at repo root). See `docs
 
 ### UI/UX
 
-Arah desain: `docs/ui-ux-design.md` (token §2, komponen §3, state layar §6, Riwayat Kewajiban §5.6, aksesibilitas §7). UI memakai `package:material_ui/material_ui.dart`, bukan `package:flutter/material.dart`.
+Arah desain: `DESIGN.md` (prinsip §2, token §3, komponen §4, navigasi §5, layar & state §6, aksesibilitas §8). UI memakai `package:material_ui/material_ui.dart`, bukan `package:flutter/material.dart`.
 
 ### Flutter
 
 Pinned-version gotchas: `docs/flutter-gotchas.md`.
 
+### Implementer brief
+
+Brief standar subagent implementer (worktree, branch, gate): `docs/agents/implementer-brief.md`.
+
 ### Coding standards
 
-Judgement-call rules: `CODING_STANDARDS.md`. Domain seam: `lib/domain/` (pure Dart; port `KasSewaRepository` + `Clock`). Guardrail: `sh scripts/check.sh` (dijalankan pre-commit dan CI) — run `dart format .` before committing. Aktifkan hook lokal sekali per clone: `git config core.hooksPath .githooks`. Hapus file uji sementara (`_*`) sebelum commit.
+Judgement-call rules: `CODING_STANDARDS.md`. Domain seam: `lib/domain/` (pure Dart; port `KasSewaRepository` + `Clock`). Guardrail: `sh scripts/check.sh` (CI penuh; pre-commit memakai `--fast`) — run `dart format .` before committing. Aktifkan hook lokal sekali per clone: `git config core.hooksPath .githooks`. Hapus file uji sementara (`_*`) sebelum commit.
 
 ### Canonical API
 
